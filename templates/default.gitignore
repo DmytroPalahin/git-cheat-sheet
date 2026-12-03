@@ -223,10 +223,13 @@ dmypy.json
 .pytest_cache/
 
 # ---- kedro-viz ----
-stats.json
+# anchored to the repo root, where kedro runs: kedro-viz before 9.2 wrote
+# stats.json there (newer versions write it to .viz/); other files with these
+# names in subfolders stay tracked
+/stats.json
 .viz
-post_init_vars
-vars.json
+/post_init_vars
+/vars.json
 
 # ---- pyre ----
 .pyre/
