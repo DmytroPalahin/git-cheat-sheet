@@ -152,6 +152,13 @@ local_settings.py
 db.sqlite3-journal
 *.sqlite
 *.sqlite3
+# side files of an open sqlite database (write-ahead log and shared memory)
+*.db-wal
+*.db-shm
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
 .static_storage/
 .media/
 .media_storage/
@@ -468,6 +475,9 @@ mlruns/
 *.pth
 *.ckpt
 *.safetensors
+# local duckdb databases and their write-ahead log
+*.duckdb
+*.duckdb.wal
 # optional, if data files must never be committed:
 # *.parquet
 # *.csv
