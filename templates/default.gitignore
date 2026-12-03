@@ -181,6 +181,8 @@ target/
 .virtual_documents/
 # uncomment to leave every notebook out of the repository
 # notebooks/**
+# session cache of marimo notebooks
+__marimo__/
 
 # ---- ipython ----
 profile_default/
@@ -238,6 +240,8 @@ dmypy.json
 # ---- vscode ----
 .vscode
 *.code-workspace
+# temporary file of the Code Runner extension
+tempCodeRunnerFile.*
 .classpath
 .project
 .settings/
@@ -269,6 +273,15 @@ l10n/bundle.l10n.json
 *.fls
 *.out
 *.toc
+*.dvi
+*-converted-to.*
+*.synctex
+*.synctex(busy)
+*.synctex.gz(busy)
+*.bbl-SAVE-ERROR
+*.bcf-SAVE-ERROR
+*.thm
+*.tdo
 *.gz
 # (*.gz also covers *.synctex.gz; *.log is in the temp block)
 *.lof
@@ -330,6 +343,9 @@ vendor/
 .svelte-kit/
 .parcel-cache/
 storybook-static/
+.output/
+.vite/
+vite.config.*.timestamp-*
 
 # ---- test results ----
 /playwright-report/
@@ -497,6 +513,11 @@ metastore_db/
 dbt_packages/
 dbt_modules/
 .user.yml
+# databricks asset bundles (local deployment state)
+.databricks/
+# hydra writes a run folder wherever it is started; uncomment if the project uses hydra
+# outputs/
+# multirun/
 
 # ---- ai assistants (local-only state) ----
 CLAUDE.local.md
