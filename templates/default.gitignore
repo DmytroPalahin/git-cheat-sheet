@@ -419,7 +419,8 @@ next-env.d.ts
 .stylelintcache
 .pnpm-store/
 
-# ---- compiled files ----
+# ---- archives ----
+# (*.gz is in the latex block, *.tgz in the temp block)
 *.zip
 
 # ---- debug ----
@@ -478,8 +479,9 @@ pgdata/
 postgres-data/
 
 # ---- data / ml tooling ----
-# experiment and dataset folders, anchored to the repo root (like data/)
+# mlflow writes mlruns/ wherever it is started, so it matches at any depth
 mlruns/
+# dataset folders, anchored to the repo root (like data/)
 /dataset/
 /exploration/
 /labels
@@ -530,5 +532,5 @@ CLAUDE.local.md
 # package-lock.json, pnpm-lock.yaml, Pipfile.lock, composer.lock and uv.lock are NOT ignored:
 # applications should commit their lockfiles (npm ci / CI caches need them)
 
-# ---- keep git (must stay last, later rules would override it) ----
+# ---- .gitkeep (must stay last: a later rule would override it) ----
 !.gitkeep
