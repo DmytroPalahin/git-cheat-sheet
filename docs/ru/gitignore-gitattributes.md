@@ -86,31 +86,38 @@ git rm -r --cached . && git add .                # заново применит
 ## 📦 Базовый шаблон .gitignore
 
 [`templates/default.gitignore`](../../templates/default.gitignore) разбит на блоки, у каждого из которых есть
-заголовок `# ---- name ----`:
+заголовок `# ---- name ----`. В таблице связанные блоки сгруппированы под теми именами, что стоят в файле:
 
-| Блок | Что игнорирует | Примечания |
+| Блоки | Что игнорирует | Примечания |
 | --- | --- | --- |
-| локальная конфигурация | `conf/**/local/**` | локальные настройки и учётные данные в стиле Kedro; `.gitkeep` остаётся |
-| директории | содержимое `data/`, всех `logs/` и `creds/` | структура папок и файлы `.gitkeep` остаются в репозитории |
-| секреты и учётные данные | ключи, сертификаты, `.netrc`, облачные учётные данные, `.envrc` | `*.key` также совпадает с файлами Keynote |
-| окружения | `.env`, `.env.*`, виртуальные окружения, conda, PDM, pixi | `.env.example` остаётся в репозитории как документация |
+| local configuration | `conf/**/local/**` | локальные настройки и учётные данные в стиле Kedro; `.gitkeep` остаётся |
+| directories | содержимое `data/`, всех `logs/` и `creds/` | структура папок и файлы `.gitkeep` остаются в репозитории |
 | github | ничего | `.github/` закомментирован: workflows нужно коммитить |
-| операционные системы | метаданные macOS, Windows и Linux | `Icon[^[:alnum:]]` совпадает с файлом `Icon\r` в macOS |
-| редакторы и IDE | JetBrains, VS Code, Eclipse, Sublime Text, Vim, Emacs | удалите строку, если ваша команда делится этими настройками |
-| ИИ-ассистенты | локальное состояние Claude Code и Aider | общие `CLAUDE.md` и `.claude/settings.json` остаются в репозитории |
-| python | байт-код, упаковка, PyInstaller, покрытие, проверка типов, ноутбуки, фреймворки | `lib/` и `.python-version` закомментированы намеренно |
-| javascript / typescript | `node_modules`, кеши, результаты сборки фреймворков, результаты тестов, отладочные логи | lock-файлы остаются в репозитории |
-| java | классы, архивы, побочные файлы Gradle и Maven | |
-| c / c++ | объектные файлы, библиотеки, деревья сборки CMake, артефакты покрытия и фаззинга | |
-| julia | `Manifest.toml` | `Project.toml` остаётся в репозитории |
+| IDE settings, vim, emacs, pycharm, vscode | файлы JetBrains, VS Code, Eclipse, Sublime Text, Vim и Emacs | удалите строку, если ваша команда делится этими настройками |
+| macOS, windows, linux | метаданные операционных систем | `Icon[^[:alnum:]]` совпадает с файлом `Icon\r` в macOS |
+| c extensions, cmake build trees, coverage and fuzzing by-products, flex | объектные файлы, библиотеки, деревья сборки CMake, артефакты покрытия и фаззинга, сгенерированные лексеры | |
+| python / uv, packaging, pyinstaller, installer logs, unit test / coverage reports, mypy / pytest caches, pyre | байт-код, упаковка, PyInstaller, покрытие, проверка типов | `lib/` закомментирован намеренно |
+| translations, django, flask, scrapy, sphinx, pybuilder, jupyter notebook, ipython, celery, sageMath, mkdocs, kedro-viz | побочные файлы фреймворков и инструментов Python | `notebooks/**` закомментирован: ноутбуки остаются в репозитории |
+| pyenv, environments | `.env`, `.env.*`, виртуальные окружения, conda, PDM, pixi | `.env.example` остаётся в репозитории как документация; `.python-version` закомментирован |
+| extensions, next.js, vercel, dependencies and build cache, test results, typescript, debug | `node_modules`, кеши, результаты сборки фреймворков, результаты тестов, отладочные логи | lock-файлы остаются в репозитории |
 | latex | вспомогательные файлы LaTeX, BibTeX, Beamer, minted и glossaries | сам PDF не игнорируется |
-| инструменты для данных и ML | эксперименты, веса моделей, W&B, Lightning, кеш DVC, Spark, dbt | храните крупные артефакты в DVC, Git LFS или объектном хранилище |
-| базы данных | `*.db`, `*.sqlite`, `*.sqlite3` | заодно покрывает `Thumbs.db` из Windows |
+| temp, link checker cache, other, compiled files | временные файлы, резервные копии, логи, остатки патчей, `tmp/`, архивы, логи `screen`, кеш lychee | |
+| vendored dependencies (go, php, ruby) | `vendor/` | удалите строку, если проект коммитит свои зависимости |
+| private documents, generated documentation | `/references/`, `/docs/api/` | |
+| airflow, data / ml tooling | локальная конфигурация Airflow, эксперименты, веса моделей, W&B, Lightning, кеш DVC, Spark, dbt | храните крупные артефакты в DVC, Git LFS или объектном хранилище |
+| java | классы, архивы, побочные файлы Gradle и Maven | |
+| julia | `Manifest.toml` | `Project.toml` остаётся в репозитории |
+| secrets and credentials | ключи, сертификаты, `.netrc`, облачные учётные данные, `.envrc` | `*.key` также совпадает с файлами Keynote |
 | terraform / IaC | состояние, планы, файлы переменных, результаты CDK, SAM и Serverless | `.terraform.lock.hcl` остаётся в репозитории |
-| docker / локальные сервисы | переопределения compose, тома локальных баз данных | |
-| архивы и временные файлы | архивы, резервные копии, логи, остатки патчей, `tmp/` | |
-| личные документы | `/references/` | |
-| сохранение .gitkeep | `!.gitkeep` | должно оставаться последним правилом |
+| docker / local services | переопределения compose, тома локальных баз данных | |
+| ai assistants | локальное состояние Claude Code и Aider | общие `CLAUDE.md` и `.claude/settings.json` остаются в репозитории |
+| lockfiles | ничего | напоминание, что lock-файлы коммитятся |
+| keep git | `!.gitkeep` | должно оставаться последним правилом |
+
+Блок хранит правила того инструмента, из которого он пришёл, но некоторые из них действуют в любом проекте:
+`*.db` в *pycharm* игнорирует ещё и базы SQLite и `Thumbs.db` из Windows, `*.sqlite` и `*.sqlite3` в *django* —
+любые файлы SQLite, `*.gz` в *latex* и `*.zip` в *compiled files* — любые архивы этого формата. Если файл
+игнорируется неожиданно, `git check-ignore -v <path>` покажет строку, которая за это отвечает.
 
 ### 📁 Папки данных, логов и учётных данных
 
@@ -193,9 +200,10 @@ Windows завершает строки символами CRLF, macOS и Linux 
 @@ -12,7 +12,7 @@ def parse_config(path):
 ```
 
-В Git есть встроенные драйверы для `bash`, `bibtex`, `cpp`, `csharp`, `css`, `elixir`, `golang`, `html`,
-`java`, `kotlin`, `markdown`, `perl`, `php`, `python`, `ruby`, `rust`, `swift`, `tex` и ещё нескольких
-языков. `-diff` отключает diff, что подходит для минифицированных файлов и source maps.
+В Git есть встроенные драйверы для `bash`, `bibtex`, `cpp`, `csharp`, `css`, `elixir`, `golang`, `html`, `ini`,
+`java`, `kotlin`, `markdown`, `perl`, `php`, `python`, `r`, `ruby`, `rust`, `swift`, `tex` и ещё нескольких
+языков. Для `ini` нужен Git 2.50, для `r` — Git 2.51; более старый Git покажет обычный diff. `-diff` отключает
+diff, что подходит для минифицированных файлов и source maps.
 
 ### 🔀 Стратегии слияния
 
@@ -213,6 +221,10 @@ GitHub читает `.gitattributes`, чтобы построить панель
 | `linguist-documentation` | документация, не учитывается |
 | `linguist-detectable=false` | никогда не учитывается |
 | `linguist-language=<name>` | принудительно задать язык файла |
+
+Linguist и так считает документацией `docs/` и файлы `README`, `CHANGELOG`, `CONTRIBUTING` и `LICENSE`, а
+документация никогда не учитывается, даже с `linguist-detectable`. В репозитории, где продукт — это Markdown,
+как в этой шпаргалке, строка `README*.md linguist-documentation=false` возвращает README в панель.
 
 ### 📤 Архивы исходного кода
 
@@ -246,7 +258,7 @@ git lfs migrate import --include="*.psd"         # перенести файлы
 | lock-файлы и сгенерированные файлы | `linguist-generated`: свёрнуты в пул-реквестах |
 | минифицированные файлы и source maps | `-diff`: одну огромную строку сравнивать бессмысленно |
 | бинарные файлы | изображения, документы, архивы, шрифты, аудио и видео, данные и модели, базы данных, скомпилированные файлы |
-| панель языков GitHub | сторонний код, документация и вспомогательные скрипты исключены из статистики |
+| панель языков GitHub | сторонний код, документация и вспомогательные скрипты исключены из статистики; закомментированные строки учитывают Markdown и README |
 | необязательное | Git LFS, nbstripout, nbdime, слияние union, `export-ignore`: закомментированы, требуют дополнительной настройки |
 
 ## 🔄 Внедрение шаблонов в существующий репозиторий
