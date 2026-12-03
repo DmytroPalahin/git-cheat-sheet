@@ -166,6 +166,8 @@ go.sum                linguist-generated=true
 *.docx  binary
 *.xls   binary
 *.xlsx  binary
+*.xlsm  binary
+*.xlsb  binary
 *.ppt   binary
 *.pptx  binary
 *.odt   binary
