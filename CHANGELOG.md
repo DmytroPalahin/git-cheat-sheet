@@ -8,6 +8,27 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
 
 ## [Unreleased]
 
+### Added
+
+- `templates/default.gitignore` ignores more credential and secret files (Kedro credentials in any `conf/`
+  environment, `.pypirc`, Streamlit secrets, the private environment of the JetBrains HTTP client, the
+  Terraform CLI configuration), Windows installer packages and a lowercase `desktop.ini`, local DuckDB
+  databases and the side files of SQLite, and more tool by-products: marimo, Code Runner, LaTeX, Vite,
+  Nuxt and Databricks.
+- `templates/default.gitattributes` covers `makefile`, `Containerfile*`, lowercase `*.r` files and `.xlsm` and
+  `.xlsb` workbooks, and has a commented block for VBA projects.
+
+### Changed
+
+- The `compiled files` and `keep git` blocks of `templates/default.gitignore` are named `archives` and
+  `.gitkeep`; the guide's tables list the new rules.
+
+### Fixed
+
+- The kedro-viz rules of `templates/default.gitignore` are anchored to the repository root, so files named
+  `stats.json` or `vars.json` in subfolders stay tracked.
+- `celerybeat-schedule*` matches the schedule file whatever suffix the celery backend gives it.
+
 ## [1.1.0] - 2026-12-03
 
 ### Added
