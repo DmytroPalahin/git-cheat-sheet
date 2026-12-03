@@ -2,7 +2,7 @@ import re
 
 import pytest
 
-from tools import REPO_URL
+from tools import REPO_URL, ROOT
 from tools.build import meta_for, print_html, screen_html
 from tools.languages import LANGUAGES, Language
 from tools.markdown import (
@@ -108,6 +108,14 @@ def test_languages_are_named_without_flags(language: Language) -> None:
     assert not flag.search(screen_html(meta_for(language, "v9.9.9", "2026-01-01")))
     for path in language.sources:
         assert not flag.search(path.read_text(encoding="utf-8")), path.name
+
+
+def test_pages_link_the_project_instead_of_naming_a_person(language: Language) -> None:
+    holder = re.search(r"Copyright \(c\) [\d-]+ (.+)", (ROOT / "LICENSE").read_text("utf-8"))[1]
+    meta = meta_for(language, "v9.9.9", "2026-01-01")
+    for page in (print_html(meta), screen_html(meta)):
+        assert holder not in page and 'name="author"' not in page
+        assert f'<a href="{REPO_URL}">github.com/' in page
 
 
 def test_links_to_repository_files_point_to_github() -> None:

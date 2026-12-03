@@ -22,6 +22,7 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
   repository; a test keeps them in step.
 - The GitHub language bar counts the README files at the root, so the repository shows as Markdown.
 - Language switchers on GitHub and on the website name each language without a country flag.
+- The website and the PDFs no longer carry a personal name: their footers link to the GitHub project.
 
 ### Fixed
 

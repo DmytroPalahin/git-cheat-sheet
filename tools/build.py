@@ -24,7 +24,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from string import Template
 
-from tools import AUTHOR, GIT_VERSION, REPO_URL, ROOT, SITE_URL
+from tools import GIT_VERSION, REPO_URL, ROOT, SITE_URL
 from tools.languages import LANGUAGES, Language, by_code
 from tools.markdown import Document, extract_tagline, extract_title, read_source
 
@@ -125,7 +125,6 @@ def page(
         lang=meta.language.code,
         title=esc(meta.title),
         description=esc(meta.tagline),
-        author=esc(AUTHOR),
         version=esc(meta.version),
         head=head,
         css=css,
@@ -201,8 +200,8 @@ def print_html(meta: Meta) -> str:
     <div><span>{esc(labels["updated"])}</span><strong>{esc(meta.date)}</strong></div>
     <div><span>Git</span><strong>{esc(GIT_VERSION)}</strong></div>
   </div>
-  <div class="cover-footer"><span>{esc(AUTHOR)} · {esc(labels["license"])}</span>
-    <span>{esc(REPO_URL.removeprefix("https://"))}</span></div>
+  <div class="cover-footer"><span>{esc(labels["license"])}</span>
+    <a href="{REPO_URL}">{esc(REPO_URL.removeprefix("https://"))}</a></div>
 </section>"""
     toc = f"""<nav class="toc"><div class="toc-title">{esc(labels["contents"])}</div>
 {toc_items(document)}
@@ -266,7 +265,8 @@ def screen_html(meta: Meta) -> str:
     <div class="content">
 {content}
     </div>
-    <footer class="site-footer">{esc(AUTHOR)} · <a href="{REPO_URL}/blob/main/LICENSE">{esc(labels["license"])}</a>
+    <footer class="site-footer"><a href="{REPO_URL}">{esc(REPO_URL.removeprefix("https://"))}</a>
+      · <a href="{REPO_URL}/blob/main/LICENSE">{esc(labels["license"])}</a>
       · <a href="{REPO_URL}/blob/main/CHANGELOG.md">{esc(meta.version)}</a></footer>
   </main>
 </div>"""
