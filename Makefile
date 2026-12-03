@@ -37,7 +37,7 @@ check: lint test ## Everything CI checks (lint includes i18n and changelog)
 html: ## Build the print-ready HTML into dist/html
 	$(PYTHON) -m tools.build html
 
-pdf: ## Build the three PDFs into dist/pdf (needs Chrome or Chromium)
+pdf: ## Build the PDFs of every language into dist/pdf (needs Chrome or Chromium)
 	$(PYTHON) -m tools.build pdf
 
 site: ## Build the website with the PDFs into dist/site
@@ -64,9 +64,9 @@ clean: ## Remove build outputs and caches
 
 github-settings: ## Set the repository description, website and topics on GitHub (needs gh)
 	gh repo edit DmytroPalahin/git-cheat-sheet \
-		--description "📋 Modern Git cheat sheet, from the first commit to history surgery. English · Français · Русский, with print-ready PDFs." \
+		--description "📋 Modern Git cheat sheet, from the first commit to history surgery. English · Français · Русский · Українська, with print-ready PDFs." \
 		--homepage "https://dmytropalahin.github.io/git-cheat-sheet/" \
 		--add-topic git,cheatsheet,git-cheat-sheet,version-control,github,github-cli,gitignore,gitattributes \
-		--add-topic documentation,pdf,reference,english,french,russian
+		--add-topic documentation,pdf,reference,english,french,russian,ukrainian
 	gh api --method POST repos/DmytroPalahin/git-cheat-sheet/pages -f build_type=workflow >/dev/null 2>&1 || \
 		gh api --method PUT repos/DmytroPalahin/git-cheat-sheet/pages -f build_type=workflow

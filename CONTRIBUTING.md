@@ -7,9 +7,9 @@ explanations and translation fixes are all welcome.
 
 - **Accuracy first.** Every command must work with the Git version in the README badge (currently 2.56).
   Mention the minimum version for recent features: `(Git ≥ 2.46)`. Mark experimental commands as such.
-- **Three languages, one change.** English is the source. A change lands in `README.md`, `README.fr.md` and
-  `README.ru.md` (and in `docs/<lang>/` for the guide) in the same pull request. If you cannot translate,
-  open the pull request anyway and tick *Translation needed*: a maintainer will finish it.
+- **Every language, one change.** English is the source. A change lands in `README.md`, `README.fr.md`,
+  `README.ru.md` and `README.uk.md` (and in `docs/<lang>/` for the guide) in the same pull request. If you
+  cannot translate, open the pull request anyway and tick *Translation needed*: a maintainer will finish it.
 - **Commands are identical in every language.** Only prose and the comments after `#` are translated.
   Placeholders (`<branch>`, `<commit>`) and example values stay in English. `make i18n` enforces this.
 - **Short and precise.** One command per line, one idea per comment, imperative and lowercase comments.
@@ -34,7 +34,7 @@ Requirements: [uv](https://docs.astral.sh/uv/), Git, GNU Make and Google Chrome 
 ```bash
 make setup                                       # Python environment and Git hooks
 make check                                       # everything CI checks: hooks, tests, translations
-make pdf                                         # dist/pdf/git-cheat-sheet-{en,fr,ru}.pdf
+make pdf                                         # dist/pdf/git-cheat-sheet-{en,fr,ru,uk}.pdf
 make site && make serve                          # the website on http://localhost:8000
 make help                                        # every target
 ```
@@ -65,12 +65,12 @@ of [gitmoji](https://gitmoji.dev); the `commit-msg` hook installed by `make setu
 | 🔧 | `chore` | configuration and housekeeping |
 | 🚀 | `chore(release)` | a release commit |
 
-Scopes: `en`, `fr`, `ru`, `pdf`, `site`, `templates`, `tools`, `ci`, `deps`.
+Scopes: `en`, `fr`, `ru`, `uk`, `pdf`, `site`, `templates`, `tools`, `ci`, `deps`.
 
 ## 🔀 Pull requests
 
 1. Fork, then create a branch from `main`: `git switch -c fix/<short-name>`.
-2. Make the change in the three languages and add a line to `CHANGELOG.md` under `## [Unreleased]`.
+2. Make the change in every language and add a line to `CHANGELOG.md` under `## [Unreleased]`.
 3. Run `make check`, then open the pull request and fill in the template.
 4. CI builds the PDFs and the website for every pull request: download them from the run's artifacts to
    review the result.
@@ -87,5 +87,5 @@ Scopes: `en`, `fr`, `ru`, `pdf`, `site`, `templates`, `tools`, `ci`, `deps`.
    git push origin main vX.Y.Z
    ```
 
-4. The *Release* workflow builds the three PDFs, attests their provenance and publishes a GitHub release with
+4. The *Release* workflow builds the PDFs, attests their provenance and publishes a GitHub release with
    the changelog section as notes. The README download links always point to the latest release.

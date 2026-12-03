@@ -10,7 +10,7 @@ For day-to-day contribution steps, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 - **GitHub is the primary reader.** The Markdown files must read perfectly on github.com, with no build step.
 - **One source, three outputs.** The README files are the single source of truth for the GitHub page,
   the website and the PDFs. Nothing is written twice.
-- **Translations cannot drift silently.** A French or Russian file that lost a command, a table row or a
+- **Translations cannot drift silently.** A translated file that lost a command, a table row or a
   link fails CI.
 - **Reproducible, verifiable releases.** Rebuilding a tag gives the same content, version and date, and
   every released PDF carries a signed build-provenance attestation.
@@ -26,15 +26,15 @@ For day-to-day contribution steps, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ```text
 .
-├── README.md, README.fr.md, README.ru.md   content: the cheat sheet, one file per language
+├── README.md, README.<lang>.md             content: the cheat sheet, one file per language
 ├── docs/
-│   ├── en|fr|ru/gitignore-gitattributes.md content: the guide, printed as appendix A
+│   ├── <lang>/gitignore-gitattributes.md   content: the guide, printed as appendix A
 │   └── ARCHITECTURE.md                     this document
 ├── templates/
 │   ├── default.gitignore                   copy-ready templates, documented by the guide
 │   └── default.gitattributes
 ├── tools/                                  Python build and quality tooling (python -m tools.<name>)
-│   ├── languages.py                        the language registry: files, flag, UI labels
+│   ├── languages.py                        the language registry: files, names, UI labels
 │   ├── markdown.py                         Markdown → HTML: anchors, links, callouts, highlighting
 │   ├── slug.py                             GitHub-compatible heading anchors
 │   ├── build.py                            HTML, PDF (headless Chrome) and website
@@ -54,7 +54,7 @@ For day-to-day contribution steps, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 ```mermaid
 flowchart LR
     subgraph Sources
-        R["README.md<br/>README.fr.md<br/>README.ru.md"]
+        R["README.md<br/>README.fr.md<br/>README.ru.md<br/>README.uk.md"]
         G["docs/&lt;lang&gt;/<br/>gitignore-gitattributes.md"]
     end
     R --> X["extract content<br/>between markers"]
@@ -93,9 +93,9 @@ flowchart LR
 
 ## 🌍 Languages and translation checks
 
-`tools/languages.py` is the only place that knows which languages exist: their files, flag, PDF name
-and the labels of the generated pages. English is the source; French and Russian are translations.
-The Russian switcher entry deliberately has no flag.
+`tools/languages.py` is the only place that knows which languages exist: their files, name, PDF name
+and the labels of the generated pages. English is the source; French, Russian and Ukrainian are translations.
+Switchers name each language in that language, without a flag: a language is not a country.
 
 `tools/i18n.py` reduces every file to a *skeleton* and compares it with the English one:
 

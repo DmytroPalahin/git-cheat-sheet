@@ -1,4 +1,4 @@
-🇬🇧 [English](../en/gitignore-gitattributes.md) · 🇫🇷 **Français** · [Русский](../ru/gitignore-gitattributes.md)
+[English](../en/gitignore-gitattributes.md) · **Français** · [Русский](../ru/gitignore-gitattributes.md) · [Українська](../uk/gitignore-gitattributes.md)
 
 # 🙈 .gitignore & .gitattributes : le guide complet
 
