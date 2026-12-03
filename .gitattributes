@@ -247,8 +247,9 @@ go.sum                linguist-generated=true
 
 # ---- github language bar ----
 # GitHub (its Linguist library) counts the languages of the repository from
-# its files; these lines change what is counted. Linguist already skips docs/
-# and node_modules/ by default, the lines below make the intent explicit
+# its files; these lines change what is counted. Linguist already skips docs/,
+# vendor/, third_party/ and node_modules/ by default; the lines below make the
+# intent explicit
 
 # third-party code is not counted as the project's own
 .claude/skills/**  linguist-vendored
