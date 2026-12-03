@@ -1,0 +1,73 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html): a **major** version removes or renames chapters,
+a **minor** version adds commands, chapters or languages, a **patch** version fixes content or tooling.
+
+## [Unreleased]
+
+### Added
+
+- Complete rewrite of the cheat sheet for Git 2.56: 21 chapters, from core concepts to Git internals, with
+  undo and recovery recipes, revision syntax, interactive rebase, `bisect`, worktrees, sparse checkout,
+  submodules, hooks, commit signing, the GitHub CLI and the Git 3.0 roadmap.
+- Recent Git features: `git config get/set/unset` (2.46), `git add --resolved` and
+  `git branch --delete-merged` (2.56), the experimental `git history`, `git repo` and `git last-modified`.
+- Russian translation (`README.ru.md`), and a French translation rewritten from the new English source.
+- A complete guide to `.gitignore` and `.gitattributes` in the three languages (`docs/<lang>/`).
+- Commented, general-purpose templates: `templates/default.gitignore` and `templates/default.gitattributes`.
+- Print-ready PDFs in English, French and Russian, with a cover, a table of contents, numbered chapters and
+  bookmarks, attached to every GitHub release.
+- A website on GitHub Pages with a language switcher, a sticky table of contents, dark mode and copy buttons.
+- Tooling: a Markdown renderer with GitHub-compatible anchors, a translation-sync checker, a changelog checker,
+  a commit-message hook and a test suite that checks the templates with `git check-ignore` and `git check-attr`.
+- Quality gates: pre-commit hooks (markdownlint, Ruff, actionlint, zizmor, JSON schemas), GitHub Actions for
+  CI, link checking, releases and Pages, Dependabot for actions, Python and pre-commit hooks.
+- Project documents: `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `docs/ARCHITECTURE.md`, issue
+  forms, a pull request template and `CODEOWNERS`.
+
+### Changed
+
+- The README is now a landing page with badges, a table of contents and PDF downloads, followed by the cheat
+  sheet itself.
+- `git checkout` examples are complemented by `git switch` and `git restore`, with a mapping table.
+- The repository's own `.gitignore` and `.gitattributes` only cover this repository; the general-purpose
+  versions moved to `templates/`.
+
+### Fixed
+
+- The first push example used `master` while the rest of the sheet used `main`.
+- Renaming an annotated tag with `git tag <new> <old>` created a tag that pointed to the old tag object; the
+  sheet now uses `<old>^{}`.
+- Renaming a branch on the remote no longer pushes the new branch twice.
+- Remote tags are deleted with the unambiguous `refs/tags/<tag>` form.
+
+### Removed
+
+- Empty "Git" and "GitHub" headings, and the personal email address used in the configuration example.
+
+## [0.0.3] - 2024-10-21
+
+### Changed
+
+- Emoji in every heading of the cheat sheet.
+
+## [0.0.2] - 2024-10-20
+
+### Removed
+
+- Practice files left from learning Git; the repository now only holds the cheat sheet.
+
+## [0.0.1] - 2024-10-20
+
+### Added
+
+- First version of the Git cheat sheet: configuration, repository setup, staging, commits, branches, merges,
+  remotes, tags and a typical workflow.
+
+[Unreleased]: https://github.com/DmytroPalahin/git-cheat-sheet/compare/v0.0.3...HEAD
+[0.0.3]: https://github.com/DmytroPalahin/git-cheat-sheet/compare/v0.0.2...v0.0.3
+[0.0.2]: https://github.com/DmytroPalahin/git-cheat-sheet/compare/v0.0.1...v0.0.2
+[0.0.1]: https://github.com/DmytroPalahin/git-cheat-sheet/releases/tag/v0.0.1
