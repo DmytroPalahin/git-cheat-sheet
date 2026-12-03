@@ -24,9 +24,11 @@ gradlew       text eol=lf
 mvnw          text eol=lf
 Makefile      text eol=lf
 GNUmakefile   text eol=lf
+makefile      text eol=lf
 *.mk          text eol=lf
 Dockerfile*   text eol=lf
 *.dockerfile  text eol=lf
+Containerfile* text eol=lf
 
 # ---- source code ----
 # `text` forces text even when the content looks unusual;
@@ -59,6 +61,7 @@ Dockerfile*   text eol=lf
 *.ex     text diff=elixir
 *.exs    text diff=elixir
 *.R      text diff=r
+*.r      text diff=r
 
 # no `diff=` for these: git has no built-in pattern for them (checked with
 # git 2.56)
@@ -163,6 +166,8 @@ go.sum                linguist-generated=true
 *.docx  binary
 *.xls   binary
 *.xlsx  binary
+*.xlsm  binary
+*.xlsb  binary
 *.ppt   binary
 *.pptx  binary
 *.odt   binary
@@ -242,8 +247,9 @@ go.sum                linguist-generated=true
 
 # ---- github language bar ----
 # GitHub (its Linguist library) counts the languages of the repository from
-# its files; these lines change what is counted. Linguist already skips docs/
-# and node_modules/ by default, the lines below make the intent explicit
+# its files; these lines change what is counted. Linguist already skips docs/,
+# vendor/, third_party/ and node_modules/ by default; the lines below make the
+# intent explicit
 
 # third-party code is not counted as the project's own
 .claude/skills/**  linguist-vendored
@@ -289,6 +295,15 @@ theme/**           linguist-detectable=false
 # on conflicting edits keep the lines of both sides instead of stopping with
 # a conflict; check the order of the entries after such a merge
 # CHANGELOG.md  merge=union
+
+# VBA projects: the VBA editor imports modules correctly only with CRLF, so
+# keep the bytes it exported (CRLF in the repository too, so a single file
+# downloaded from GitHub still imports); these lines must stay below the
+# documents block, because .cls is also a LaTeX class file
+# *.bas  -text diff
+# *.cls  -text diff
+# *.frm  -text diff
+# *.frx  binary
 
 # leave development files out of `git archive` and out of the source archives
 # GitHub offers for download and on releases

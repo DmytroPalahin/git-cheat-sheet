@@ -91,33 +91,33 @@ en-tête `# ---- name ----`. Le tableau regroupe les blocs apparentés sous leur
 
 | Blocs | Ignore | Remarques |
 | --- | --- | --- |
-| local configuration | `conf/**/local/**` | paramètres et identifiants locaux, façon Kedro ; `.gitkeep` est conservé |
+| local configuration | `conf/**/local/**`, `conf/**/*credentials*` | paramètres et identifiants locaux, façon Kedro ; `.gitkeep` est conservé |
 | directories | le contenu de `data/`, de chaque `logs/` et de `creds/` | l'arborescence et les fichiers `.gitkeep` restent versionnés |
 | github | rien | `.github/` est commenté : les workflows doivent être commités |
 | IDE settings, vim, emacs, pycharm, vscode | fichiers de JetBrains, VS Code, Eclipse, Sublime Text, Vim et Emacs | supprimez une ligne si votre équipe partage ces réglages |
-| macOS, windows, linux | métadonnées des systèmes d'exploitation | `Icon[^[:alnum:]]` correspond au fichier `Icon\r` de macOS |
+| macOS, windows, linux | métadonnées des systèmes d'exploitation, paquets d'installation Windows | `Icon[^[:alnum:]]` correspond au fichier `Icon\r` de macOS |
 | c extensions, cmake build trees, coverage and fuzzing by-products, flex | objets, bibliothèques, arbres de build CMake, artefacts de couverture et de fuzzing, analyseurs lexicaux générés | |
 | python / uv, packaging, pyinstaller, installer logs, unit test / coverage reports, mypy / pytest caches, pyre | bytecode, packaging, PyInstaller, couverture, vérificateurs de types | `lib/` est commenté volontairement |
 | translations, django, flask, scrapy, sphinx, pybuilder, jupyter notebook, ipython, celery, sageMath, mkdocs, kedro-viz | sous-produits des frameworks et outils Python | `notebooks/**` est commenté : les notebooks restent versionnés |
 | pyenv, environments | `.env`, `.env.*`, environnements virtuels, conda, PDM, pixi | `.env.example` reste versionné et sert de documentation ; `.python-version` est commenté |
 | extensions, next.js, vercel, dependencies and build cache, test results, typescript, debug | `node_modules`, caches, sorties des frameworks, résultats de tests, logs de débogage | les fichiers de verrouillage restent versionnés |
 | latex | fichiers auxiliaires de LaTeX, BibTeX, Beamer, minted et glossaries | le PDF lui-même n'est pas ignoré |
-| temp, link checker cache, other, compiled files | fichiers temporaires, sauvegardes, logs, restes de patchs, `tmp/`, archives, logs de `screen`, cache de lychee | |
+| temp, link checker cache, other, archives | fichiers temporaires, sauvegardes, logs, restes de patchs, `tmp/`, archives, logs de `screen`, cache de lychee | |
 | vendored dependencies (go, php, ruby) | `vendor/` | supprimez la ligne si le projet commite ses dépendances |
 | private documents, generated documentation | `/references/`, `/docs/api/` | |
-| airflow, data / ml tooling | configuration locale d'Airflow, expériences, poids de modèles, W&B, Lightning, cache DVC, Spark, dbt | stockez les gros artefacts dans DVC, Git LFS ou un stockage objet |
+| airflow, data / ml tooling | configuration locale d'Airflow, expériences, poids de modèles, bases DuckDB, W&B, Lightning, cache DVC, Spark, dbt, Databricks | stockez les gros artefacts dans DVC, Git LFS ou un stockage objet ; les lignes de Hydra sont commentées |
 | java | classes, archives, sous-produits de Gradle et de Maven | |
 | julia | `Manifest.toml` | `Project.toml` reste versionné |
-| secrets and credentials | clés, certificats, `.netrc`, identifiants cloud, `.envrc` | `*.key` correspond aussi aux fichiers Keynote |
-| terraform / IaC | état, plans, fichiers de variables, sorties de CDK, SAM et Serverless | `.terraform.lock.hcl` reste versionné |
+| secrets and credentials | clés, certificats, `.netrc`, `.pypirc`, identifiants cloud, secrets Streamlit, `.envrc` | `*.key` correspond aussi aux fichiers Keynote |
+| terraform / IaC | configuration de la CLI, état, plans, fichiers de variables, sorties de CDK, SAM et Serverless | `.terraform.lock.hcl` reste versionné |
 | docker / local services | surcharges compose, volumes de bases de données locales | |
 | ai assistants | état local de Claude Code et d'Aider | les fichiers partagés `CLAUDE.md` et `.claude/settings.json` restent versionnés |
 | lockfiles | rien | un rappel : les fichiers de verrouillage sont commités |
-| keep git | `!.gitkeep` | doit rester la dernière règle |
+| .gitkeep | `!.gitkeep` | doit rester la dernière règle |
 
 Un bloc garde les règles de l'outil dont il vient, mais certaines s'appliquent à tout projet : `*.db` dans
 *pycharm* ignore aussi les bases SQLite et le `Thumbs.db` de Windows, `*.sqlite` et `*.sqlite3` dans *django*
-tout fichier SQLite, `*.gz` dans *latex* et `*.zip` dans *compiled files* toute archive de ce format. Quand un
+tout fichier SQLite, `*.gz` dans *latex* et `*.tgz` dans *temp* toute archive de ce format. Quand un
 fichier est ignoré sans raison apparente, `git check-ignore -v <path>` montre la ligne en cause.
 
 ### 📁 Dossiers de données, de logs et d'identifiants
@@ -264,7 +264,7 @@ git lfs migrate import --include="*.psd"         # déplacer les fichiers déjà
 | fichiers minifiés et source maps | `-diff` : comparer une seule ligne énorme n'a aucun intérêt |
 | fichiers binaires | images, documents, archives, polices, audio et vidéo, données et modèles, bases de données, fichiers compilés |
 | barre des langages github | code tiers, documentation et scripts utilitaires exclus des statistiques ; des lignes commentées comptent le Markdown et les README |
-| optionnel | Git LFS, nbstripout, nbdime, fusion union, `export-ignore` : commentés, car ils demandent une configuration supplémentaire |
+| optionnel | Git LFS, nbstripout, nbdime, fusion union, projets VBA, `export-ignore` : commentés, car ils demandent une configuration supplémentaire ou changent le comportement de Git |
 
 ## 🔄 Adopter les modèles dans un dépôt existant
 
