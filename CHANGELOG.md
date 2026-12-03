@@ -20,7 +20,7 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
   found in the file.
 - The repository's own `.gitignore` and `.gitattributes` are the templates again, plus a few lines for this
   repository; a test keeps them in step.
-- The GitHub language bar counts the README files, so the repository shows as Markdown.
+- The GitHub language bar counts the README files at the root, so the repository shows as Markdown.
 
 ### Fixed
 
