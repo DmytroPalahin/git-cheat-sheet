@@ -264,7 +264,7 @@ git lfs migrate import --include="*.psd"         # déplacer les fichiers déjà
 | fichiers minifiés et source maps | `-diff` : comparer une seule ligne énorme n'a aucun intérêt |
 | fichiers binaires | images, documents, archives, polices, audio et vidéo, données et modèles, bases de données, fichiers compilés |
 | barre des langages github | code tiers, documentation et scripts utilitaires exclus des statistiques ; des lignes commentées comptent le Markdown et les README |
-| optionnel | Git LFS, nbstripout, nbdime, fusion union, `export-ignore` : commentés, car ils demandent une configuration supplémentaire |
+| optionnel | Git LFS, nbstripout, nbdime, fusion union, projets VBA, `export-ignore` : commentés, car ils demandent une configuration supplémentaire ou changent le comportement de Git |
 
 ## 🔄 Adopter les modèles dans un dépôt existant
 
