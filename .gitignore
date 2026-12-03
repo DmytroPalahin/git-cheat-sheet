@@ -346,7 +346,7 @@ pom.xml.next
 release.properties
 
 # ---- cmake build trees ----
-# (the CMake presets build into build/<preset>, which build/ in the packaging block already covers)
+# (CMake presets that build into build/<preset> are covered by build/ in the packaging block)
 /build-*/
 /install/
 /cmake-build-*/
