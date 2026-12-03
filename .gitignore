@@ -190,7 +190,8 @@ ipython_config.py
 # .python-version
 
 # ---- celery ----
-celerybeat-schedule
+# (the schedule file gets a suffix such as .db, .dir or .dat, depending on the backend)
+celerybeat-schedule*
 
 # ---- sageMath ----
 .sage-mathcloud/
