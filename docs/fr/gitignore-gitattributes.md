@@ -87,31 +87,38 @@ git rm -r --cached . && git add .                # réappliquer les règles aux 
 ## 📦 Le modèle .gitignore par défaut
 
 [`templates/default.gitignore`](../../templates/default.gitignore) est organisé en blocs, chacun doté d'un
-en-tête `# ---- name ----` :
+en-tête `# ---- name ----`. Le tableau regroupe les blocs apparentés sous leur nom dans le fichier :
 
-| Bloc | Ignore | Remarques |
+| Blocs | Ignore | Remarques |
 | --- | --- | --- |
-| configuration locale | `conf/**/local/**` | paramètres et identifiants locaux, façon Kedro ; `.gitkeep` est conservé |
-| répertoires | le contenu de `data/`, de chaque `logs/` et de `creds/` | l'arborescence et les fichiers `.gitkeep` restent versionnés |
-| secrets et identifiants | clés, certificats, `.netrc`, identifiants cloud, `.envrc` | `*.key` correspond aussi aux fichiers Keynote |
-| environnements | `.env`, `.env.*`, environnements virtuels, conda, PDM, pixi | `.env.example` reste versionné et sert de documentation |
+| local configuration | `conf/**/local/**` | paramètres et identifiants locaux, façon Kedro ; `.gitkeep` est conservé |
+| directories | le contenu de `data/`, de chaque `logs/` et de `creds/` | l'arborescence et les fichiers `.gitkeep` restent versionnés |
 | github | rien | `.github/` est commenté : les workflows doivent être commités |
-| systèmes d'exploitation | métadonnées de macOS, Windows et Linux | `Icon[^[:alnum:]]` correspond au fichier `Icon\r` de macOS |
-| éditeurs et IDE | JetBrains, VS Code, Eclipse, Sublime Text, Vim, Emacs | supprimez une ligne si votre équipe partage ces réglages |
-| assistants IA | état local de Claude Code et d'Aider | les fichiers partagés `CLAUDE.md` et `.claude/settings.json` restent versionnés |
-| python | bytecode, packaging, PyInstaller, couverture, vérificateurs de types, notebooks, frameworks | `lib/` et `.python-version` sont commentés volontairement |
-| javascript / typescript | `node_modules`, caches, sorties des frameworks, résultats de tests, logs de débogage | les fichiers de verrouillage restent versionnés |
-| java | classes, archives, sous-produits de Gradle et de Maven | |
-| c / c++ | objets, bibliothèques, arbres de build CMake, artefacts de couverture et de fuzzing | |
-| julia | `Manifest.toml` | `Project.toml` reste versionné |
+| IDE settings, vim, emacs, pycharm, vscode | fichiers de JetBrains, VS Code, Eclipse, Sublime Text, Vim et Emacs | supprimez une ligne si votre équipe partage ces réglages |
+| macOS, windows, linux | métadonnées des systèmes d'exploitation | `Icon[^[:alnum:]]` correspond au fichier `Icon\r` de macOS |
+| c extensions, cmake build trees, coverage and fuzzing by-products, flex | objets, bibliothèques, arbres de build CMake, artefacts de couverture et de fuzzing, analyseurs lexicaux générés | |
+| python / uv, packaging, pyinstaller, installer logs, unit test / coverage reports, mypy / pytest caches, pyre | bytecode, packaging, PyInstaller, couverture, vérificateurs de types | `lib/` est commenté volontairement |
+| translations, django, flask, scrapy, sphinx, pybuilder, jupyter notebook, ipython, celery, sageMath, mkdocs, kedro-viz | sous-produits des frameworks et outils Python | `notebooks/**` est commenté : les notebooks restent versionnés |
+| pyenv, environments | `.env`, `.env.*`, environnements virtuels, conda, PDM, pixi | `.env.example` reste versionné et sert de documentation ; `.python-version` est commenté |
+| extensions, next.js, vercel, dependencies and build cache, test results, typescript, debug | `node_modules`, caches, sorties des frameworks, résultats de tests, logs de débogage | les fichiers de verrouillage restent versionnés |
 | latex | fichiers auxiliaires de LaTeX, BibTeX, Beamer, minted et glossaries | le PDF lui-même n'est pas ignoré |
-| données / outils ML | expériences, poids de modèles, W&B, Lightning, cache DVC, Spark, dbt | stockez les gros artefacts dans DVC, Git LFS ou un stockage objet |
-| bases de données | `*.db`, `*.sqlite`, `*.sqlite3` | couvre aussi le `Thumbs.db` de Windows |
+| temp, link checker cache, other, compiled files | fichiers temporaires, sauvegardes, logs, restes de patchs, `tmp/`, archives, logs de `screen`, cache de lychee | |
+| vendored dependencies (go, php, ruby) | `vendor/` | supprimez la ligne si le projet commite ses dépendances |
+| private documents, generated documentation | `/references/`, `/docs/api/` | |
+| airflow, data / ml tooling | configuration locale d'Airflow, expériences, poids de modèles, W&B, Lightning, cache DVC, Spark, dbt | stockez les gros artefacts dans DVC, Git LFS ou un stockage objet |
+| java | classes, archives, sous-produits de Gradle et de Maven | |
+| julia | `Manifest.toml` | `Project.toml` reste versionné |
+| secrets and credentials | clés, certificats, `.netrc`, identifiants cloud, `.envrc` | `*.key` correspond aussi aux fichiers Keynote |
 | terraform / IaC | état, plans, fichiers de variables, sorties de CDK, SAM et Serverless | `.terraform.lock.hcl` reste versionné |
-| docker / services locaux | surcharges compose, volumes de bases de données locales | |
-| archives et temporaires | archives, sauvegardes, logs, restes de patchs, `tmp/` | |
-| documents privés | `/references/` | |
-| conserver les .gitkeep | `!.gitkeep` | doit rester la dernière règle |
+| docker / local services | surcharges compose, volumes de bases de données locales | |
+| ai assistants | état local de Claude Code et d'Aider | les fichiers partagés `CLAUDE.md` et `.claude/settings.json` restent versionnés |
+| lockfiles | rien | un rappel : les fichiers de verrouillage sont commités |
+| keep git | `!.gitkeep` | doit rester la dernière règle |
+
+Un bloc garde les règles de l'outil dont il vient, mais certaines s'appliquent à tout projet : `*.db` dans
+*pycharm* ignore aussi les bases SQLite et le `Thumbs.db` de Windows, `*.sqlite` et `*.sqlite3` dans *django*
+tout fichier SQLite, `*.gz` dans *latex* et `*.zip` dans *compiled files* toute archive de ce format. Quand un
+fichier est ignoré sans raison apparente, `git check-ignore -v <path>` montre la ligne en cause.
 
 ### 📁 Dossiers de données, de logs et d'identifiants
 
@@ -196,9 +203,10 @@ Avec `diff=<language>`, les en-têtes de blocs de `git diff` nomment la fonction
 @@ -12,7 +12,7 @@ def parse_config(path):
 ```
 
-Git intègre des pilotes pour `bash`, `bibtex`, `cpp`, `csharp`, `css`, `elixir`, `golang`, `html`,
-`java`, `kotlin`, `markdown`, `perl`, `php`, `python`, `ruby`, `rust`, `swift`, `tex` et quelques autres.
-`-diff` désactive les diffs, ce qui convient aux fichiers minifiés et aux source maps.
+Git intègre des pilotes pour `bash`, `bibtex`, `cpp`, `csharp`, `css`, `elixir`, `golang`, `html`, `ini`,
+`java`, `kotlin`, `markdown`, `perl`, `php`, `python`, `r`, `ruby`, `rust`, `swift`, `tex` et quelques autres.
+`ini` demande Git 2.50 et `r` Git 2.51 ; un Git plus ancien affiche le diff habituel. `-diff` désactive les
+diffs, ce qui convient aux fichiers minifiés et aux source maps.
 
 ### 🔀 Stratégies de fusion
 
@@ -217,6 +225,11 @@ GitHub lit `.gitattributes` pour calculer la barre des langages et pour afficher
 | `linguist-documentation` | documentation, non comptée |
 | `linguist-detectable=false` | jamais compté |
 | `linguist-language=<name>` | forcer le langage d'un fichier |
+
+Linguist traite déjà `docs/` et les fichiers `README`, `CHANGELOG`, `CONTRIBUTING` et `LICENSE` comme de la
+documentation, et la documentation n'est jamais comptée, même marquée `linguist-detectable`. Dans un dépôt dont
+le produit est du Markdown, comme cet aide-mémoire, `README*.md linguist-documentation=false` remet les README
+dans la barre.
 
 ### 📤 Archives des sources
 
@@ -250,7 +263,7 @@ git lfs migrate import --include="*.psd"         # déplacer les fichiers déjà
 | fichiers de verrouillage et fichiers générés | `linguist-generated` : repliés dans les pull requests |
 | fichiers minifiés et source maps | `-diff` : comparer une seule ligne énorme n'a aucun intérêt |
 | fichiers binaires | images, documents, archives, polices, audio et vidéo, données et modèles, bases de données, fichiers compilés |
-| barre des langages github | code tiers, documentation et scripts utilitaires exclus des statistiques |
+| barre des langages github | code tiers, documentation et scripts utilitaires exclus des statistiques ; des lignes commentées comptent le Markdown et les README |
 | optionnel | Git LFS, nbstripout, nbdime, fusion union, `export-ignore` : commentés, car ils demandent une configuration supplémentaire |
 
 ## 🔄 Adopter les modèles dans un dépôt existant
