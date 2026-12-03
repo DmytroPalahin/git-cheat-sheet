@@ -1,14 +1,3 @@
-# =============================================================================
-# default.gitattributes: a general-purpose .gitattributes
-# https://github.com/DmytroPalahin/git-cheat-sheet
-#
-# Copy it as .gitattributes at the root of a repository. In an existing
-# repository, apply the line-ending rules once (see docs/en/gitignore-gitattributes.md):
-#   git add --renormalize . && git commit -m "chore: normalize line endings"
-#
-# Later lines win when several patterns match the same file.
-# =============================================================================
-
 # useful commands:
 #   git check-attr -a -- <file>    attributes that apply to a file
 #   git ls-files --eol             line endings in the index and the worktree
@@ -121,8 +110,8 @@ Dockerfile*   text eol=lf
 *.tsv           text
 *.sql           text
 .editorconfig   text
-.gitattributes  text
-.gitignore      text
+*.gitattributes text
+*.gitignore     text
 
 # ---- lock files and generated files ----
 # written by tools, not by hand: GitHub collapses their diffs in pull requests
@@ -271,6 +260,10 @@ tools/**           linguist-detectable=false
 # notebooks can turn the whole repository into Jupyter Notebook)
 # *.ipynb          linguist-detectable=false
 
+# uncomment in a repository that is mostly Markdown: Markdown is a prose
+# language, so GitHub does not count it unless told to
+# *.md             linguist-detectable
+
 # uncomment to set the language of files Linguist cannot detect,
 # for example scripts without an extension
 # scripts/*        linguist-language=Python
@@ -297,4 +290,6 @@ tools/**           linguist-detectable=false
 # /.gitattributes           export-ignore
 # /.gitignore               export-ignore
 # /.pre-commit-config.yaml  export-ignore
+# /.markdownlint-cli2.yaml  export-ignore
+# /.lychee.toml             export-ignore
 # /tests                    export-ignore
