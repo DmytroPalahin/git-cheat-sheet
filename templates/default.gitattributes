@@ -69,10 +69,10 @@ Dockerfile*   text eol=lf
 *.pm     text diff=perl
 *.ex     text diff=elixir
 *.exs    text diff=elixir
+*.R      text diff=r
 
 # no `diff=` for these: git has no built-in pattern for them (checked with
 # git 2.56)
-*.R      text
 *.lua    text
 # Pine Script (TradingView); keeps LF even if the default above is changed
 *.pine   text eol=lf
@@ -112,7 +112,8 @@ Dockerfile*   text eol=lf
 *.yaml          text
 *.yml           text
 *.toml          text
-*.ini           text
+# diff=ini needs git 2.50 or newer; an older git shows the usual diff
+*.ini           text diff=ini
 *.cfg           text
 *.conf          text
 *.xml           text
