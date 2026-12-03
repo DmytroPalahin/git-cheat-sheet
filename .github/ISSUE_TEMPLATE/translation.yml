@@ -7,7 +7,7 @@ body:
     id: language
     attributes:
       label: Language
-      options: [Français, Русский, New language]
+      options: [Français, Русский, Українська, New language]
     validations:
       required: true
   - type: input
