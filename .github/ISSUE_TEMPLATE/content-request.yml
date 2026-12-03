@@ -1,0 +1,29 @@
+name: ✨ Missing command or topic
+description: Suggest a command, an option, a recipe or a chapter worth adding.
+title: "feat: "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you want to do with Git?
+      description: Describe the situation; the best command may differ from the one you have in mind.
+    validations:
+      required: true
+  - type: textarea
+    id: commands
+    attributes:
+      label: Commands
+      description: The commands you would add, with a one-line explanation each.
+      render: bash
+  - type: input
+    id: chapter
+    attributes:
+      label: Chapter
+      placeholder: "Branches"
+  - type: checkboxes
+    id: contribution
+    attributes:
+      label: Contribution
+      options:
+        - label: I can open a pull request for it

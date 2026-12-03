@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 🔐 Security report
+    url: https://github.com/DmytroPalahin/git-cheat-sheet/security/advisories/new
+    about: Report a dangerous command, a template that lets secrets through or a workflow weakness privately.
+  - name: 📚 Git reference manual
+    url: https://git-scm.com/docs
+    about: Questions about Git itself are best answered by the official documentation.

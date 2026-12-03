@@ -1,0 +1,35 @@
+"""Heading anchors computed exactly like GitHub, so that links work on GitHub, in the PDFs and on the site."""
+
+from __future__ import annotations
+
+import unicodedata
+
+
+def slugify(text: str) -> str:
+    """Return the anchor GitHub gives to a heading with this rendered text.
+
+    GitHub lowercases the text, keeps letters, marks, numbers, connector punctuation, spaces and
+    hyphens, drops everything else (emoji, punctuation) and turns each space into a hyphen.
+    """
+    kept = []
+    for char in text.lower():
+        category = unicodedata.category(char)
+        if char in " -" or category[0] in "LMN" or category == "Pc":
+            kept.append(char)
+    return "".join(kept).replace(" ", "-")
+
+
+class Slugger:
+    """Give unique anchors to the headings of one document, as GitHub does: name, name-1, name-2..."""
+
+    def __init__(self) -> None:
+        self._seen: dict[str, int] = {}
+
+    def slug(self, text: str) -> str:
+        base = slugify(text)
+        candidate = base
+        while candidate in self._seen:
+            self._seen[base] += 1
+            candidate = f"{base}-{self._seen[base]}"
+        self._seen[candidate] = 0
+        return candidate

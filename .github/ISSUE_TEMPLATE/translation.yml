@@ -1,0 +1,29 @@
+name: 🌍 Translation
+description: A mistranslation, an awkward wording, or a request for a new language.
+title: "docs: "
+labels: [documentation]
+body:
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language
+      options: [Français, Русский, New language]
+    validations:
+      required: true
+  - type: input
+    id: location
+    attributes:
+      label: Where
+      placeholder: "README.fr.md → Stash"
+  - type: textarea
+    id: current
+    attributes:
+      label: Current text
+      render: markdown
+  - type: textarea
+    id: proposed
+    attributes:
+      label: Proposed text
+      render: markdown
+    validations:
+      required: true

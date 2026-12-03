@@ -1,0 +1,187 @@
+# 🏗️ Architecture
+
+How the cheat sheet is written, checked, built and published, and why it is built this way.
+For day-to-day contribution steps, see [CONTRIBUTING.md](../CONTRIBUTING.md).
+
+## 🎯 Goals and non-goals
+
+### Goals
+
+- **GitHub is the primary reader.** The Markdown files must read perfectly on github.com, with no build step.
+- **One source, three outputs.** The README files are the single source of truth for the GitHub page,
+  the website and the PDFs. Nothing is written twice.
+- **Translations cannot drift silently.** A French or Russian file that lost a command, a table row or a
+  link fails CI.
+- **Reproducible, verifiable releases.** Rebuilding a tag gives the same content, version and date, and
+  every released PDF carries a signed build-provenance attestation.
+- **Small, boring tooling.** About 1,100 lines of Python, two runtime dependencies, no JavaScript build.
+
+### Non-goals
+
+- A static-site generator with themes, plugins and search. The website is one page per language.
+- Covering every Git option. The reference manual does that; the cheat sheet picks what people need.
+- Supporting Git versions older than a few years. Minimum versions are mentioned when a command is recent.
+
+## 🗺️ Repository layout
+
+```text
+.
+├── README.md, README.fr.md, README.ru.md   content: the cheat sheet, one file per language
+├── docs/
+│   ├── en|fr|ru/gitignore-gitattributes.md content: the guide, printed as appendix A
+│   └── ARCHITECTURE.md                     this document
+├── templates/
+│   ├── default.gitignore                   copy-ready templates, documented by the guide
+│   └── default.gitattributes
+├── tools/                                  Python build and quality tooling (python -m tools.<name>)
+│   ├── languages.py                        the language registry: files, flag, UI labels
+│   ├── markdown.py                         Markdown → HTML: anchors, links, callouts, highlighting
+│   ├── slug.py                             GitHub-compatible heading anchors
+│   ├── build.py                            HTML, PDF (headless Chrome) and website
+│   ├── i18n.py                             structural comparison of translations
+│   ├── changelog.py                        Keep a Changelog validation and release notes
+│   └── commit_msg.py                       commit-msg hook: Conventional Commits with optional emoji
+├── theme/                                  base.css (shared), print.css, screen.css, site.js, page.html
+├── tests/                                  pytest suite, including real `git check-ignore` runs
+├── .github/                                workflows, Dependabot, issue forms, PR template, CODEOWNERS
+├── Makefile                                developer entry point (`make help`)
+├── pyproject.toml, uv.lock                 tooling dependencies, locked with uv
+└── .pre-commit-config.yaml                 every linter, run locally and in CI
+```
+
+## 🔄 Content pipeline
+
+```mermaid
+flowchart LR
+    subgraph Sources
+        R["README.md<br/>README.fr.md<br/>README.ru.md"]
+        G["docs/&lt;lang&gt;/<br/>gitignore-gitattributes.md"]
+    end
+    R --> X["extract content<br/>between markers"]
+    G --> X
+    X --> P["markdown-it-py<br/>tokens"]
+    P --> A["pass 1: anchors,<br/>chapter numbers"]
+    A --> L["pass 2: links,<br/>callouts"]
+    L --> H["render + Pygments<br/>command tables"]
+    H --> PR["print HTML<br/>theme/print.css"]
+    H --> SC["screen HTML<br/>theme/screen.css"]
+    PR --> C["headless Chrome<br/>--print-to-pdf"]
+    C --> PDF["dist/pdf/*.pdf"]
+    SC --> SITE["dist/site/<br/>en · fr · ru"]
+    PDF --> SITE
+```
+
+1. **Extraction.** Each source has `<!-- start:content -->` and `<!-- end:content -->` markers. Only what
+   is between them is printed, so the GitHub-only header (badges, language switcher, table of contents)
+   and footer stay out of the PDF.
+2. **Parsing.** `markdown-it-py` in CommonMark mode with tables and strikethrough, the same dialect GitHub
+   uses for these files.
+3. **Anchors (pass 1).** Headings get GitHub's slugs, made unique across the whole document, because the
+   README and the guide are concatenated. Each part keeps a map from its own GitHub anchors to the global
+   ones, so `[link](#stash)` written for GitHub still lands on the right heading in the PDF.
+   Level-2 headings are numbered `01`, `02`… in the cheat sheet and `A1`, `A2`… in the appendix.
+4. **Links and callouts (pass 2).** Links between the concatenated files become internal anchors; links
+   to other repository files become absolute GitHub URLs, since they do not exist inside a PDF.
+   GitHub alerts (`> [!TIP]`) become styled callouts with localized titles.
+5. **Highlighting.** A shell block where most lines end with `# comment` is rendered as a two-column
+   table, command and description, which is what makes the PDF read like a cheat sheet instead of a code
+   dump. A custom Pygments lexer colors programs, options and `<placeholders>` differently; another one
+   handles `.gitignore` and `.gitattributes` patterns.
+6. **Output.** The print page has a cover, a two-column table of contents and CSS paged-media margin boxes
+   for running footers and page numbers. Headless Chrome prints it with a PDF outline (bookmarks). The
+   screen page adds a sticky sidebar, dark mode, copy buttons and `hreflang` alternates.
+
+## 🌍 Languages and translation checks
+
+`tools/languages.py` is the only place that knows which languages exist: their files, flag, PDF name
+and the labels of the generated pages. English is the source; French and Russian are translations.
+The Russian switcher entry deliberately has no flag.
+
+`tools/i18n.py` reduces every file to a *skeleton* and compares it with the English one:
+
+| Element | Compared by |
+| --- | --- |
+| Headings | level and leading emoji, in order |
+| Code blocks | language and the code itself, with comments removed (comments are translated) |
+| Tables | shape and every inline code span |
+| Callouts and lists | kind, position and item count |
+| External links | the multiset of URLs |
+
+So a translator is free to rephrase prose, but cannot lose a command, a row or a link. The check runs as
+a pre-commit hook and therefore in CI.
+
+**Adding a language:** add a `Language` entry with its labels, create `README.<code>.md` and
+`docs/<code>/gitignore-gitattributes.md`, add the switcher entry to every source, then `make check site`.
+
+## 🛡️ Quality gates
+
+Everything CI checks runs locally with `make check`, through the same pre-commit configuration:
+
+| Area | Tools |
+| --- | --- |
+| Markdown | markdownlint-cli2, i18n skeleton check, lychee (links and anchors, scheduled) |
+| Python | Ruff (lint and format), pytest |
+| Templates | pytest runs real `git check-ignore` and `git check-attr` against both templates |
+| Workflows | actionlint, zizmor, check-jsonschema (workflows and Dependabot) |
+| Repository | large files, merge conflicts, private keys, line endings, trailing whitespace |
+| History | `CHANGELOG.md` format, commit messages (Conventional Commits, optional leading emoji) |
+
+## 🚀 CI/CD
+
+```mermaid
+flowchart LR
+    PRQ["pull request"] --> CI["CI: lint · test · build"]
+    PUSH["push to main"] --> CI
+    PUSH --> PAGES["Pages: build site → deploy"]
+    TAG["tag vX.Y.Z"] --> REL["Release: PDFs → attest → GitHub release"]
+    REL -. starts .-> PAGES
+    CRON["weekly"] --> LINKS["Links: lychee"]
+    CRON --> DEP["Dependabot: actions · uv · pre-commit"]
+```
+
+| Workflow | Trigger | Does |
+| --- | --- | --- |
+| `ci.yml` | push to `main`, pull requests | pre-commit, pytest, builds the PDFs and site and uploads them as an artifact |
+| `pages.yml` | content changes on `main`, started by each release | builds the website with the PDFs and deploys it to GitHub Pages |
+| `release.yml` | tag `vX.Y.Z` | builds the PDFs with the tag as version, attests provenance, publishes the release with the changelog section as notes |
+| `links.yml` | weekly, Markdown pull requests | checks every link and anchor with lychee |
+
+**Supply-chain hardening:** every action is pinned to a full commit SHA (Dependabot keeps them current
+with a 7-day cooldown), `permissions` default to none and each job asks only for what it needs,
+checkouts do not persist credentials, publishing workflows do not use caches, and zizmor audits the
+workflows on every commit.
+
+## 🏷️ Versioning and releases
+
+- [Semantic Versioning](https://semver.org/) applied to content: **major** for a restructuring that
+  breaks links or chapter numbers, **minor** for new chapters or commands, **patch** for fixes.
+- [Keep a Changelog](https://keepachangelog.com/en/1.1.0/): every change lands under `## [Unreleased]`;
+  `tools/changelog.py` validates the file and extracts a version's section as release notes.
+- The version printed in the documents comes from `$CHEATSHEET_VERSION` (set to the tag by the release
+  workflow), otherwise from a clean checkout of a release tag; any other build is marked
+  `v<next version>-dev+<commit>`, so a draft PDF is never mistaken for a release. The date comes from
+  `$SOURCE_DATE_EPOCH`, set to the tagged commit's time, so rebuilding a tag gives the same text.
+- `releases/latest/download/git-cheat-sheet-<lang>.pdf` is a stable link to the newest PDFs.
+
+## 🧭 Design decisions
+
+**README files as the source, not a `docs/` site.** Most readers arrive on the GitHub page. Keeping the
+content there means no stale copy, and contributors edit the file they read.
+
+**markdown-it-py rather than Pandoc or a site generator.** It follows CommonMark like GitHub, exposes a
+token stream that two small passes can rewrite, and installs with pip. Pandoc would add a system
+dependency and its own Markdown dialect.
+
+**Headless Chrome for PDFs rather than LaTeX or WeasyPrint.** The same HTML and CSS feed the website and
+the PDFs, colour emoji and Cyrillic work out of the box, and Chrome is preinstalled on GitHub runners.
+The trade-off is limited paged-media support, worked around with margin boxes and `break-*` rules.
+
+**Structural translation checks rather than translation software.** Comparing skeletons catches the
+errors that matter in a cheat sheet (a missing or changed command) while leaving wording to humans.
+
+**uv with a lockfile.** One fast tool installs Python, resolves dependencies and runs commands, and
+`uv sync --locked` makes CI fail instead of silently resolving new versions.
+
+**Tests against real Git.** The templates are tested by running `git check-ignore` and `git check-attr`
+in a throwaway repository with an isolated `HOME`, so a user's global configuration cannot change the
+result.

@@ -1,0 +1,23 @@
+# markdownlint rules: https://github.com/DavidAnson/markdownlint/blob/main/doc/Rules.md
+config:
+  default: true
+  # Long lines are normal in tables and command listings.
+  MD013: false
+  # The same subsection title may appear in different chapters.
+  MD024:
+    siblings_only: true
+  # The README header is centered with HTML.
+  MD033:
+    allowed_elements: [div, a, img, br, p, picture, source, sub, sup, kbd, details, summary]
+  # The README starts with the language switcher, not with a heading.
+  MD041: false
+  # Tables are aligned for readability in the source, not by a formatter.
+  MD060: false
+
+globs:
+  - "**/*.md"
+
+ignores:
+  - ".venv/**"
+  - "dist/**"
+  - "node_modules/**"
