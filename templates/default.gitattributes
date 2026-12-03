@@ -293,6 +293,15 @@ tools/**           linguist-detectable=false
 # a conflict; check the order of the entries after such a merge
 # CHANGELOG.md  merge=union
 
+# VBA projects: the VBA editor imports modules correctly only with CRLF, so
+# keep the bytes it exported (CRLF in the repository too, so a single file
+# downloaded from GitHub still imports); these lines must stay below the
+# documents block, because .cls is also a LaTeX class file
+# *.bas  -text diff
+# *.cls  -text diff
+# *.frm  -text diff
+# *.frx  binary
+
 # leave development files out of `git archive` and out of the source archives
 # GitHub offers for download and on releases
 # /.github                  export-ignore
