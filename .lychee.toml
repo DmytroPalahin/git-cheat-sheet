@@ -1,0 +1,21 @@
+# Link checker configuration: https://lychee.cli.rs/config/
+cache = true
+max_cache_age = "1d"
+max_retries = 3
+retry_wait_time = 5
+timeout = 30
+accept = ["100..=103", "200..=299", "429"]
+include_fragments = "anchor-only" # check #section anchors (lychee 0.24+ takes a mode, not a boolean)
+
+exclude = [
+  # Valid once a release exists and GitHub Pages is enabled.
+  '^https://github\.com/DmytroPalahin/git-cheat-sheet/releases/latest',
+  '^https://dmytropalahin\.github\.io/git-cheat-sheet',
+  # CHANGELOG compare links name the tag of the release being prepared; tools/changelog.py checks them.
+  '^https://github\.com/DmytroPalahin/git-cheat-sheet/compare/',
+  # Badges and pages that block automated clients.
+  '^https://img\.shields\.io/',
+  '^https://github\.com/DmytroPalahin/git-cheat-sheet/security/advisories/new',
+]
+
+exclude_path = ['(^|/)\.venv/', '(^|/)dist/', '(^|/)node_modules/'] # regular expressions
