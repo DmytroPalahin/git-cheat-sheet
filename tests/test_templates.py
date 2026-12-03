@@ -204,3 +204,19 @@ def test_diff_drivers_name_the_enclosing_block(
     ).stdout
     hunk = next(row for row in diff.splitlines() if row.startswith("@@"))
     assert hunk.endswith(f"@@ {header}"), hunk
+
+
+@pytest.mark.parametrize(
+    ("path", "documentation"),
+    [
+        ("README.md", "false"),
+        ("README.ru.md", "false"),
+        ("docs/README.md", "set"),
+        ("docs/en/gitignore-gitattributes.md", "set"),
+    ],
+)
+def test_the_language_bar_counts_the_readme_files_at_the_root_only(
+    isolated_env: dict[str, str], path: str, documentation: str
+) -> None:
+    """This repository uncomments the template's /README*.md line; the slash keeps nested README files out."""
+    assert attributes(ROOT, path, isolated_env).get("linguist-documentation") == documentation

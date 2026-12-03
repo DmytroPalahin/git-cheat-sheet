@@ -224,7 +224,8 @@ GitHub читает `.gitattributes`, чтобы построить панель
 
 Linguist и так считает документацией `docs/` и файлы `README`, `CHANGELOG`, `CONTRIBUTING` и `LICENSE`, а
 документация никогда не учитывается, даже с `linguist-detectable`. В репозитории, где продукт — это Markdown,
-как в этой шпаргалке, строка `README*.md linguist-documentation=false` возвращает README в панель.
+как в этой шпаргалке, строка `/README*.md linguist-documentation=false` возвращает в панель README из корня
+репозитория; начальный слеш оставляет в стороне `docs/README.md`.
 
 ### 📤 Архивы исходного кода
 
