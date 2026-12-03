@@ -1,6 +1,6 @@
 <div align="center">
 
-🇬🇧 [English](README.md) · 🇫🇷 **Français** · [Русский](README.ru.md)
+[English](README.md) · **Français** · [Русский](README.ru.md)
 
 # 📋 Aide-mémoire Git
 
