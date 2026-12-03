@@ -40,11 +40,16 @@ Icon[^[:alnum:]]
 
 # ---- windows ----
 # (Thumbs.db and ehthumbs.db are covered by *.db in the pycharm block)
-Desktop.ini
+[Dd]esktop.ini
 $RECYCLE.BIN/
 *.cab
 *.lnk
 *.stackdump
+# installer packages
+*.msi
+*.msix
+*.msm
+*.msp
 
 # ---- linux ----
 *~
