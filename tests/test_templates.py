@@ -106,6 +106,18 @@ def test_keep_git_is_the_last_rule() -> None:
     assert rules[-1] == "!.gitkeep"
 
 
+def rules(path: Path) -> set[str]:
+    """The lines that are not comments, with runs of spaces collapsed: alignment may differ."""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    return {" ".join(line.split()) for line in lines if line.strip() and not line.startswith("#")}
+
+
+@pytest.mark.parametrize("name", [".gitignore", ".gitattributes"])
+def test_the_repository_keeps_every_rule_of_its_template(name: str) -> None:
+    missing = rules(TEMPLATES / f"default{name}") - rules(ROOT / name)
+    assert not missing, f"{name} lacks rules of templates/default{name}: {sorted(missing)}"
+
+
 def attributes(repo: Path, relative: str, env: dict[str, str]) -> dict[str, str]:
     output = subprocess.run(
         ["git", "check-attr", "-a", "--", relative],
