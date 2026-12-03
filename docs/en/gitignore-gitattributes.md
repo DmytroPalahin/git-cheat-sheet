@@ -86,31 +86,38 @@ git rm -r --cached . && git add .                # re-apply the rules to tracked
 ## 📦 The default .gitignore template
 
 [`templates/default.gitignore`](../../templates/default.gitignore) is organized in blocks, each with a
-`# ---- name ----` header:
+`# ---- name ----` header. The table groups related blocks under their names in the file:
 
-| Block | Ignores | Notes |
+| Blocks | Ignores | Notes |
 | --- | --- | --- |
 | local configuration | `conf/**/local/**` | local settings and credentials, Kedro style; `.gitkeep` stays |
 | directories | the content of `data/`, of every `logs/` and of `creds/` | the folder structure and `.gitkeep` files stay versioned |
-| secrets and credentials | keys, certificates, `.netrc`, cloud credentials, `.envrc` | `*.key` also matches Keynote files |
-| environments | `.env`, `.env.*`, virtual environments, conda, PDM, pixi | `.env.example` stays versioned as documentation |
 | github | nothing | `.github/` is commented out: workflows must be committed |
-| operating systems | macOS, Windows and Linux metadata | `Icon[^[:alnum:]]` matches the macOS `Icon\r` file |
-| editors and IDEs | JetBrains, VS Code, Eclipse, Sublime Text, Vim, Emacs | delete a line if your team shares those settings |
-| ai assistants | local state of Claude Code and Aider | shared `CLAUDE.md` and `.claude/settings.json` stay versioned |
-| python | bytecode, packaging, PyInstaller, coverage, type checkers, notebooks, frameworks | `lib/` and `.python-version` are commented out on purpose |
-| javascript / typescript | `node_modules`, caches, framework outputs, test results, debug logs | lockfiles stay versioned |
-| java | classes, archives, Gradle and Maven by-products | |
-| c / c++ | objects, libraries, CMake build trees, coverage and fuzzing artefacts | |
-| julia | `Manifest.toml` | `Project.toml` stays versioned |
+| IDE settings, vim, emacs, pycharm, vscode | JetBrains, VS Code, Eclipse, Sublime Text, Vim and Emacs files | delete a line if your team shares those settings |
+| macOS, windows, linux | operating system metadata | `Icon[^[:alnum:]]` matches the macOS `Icon\r` file |
+| c extensions, cmake build trees, coverage and fuzzing by-products, flex | objects, libraries, CMake build trees, coverage and fuzzing artefacts, generated scanners | |
+| python / uv, packaging, pyinstaller, installer logs, unit test / coverage reports, mypy / pytest caches, pyre | bytecode, packaging, PyInstaller, coverage, type checkers | `lib/` is commented out on purpose |
+| translations, django, flask, scrapy, sphinx, pybuilder, jupyter notebook, ipython, celery, sageMath, mkdocs, kedro-viz | by-products of Python frameworks and tools | `notebooks/**` is commented out: notebooks stay versioned |
+| pyenv, environments | `.env`, `.env.*`, virtual environments, conda, PDM, pixi | `.env.example` stays versioned as documentation; `.python-version` is commented out |
+| extensions, next.js, vercel, dependencies and build cache, test results, typescript, debug | `node_modules`, caches, framework outputs, test results, debug logs | lockfiles stay versioned |
 | latex | auxiliary files of LaTeX, BibTeX, Beamer, minted and glossaries | the PDF itself is not ignored |
-| data / ml tooling | experiments, model weights, W&B, Lightning, DVC cache, Spark, dbt | keep large artefacts in DVC, Git LFS or object storage |
-| databases | `*.db`, `*.sqlite`, `*.sqlite3` | also covers Windows `Thumbs.db` |
+| temp, link checker cache, other, compiled files | temporary files, backups, logs, patch leftovers, `tmp/`, archives, `screen` logs, the lychee cache | |
+| vendored dependencies (go, php, ruby) | `vendor/` | delete the line if the project commits its dependencies |
+| private documents, generated documentation | `/references/`, `/docs/api/` | |
+| airflow, data / ml tooling | Airflow's local configuration, experiments, model weights, W&B, Lightning, DVC cache, Spark, dbt | keep large artefacts in DVC, Git LFS or object storage |
+| java | classes, archives, Gradle and Maven by-products | |
+| julia | `Manifest.toml` | `Project.toml` stays versioned |
+| secrets and credentials | keys, certificates, `.netrc`, cloud credentials, `.envrc` | `*.key` also matches Keynote files |
 | terraform / IaC | state, plans, variable files, CDK, SAM and Serverless outputs | `.terraform.lock.hcl` stays versioned |
 | docker / local services | compose overrides, local database volumes | |
-| archives and temp | archives, backups, logs, leftovers of patches, `tmp/` | |
-| private documents | `/references/` | |
+| ai assistants | local state of Claude Code and Aider | shared `CLAUDE.md` and `.claude/settings.json` stay versioned |
+| lockfiles | nothing | a reminder that lockfiles are committed |
 | keep git | `!.gitkeep` | must stay the last rule |
+
+A block keeps the rules of the tool it comes from, but some of them apply to every project: `*.db` in
+*pycharm* also ignores SQLite databases and the Windows `Thumbs.db`, `*.sqlite` and `*.sqlite3` in *django*
+every SQLite file, `*.gz` in *latex* and `*.zip` in *compiled files* every archive of that format. When a
+file is ignored unexpectedly, `git check-ignore -v <path>` shows the line responsible.
 
 ### 📁 Data, logs and credentials folders
 
@@ -190,9 +197,10 @@ images, documents, archives, fonts, media, data and model files, databases and c
 @@ -12,7 +12,7 @@ def parse_config(path):
 ```
 
-Git has built-in drivers for `bash`, `bibtex`, `cpp`, `csharp`, `css`, `elixir`, `golang`, `html`,
-`java`, `kotlin`, `markdown`, `perl`, `php`, `python`, `ruby`, `rust`, `swift`, `tex` and a few more. `-diff`
-turns diffs off, which suits minified files and source maps.
+Git has built-in drivers for `bash`, `bibtex`, `cpp`, `csharp`, `css`, `elixir`, `golang`, `html`, `ini`,
+`java`, `kotlin`, `markdown`, `perl`, `php`, `python`, `r`, `ruby`, `rust`, `swift`, `tex` and a few more.
+`ini` needs Git 2.50 and `r` Git 2.51; an older Git shows the usual diff. `-diff` turns diffs off, which suits
+minified files and source maps.
 
 ### 🔀 Merge strategies
 
@@ -210,6 +218,11 @@ GitHub reads `.gitattributes` to compute the language bar and to render pull req
 | `linguist-documentation` | documentation, not counted |
 | `linguist-detectable=false` | never counted |
 | `linguist-language=<name>` | force the language of a file |
+
+Linguist already treats `docs/` and the `README`, `CHANGELOG`, `CONTRIBUTING` and `LICENSE` files as
+documentation, and documentation is never counted, even when it is marked `linguist-detectable`. In a
+repository whose product is Markdown, like this cheat sheet, `README*.md linguist-documentation=false` puts the README
+files back into the bar.
 
 ### 📤 Source archives
 
@@ -243,7 +256,7 @@ git lfs migrate import --include="*.psd"         # move files already in the his
 | lock files and generated files | `linguist-generated`: collapsed in pull requests |
 | minified files and source maps | `-diff`: a single huge line is not worth diffing |
 | binary files | images, documents, archives, fonts, audio and video, data and models, databases, compiled files |
-| github language bar | vendored code, documentation and helper scripts left out of the statistics |
+| github language bar | vendored code, documentation and helper scripts left out of the statistics; commented lines count Markdown and the README files |
 | optional | Git LFS, nbstripout, nbdime, union merge, `export-ignore`: commented out, they need extra setup |
 
 ## 🔄 Adopt the templates in an existing repository
