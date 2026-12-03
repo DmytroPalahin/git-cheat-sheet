@@ -1,6 +1,6 @@
 <div align="center">
 
-[English](README.md) · [Français](README.fr.md) · **Русский**
+[English](README.md) · [Français](README.fr.md) · **Русский** · [Українська](README.uk.md)
 
 # 📋 Шпаргалка по Git
 
@@ -14,11 +14,11 @@
 [![Keep a Changelog](https://img.shields.io/badge/changelog-Keep%20a%20Changelog-E05735)](CHANGELOG.md)
 
 [![Git 2.56](https://img.shields.io/badge/verified%20with-Git%202.56-F05032?logo=git&logoColor=white)](https://git-scm.com/docs)
-[![Languages](https://img.shields.io/badge/languages-EN%20·%20FR%20·%20RU-0A66C2)](#-шпаргалка-по-git)
+[![Languages](https://img.shields.io/badge/languages-EN%20·%20FR%20·%20RU%20·%20UK-0A66C2)](#-шпаргалка-по-git)
 [![PDF](https://img.shields.io/badge/PDF-download-B30B00?logo=adobeacrobatreader&logoColor=white)](https://github.com/DmytroPalahin/git-cheat-sheet/releases/latest)
 [![Website](https://img.shields.io/badge/website-GitHub%20Pages-222?logo=github&logoColor=white)](https://dmytropalahin.github.io/git-cheat-sheet/)
 
-📄 **PDF:** [English](https://github.com/DmytroPalahin/git-cheat-sheet/releases/latest/download/git-cheat-sheet-en.pdf) · [Français](https://github.com/DmytroPalahin/git-cheat-sheet/releases/latest/download/git-cheat-sheet-fr.pdf) · [Русский](https://github.com/DmytroPalahin/git-cheat-sheet/releases/latest/download/git-cheat-sheet-ru.pdf)
+📄 **PDF:** [English](https://github.com/DmytroPalahin/git-cheat-sheet/releases/latest/download/git-cheat-sheet-en.pdf) · [Français](https://github.com/DmytroPalahin/git-cheat-sheet/releases/latest/download/git-cheat-sheet-fr.pdf) · [Русский](https://github.com/DmytroPalahin/git-cheat-sheet/releases/latest/download/git-cheat-sheet-ru.pdf) · [Українська](https://github.com/DmytroPalahin/git-cheat-sheet/releases/latest/download/git-cheat-sheet-uk.pdf)
 
 </div>
 
@@ -907,7 +907,7 @@ git repo info --all                              # метаданные репо
 ## 🤝 Участие в проекте
 
 Исправления, новые команды и переводы приветствуются. Прочитайте [CONTRIBUTING.md](CONTRIBUTING.md): каждое
-изменение вносится на всех трёх языках, а `make check` запускает те же проверки, что и CI.
+изменение вносится на всех языках, а `make check` запускает те же проверки, что и CI.
 
 ## 📄 Лицензия
 
