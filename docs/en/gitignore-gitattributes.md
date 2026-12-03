@@ -221,8 +221,8 @@ GitHub reads `.gitattributes` to compute the language bar and to render pull req
 
 Linguist already treats `docs/` and the `README`, `CHANGELOG`, `CONTRIBUTING` and `LICENSE` files as
 documentation, and documentation is never counted, even when it is marked `linguist-detectable`. In a
-repository whose product is Markdown, like this cheat sheet, `README*.md linguist-documentation=false` puts the README
-files back into the bar.
+repository whose product is Markdown, like this cheat sheet, `/README*.md linguist-documentation=false` puts
+the README files of the root back into the bar; the leading slash keeps a `docs/README.md` out.
 
 ### 📤 Source archives
 
