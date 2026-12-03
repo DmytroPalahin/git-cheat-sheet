@@ -90,33 +90,33 @@ git rm -r --cached . && git add .                # re-apply the rules to tracked
 
 | Blocks | Ignores | Notes |
 | --- | --- | --- |
-| local configuration | `conf/**/local/**` | local settings and credentials, Kedro style; `.gitkeep` stays |
+| local configuration | `conf/**/local/**`, `conf/**/*credentials*` | local settings and credentials, Kedro style; `.gitkeep` stays |
 | directories | the content of `data/`, of every `logs/` and of `creds/` | the folder structure and `.gitkeep` files stay versioned |
 | github | nothing | `.github/` is commented out: workflows must be committed |
 | IDE settings, vim, emacs, pycharm, vscode | JetBrains, VS Code, Eclipse, Sublime Text, Vim and Emacs files | delete a line if your team shares those settings |
-| macOS, windows, linux | operating system metadata | `Icon[^[:alnum:]]` matches the macOS `Icon\r` file |
+| macOS, windows, linux | operating system metadata, Windows installer packages | `Icon[^[:alnum:]]` matches the macOS `Icon\r` file |
 | c extensions, cmake build trees, coverage and fuzzing by-products, flex | objects, libraries, CMake build trees, coverage and fuzzing artefacts, generated scanners | |
 | python / uv, packaging, pyinstaller, installer logs, unit test / coverage reports, mypy / pytest caches, pyre | bytecode, packaging, PyInstaller, coverage, type checkers | `lib/` is commented out on purpose |
 | translations, django, flask, scrapy, sphinx, pybuilder, jupyter notebook, ipython, celery, sageMath, mkdocs, kedro-viz | by-products of Python frameworks and tools | `notebooks/**` is commented out: notebooks stay versioned |
 | pyenv, environments | `.env`, `.env.*`, virtual environments, conda, PDM, pixi | `.env.example` stays versioned as documentation; `.python-version` is commented out |
 | extensions, next.js, vercel, dependencies and build cache, test results, typescript, debug | `node_modules`, caches, framework outputs, test results, debug logs | lockfiles stay versioned |
 | latex | auxiliary files of LaTeX, BibTeX, Beamer, minted and glossaries | the PDF itself is not ignored |
-| temp, link checker cache, other, compiled files | temporary files, backups, logs, patch leftovers, `tmp/`, archives, `screen` logs, the lychee cache | |
+| temp, link checker cache, other, archives | temporary files, backups, logs, patch leftovers, `tmp/`, archives, `screen` logs, the lychee cache | |
 | vendored dependencies (go, php, ruby) | `vendor/` | delete the line if the project commits its dependencies |
 | private documents, generated documentation | `/references/`, `/docs/api/` | |
-| airflow, data / ml tooling | Airflow's local configuration, experiments, model weights, W&B, Lightning, DVC cache, Spark, dbt | keep large artefacts in DVC, Git LFS or object storage |
+| airflow, data / ml tooling | Airflow's local configuration, experiments, model weights, DuckDB databases, W&B, Lightning, DVC cache, Spark, dbt, Databricks | keep large artefacts in DVC, Git LFS or object storage; the Hydra lines are commented out |
 | java | classes, archives, Gradle and Maven by-products | |
 | julia | `Manifest.toml` | `Project.toml` stays versioned |
-| secrets and credentials | keys, certificates, `.netrc`, cloud credentials, `.envrc` | `*.key` also matches Keynote files |
-| terraform / IaC | state, plans, variable files, CDK, SAM and Serverless outputs | `.terraform.lock.hcl` stays versioned |
+| secrets and credentials | keys, certificates, `.netrc`, `.pypirc`, cloud credentials, Streamlit secrets, `.envrc` | `*.key` also matches Keynote files |
+| terraform / IaC | CLI configuration, state, plans, variable files, CDK, SAM and Serverless outputs | `.terraform.lock.hcl` stays versioned |
 | docker / local services | compose overrides, local database volumes | |
 | ai assistants | local state of Claude Code and Aider | shared `CLAUDE.md` and `.claude/settings.json` stay versioned |
 | lockfiles | nothing | a reminder that lockfiles are committed |
-| keep git | `!.gitkeep` | must stay the last rule |
+| .gitkeep | `!.gitkeep` | must stay the last rule |
 
 A block keeps the rules of the tool it comes from, but some of them apply to every project: `*.db` in
 *pycharm* also ignores SQLite databases and the Windows `Thumbs.db`, `*.sqlite` and `*.sqlite3` in *django*
-every SQLite file, `*.gz` in *latex* and `*.zip` in *compiled files* every archive of that format. When a
+every SQLite file, `*.gz` in *latex* and `*.tgz` in *temp* every archive of that format. When a
 file is ignored unexpectedly, `git check-ignore -v <path>` shows the line responsible.
 
 ### 📁 Data, logs and credentials folders

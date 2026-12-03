@@ -90,33 +90,33 @@ git rm -r --cached . && git add .                # заново застосув
 
 | Блоки | Що ігнорує | Примітки |
 | --- | --- | --- |
-| local configuration | `conf/**/local/**` | локальні налаштування й облікові дані в стилі Kedro; `.gitkeep` залишається |
+| local configuration | `conf/**/local/**`, `conf/**/*credentials*` | локальні налаштування й облікові дані в стилі Kedro; `.gitkeep` залишається |
 | directories | вміст `data/`, кожного `logs/` і `creds/` | структура тек і файли `.gitkeep` залишаються в репозиторії |
 | github | нічого | `.github/` закоментовано: workflows треба комітити |
 | IDE settings, vim, emacs, pycharm, vscode | файли JetBrains, VS Code, Eclipse, Sublime Text, Vim і Emacs | видаліть рядок, якщо ваша команда спільно використовує ці налаштування |
-| macOS, windows, linux | метадані операційної системи | `Icon[^[:alnum:]]` відповідає файлу `Icon\r` у macOS |
+| macOS, windows, linux | метадані операційної системи, інсталяційні пакети Windows | `Icon[^[:alnum:]]` відповідає файлу `Icon\r` у macOS |
 | c extensions, cmake build trees, coverage and fuzzing by-products, flex | об’єктні файли, бібліотеки, дерева збирання CMake, артефакти покриття й фазингу, згенеровані лексичні аналізатори | |
 | python / uv, packaging, pyinstaller, installer logs, unit test / coverage reports, mypy / pytest caches, pyre | байт-код, пакування, PyInstaller, покриття, засоби перевірки типів | `lib/` закоментовано навмисно |
 | translations, django, flask, scrapy, sphinx, pybuilder, jupyter notebook, ipython, celery, sageMath, mkdocs, kedro-viz | побічні файли фреймворків та інструментів Python | `notebooks/**` закоментовано: ноутбуки залишаються в репозиторії |
 | pyenv, environments | `.env`, `.env.*`, віртуальні середовища, conda, PDM, pixi | `.env.example` залишається в репозиторії як документація; `.python-version` закоментовано |
 | extensions, next.js, vercel, dependencies and build cache, test results, typescript, debug | `node_modules`, кеші, результати збирання фреймворків, результати тестів, журнали налагодження | lock-файли залишаються в репозиторії |
 | latex | допоміжні файли LaTeX, BibTeX, Beamer, minted і glossaries | сам PDF не ігнорується |
-| temp, link checker cache, other, compiled files | тимчасові файли, резервні копії, журнали, залишки патчів, `tmp/`, архіви, журнали `screen`, кеш lychee | |
+| temp, link checker cache, other, archives | тимчасові файли, резервні копії, журнали, залишки патчів, `tmp/`, архіви, журнали `screen`, кеш lychee | |
 | vendored dependencies (go, php, ruby) | `vendor/` | видаліть рядок, якщо проєкт комітить свої залежності |
 | private documents, generated documentation | `/references/`, `/docs/api/` | |
-| airflow, data / ml tooling | локальна конфігурація Airflow, експерименти, ваги моделей, W&B, Lightning, кеш DVC, Spark, dbt | зберігайте великі артефакти в DVC, Git LFS або об’єктному сховищі |
+| airflow, data / ml tooling | локальна конфігурація Airflow, експерименти, ваги моделей, бази даних DuckDB, W&B, Lightning, кеш DVC, Spark, dbt, Databricks | зберігайте великі артефакти в DVC, Git LFS або об’єктному сховищі; рядки Hydra закоментовані |
 | java | класи, архіви, побічні файли Gradle і Maven | |
 | julia | `Manifest.toml` | `Project.toml` залишається в репозиторії |
-| secrets and credentials | ключі, сертифікати, `.netrc`, хмарні облікові дані, `.envrc` | `*.key` також відповідає файлам Keynote |
-| terraform / IaC | стан, плани, файли змінних, результати CDK, SAM і Serverless | `.terraform.lock.hcl` залишається в репозиторії |
+| secrets and credentials | ключі, сертифікати, `.netrc`, `.pypirc`, хмарні облікові дані, секрети Streamlit, `.envrc` | `*.key` також відповідає файлам Keynote |
+| terraform / IaC | конфігурація CLI, стан, плани, файли змінних, результати CDK, SAM і Serverless | `.terraform.lock.hcl` залишається в репозиторії |
 | docker / local services | перевизначення compose, томи локальних баз даних | |
 | ai assistants | локальний стан Claude Code і Aider | спільні `CLAUDE.md` і `.claude/settings.json` залишаються в репозиторії |
 | lockfiles | нічого | нагадування, що lock-файли комітять |
-| keep git | `!.gitkeep` | має залишатися останнім правилом |
+| .gitkeep | `!.gitkeep` | має залишатися останнім правилом |
 
 Блок містить правила того інструмента, з якого він походить, але деякі з них діють у будь-якому проєкті: `*.db`
 у *pycharm* ігнорує ще й бази даних SQLite та файл `Thumbs.db` з Windows, `*.sqlite` і `*.sqlite3` у *django* —
-будь-які файли SQLite, `*.gz` у *latex* і `*.zip` у *compiled files* — будь-які архіви цього формату. Якщо файл
+будь-які файли SQLite, `*.gz` у *latex* і `*.tgz` у *temp* — будь-які архіви цього формату. Якщо файл
 ігнорується несподівано, `git check-ignore -v <path>` покаже рядок, який за це відповідає.
 
 ### 📁 Теки даних, журналів і облікових даних
