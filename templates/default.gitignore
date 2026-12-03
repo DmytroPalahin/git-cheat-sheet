@@ -165,7 +165,7 @@ target/
 # ---- jupyter notebook ----
 .ipynb_checkpoints
 .virtual_documents/
-# all notebooks are ignored on purpose; delete the next line to version .ipynb files
+# uncomment to leave every notebook out of the repository
 # notebooks/**
 
 # ---- ipython ----
@@ -275,7 +275,7 @@ _minted*/
 *.lol
 *.auxlock
 *-blx.bib
-# (report/report.pdf itself is committed, for readers)
+# (the PDF itself is not ignored: commit it if readers need it)
 
 # ---- temp ----
 *.tmp
@@ -302,6 +302,9 @@ screenlog*
 
 # ---- vercel ----
 .vercel
+
+# ---- vendored dependencies (go, php, ruby) ----
+# (delete the line if the project commits its vendor/ directory)
 vendor/
 
 # ---- dependencies and build cache ----
@@ -342,7 +345,7 @@ pom.xml.versionsBackup
 pom.xml.next
 release.properties
 
-# ---- build trees (the CMake presets build into build/<preset>) ----
+# ---- cmake build trees ----
 /build-*/
 /install/
 /cmake-build-*/
