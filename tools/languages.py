@@ -92,6 +92,28 @@ LANGUAGES: tuple[Language, ...] = (
             "license": "Лицензия MIT",
         },
     ),
+    Language(
+        code="uk",
+        name="Українська",
+        readme=ROOT / "README.uk.md",
+        guide=ROOT / "docs" / "uk" / "gitignore-gitattributes.md",
+        labels={
+            "contents": "Зміст",
+            "appendix": "Додаток",
+            "version": "Версія",
+            "updated": "Оновлено",
+            "download": "Завантажити PDF",
+            "source": "Код на GitHub",
+            "copy": "Копіювати",
+            "copied": "Скопійовано",
+            "note": "Примітка",
+            "tip": "Порада",
+            "important": "Важливо",
+            "warning": "Попередження",
+            "caution": "Обережно",
+            "license": "Ліцензія MIT",
+        },
+    ),
 )
 
 SOURCE = LANGUAGES[0]

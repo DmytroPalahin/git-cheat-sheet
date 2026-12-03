@@ -10,6 +10,8 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
 
 ### Added
 
+- Ukrainian translation of the cheat sheet and the guide (`README.uk.md`, `docs/uk/`), with its own PDF and
+  website page.
 - The guide explains why README files and `docs/` stay out of the GitHub language bar, even with
   `linguist-detectable`, and how to count them.
 
