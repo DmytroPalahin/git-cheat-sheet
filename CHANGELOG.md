@@ -8,6 +8,26 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
 
 ## [Unreleased]
 
+### Added
+
+- The guide explains why README files and `docs/` stay out of the GitHub language bar, even with
+  `linguist-detectable`, and how to count them.
+
+### Changed
+
+- `templates/default.gitignore` and `templates/default.gitattributes` follow the layout of the maintainer's own
+  files, block for block, with the same rules plus the lychee cache; the guide's block table uses the names
+  found in the file.
+- The repository's own `.gitignore` and `.gitattributes` are the templates again, plus a few lines for this
+  repository; a test keeps them in step.
+- The GitHub language bar counts the README files, so the repository shows as Markdown.
+
+### Fixed
+
+- `templates/default.gitattributes` uses Git's built-in `ini` (Git 2.50) and `r` (Git 2.51) diff drivers, and
+  the guide lists them; a test checks the hunk headers of a real `git diff`.
+- Comments of `templates/default.gitignore` that described another project.
+
 ## [1.0.0] - 2026-12-03
 
 ### Added

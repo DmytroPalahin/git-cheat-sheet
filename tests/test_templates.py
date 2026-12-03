@@ -1,6 +1,7 @@
 """The templates are checked with Git itself: git check-ignore and git check-attr in a scratch repository."""
 
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -105,6 +106,18 @@ def test_keep_git_is_the_last_rule() -> None:
     assert rules[-1] == "!.gitkeep"
 
 
+def rules(path: Path) -> set[str]:
+    """The lines that are not comments, with runs of spaces collapsed: alignment may differ."""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    return {" ".join(line.split()) for line in lines if line.strip() and not line.startswith("#")}
+
+
+@pytest.mark.parametrize("name", [".gitignore", ".gitattributes"])
+def test_the_repository_keeps_every_rule_of_its_template(name: str) -> None:
+    missing = rules(TEMPLATES / f"default{name}") - rules(ROOT / name)
+    assert not missing, f"{name} lacks rules of templates/default{name}: {sorted(missing)}"
+
+
 def attributes(repo: Path, relative: str, env: dict[str, str]) -> dict[str, str]:
     output = subprocess.run(
         ["git", "check-attr", "-a", "--", relative],
@@ -123,6 +136,8 @@ def attributes(repo: Path, relative: str, env: dict[str, str]) -> dict[str, str]
         ("deploy.sh", {"text": "set", "eol": "lf", "diff": "bash"}),
         ("setup.bat", {"text": "set", "eol": "crlf"}),
         ("app.py", {"text": "set", "diff": "python"}),
+        ("analysis.R", {"text": "set", "diff": "r"}),
+        ("setup.ini", {"text": "set", "diff": "ini"}),
         ("README.md", {"text": "set", "diff": "markdown"}),
         ("logo.png", {"binary": "set", "text": "unset", "diff": "unset", "merge": "unset"}),
         ("uv.lock", {"linguist-generated": "true"}),
@@ -135,3 +150,57 @@ def test_attributes(repo: Path, isolated_env: dict[str, str], path: str, expecte
     found = attributes(repo, path, isolated_env)
     for name, value in expected.items():
         assert found.get(name) == value, f"{path}: {name} is {found.get(name)!r}, expected {value!r}"
+
+
+# A driver git does not know falls back silently to the default one, so check the hunk headers themselves:
+# file, first git version with the driver, content, line to change, expected hunk header.
+DRIVERS = [
+    (
+        "analysis.R",
+        (2, 51),
+        "f <- function(x) {\n" + "".join(f"x{i} <- {i}\n" for i in range(8)) + "y <- 0\n}\n",
+        "y <- 0",
+        "f <- function(x) {",
+    ),
+    (
+        "setup.ini",
+        (2, 50),
+        "[core]\n" + "".join(f"  k{i} = {i}\n" for i in range(8)) + "  last = 0\n",
+        "last = 0",
+        "[core]",
+    ),
+]
+
+
+def git_version(env: dict[str, str]) -> tuple[int, int]:
+    output = subprocess.run(["git", "--version"], capture_output=True, text=True, check=True, env=env).stdout
+    match = re.match(r"git version (\d+)\.(\d+)", output)
+    assert match, output
+    return int(match[1]), int(match[2])
+
+
+@pytest.mark.parametrize(("name", "minimum", "content", "line", "header"), DRIVERS)
+def test_diff_drivers_name_the_enclosing_block(
+    repo: Path,
+    isolated_env: dict[str, str],
+    name: str,
+    minimum: tuple[int, int],
+    content: str,
+    line: str,
+    header: str,
+) -> None:
+    if git_version(isolated_env) < minimum:
+        pytest.skip(f"the driver of {name} needs git {minimum[0]}.{minimum[1]}")
+    (repo / name).write_text(content, encoding="utf-8")
+    subprocess.run(["git", "add", "--", name], cwd=repo, check=True, env=isolated_env)
+    (repo / name).write_text(content.replace(line, line.replace("0", "1")), encoding="utf-8")
+    diff = subprocess.run(
+        ["git", "diff", "-U1", "--", name],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        check=True,
+        env=isolated_env,
+    ).stdout
+    hunk = next(row for row in diff.splitlines() if row.startswith("@@"))
+    assert hunk.endswith(f"@@ {header}"), hunk

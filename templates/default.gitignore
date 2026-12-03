@@ -1,25 +1,8 @@
-# =============================================================================
-# default.gitignore: a general-purpose .gitignore
-# https://github.com/DmytroPalahin/git-cheat-sheet
-#
-# Copy it as .gitignore at the root of a repository, then delete the blocks of
-# the languages and tools you do not use. Every block is explained in
-# docs/en/gitignore-gitattributes.md.
-#
-# Debug a rule:   git check-ignore -v <path>
-# Already tracked files stay tracked: git rm --cached <path>
-#
-# Order matters only for "!" rules, which re-include what an earlier rule
-# ignored; the "keep git" block re-includes .gitkeep files and must stay last.
-# =============================================================================
-
-
 # ---- local configuration ----
 conf/**/local/**
 # (.gitkeep inside local/ is re-included by the last block of this file)
 
 # ---- directories ----
-# their content is ignored, their structure (subfolders and .gitkeep) is kept
 data/**
 **/logs/**
 creds/**
@@ -28,49 +11,17 @@ creds/**
 !**/logs/**/
 !creds/**/
 
-# ---- secrets and credentials (never commit) ----
-*.pem
-# (*.key also matches Keynote presentations; delete the line if you commit them)
-*.key
-*.p12
-*.pfx
-*.jks
-*.keystore
-id_rsa*
-id_ed25519*
-.netrc
-.aws/
-credentials.json
-service-account*.json
-*.secret
-*.secrets
-secrets/
-.envrc
-.direnv/
-
-# ---- environments ----
-.env
-.env.*
-!.env.example
-.venv
-.venv.nosync/
-env/
-venv/
-ENV/
-# (env.bak/ venv.bak/ ENV.bak/ are covered by *.bak in the temp block)
-.conda
-__pypackages__/
-.pdm-python
-.pdm-build/
-.pixi/
-
 # ---- github ----
 # .github/
 
-
-# =============================================================================
-# operating systems
-# =============================================================================
+# ---- IDE settings ----
+.idea/
+*.iml
+out/
+.idea_modules/
+.history/
+.fleet/
+*.sublime-workspace
 
 # ---- macOS ----
 .DS_Store
@@ -86,7 +37,7 @@ Icon[^[:alnum:]]
 .VolumeIcon.icns
 
 # ---- windows ----
-# (Thumbs.db and ehthumbs.db are covered by *.db in the databases block)
+# (Thumbs.db and ehthumbs.db are covered by *.db in the pycharm block)
 Desktop.ini
 $RECYCLE.BIN/
 *.cab
@@ -99,34 +50,6 @@ $RECYCLE.BIN/
 .fuse_hidden*
 .nfs*
 .Trash-*
-
-
-# =============================================================================
-# editors, IDEs and assistants
-# =============================================================================
-
-# ---- jetbrains (IntelliJ IDEA, PyCharm, CLion...) ----
-.idea/
-*.iml
-*.ipr
-*.iws
-*.mtb
-out/
-.idea_modules/
-.fleet/
-
-# ---- vscode ----
-.vscode
-*.code-workspace
-.history/
-
-# ---- eclipse ----
-.classpath
-.project
-.settings/
-
-# ---- sublime text ----
-*.sublime-workspace
 
 # ---- vim ----
 # (*.swp is covered in the temp block)
@@ -142,17 +65,25 @@ out/
 /.emacs.autosave
 *.elc
 
-# ---- ai assistants (local-only state) ----
-CLAUDE.local.md
-.aider*
-/.claude/settings.local.json
-/.claude/agent-memory/
-/.claude/agent-memory-local/
+# ---- pycharm ----
+*.ipr
+*.iws
+*.mtb
+*.db
 
-
-# =============================================================================
-# languages and frameworks
-# =============================================================================
+# ---- c extensions ----
+*.so
+*.dylib
+*.o
+*.a
+*.lib
+*.obj
+*.exe
+*.dll
+*.exp
+*.pdb
+.gdb_history
+.clangd/
 
 # ---- python / uv ----
 __pycache__/
@@ -160,7 +91,7 @@ __pycache__/
 # (Jython *$py.class is covered by *.class in the java block)
 .ruff_cache/
 
-# ---- python packaging ----
+# ---- packaging ----
 .Python
 build/
 develop-eggs/
@@ -205,25 +136,6 @@ coverage.xml
 *.gcno
 *.gcov
 
-# ---- type checkers and test caches ----
-.mypy_cache/
-.dmypy.json
-dmypy.json
-.pytype/
-.pyre/
-.pytest_cache/
-
-# ---- jupyter / ipython ----
-.ipynb_checkpoints
-.virtual_documents/
-profile_default/
-ipython_config.py
-# uncomment to leave every notebook out of the repository
-# notebooks/**
-
-# ---- pyenv ----
-# .python-version
-
 # ---- translations ----
 *.mo
 *.pot
@@ -231,6 +143,8 @@ ipython_config.py
 # ---- django ----
 local_settings.py
 db.sqlite3-journal
+*.sqlite
+*.sqlite3
 .static_storage/
 .media/
 .media_storage/
@@ -245,11 +159,21 @@ instance/
 # ---- sphinx ----
 docs/_build/
 
-# ---- mkdocs ----
-/site
-
 # ---- pybuilder ----
 target/
+
+# ---- jupyter notebook ----
+.ipynb_checkpoints
+.virtual_documents/
+# uncomment to leave every notebook out of the repository
+# notebooks/**
+
+# ---- ipython ----
+profile_default/
+ipython_config.py
+
+# ---- pyenv ----
+# .python-version
 
 # ---- celery ----
 celerybeat-schedule
@@ -258,20 +182,51 @@ celerybeat-schedule
 .sage-mathcloud/
 .sage.py
 
+# ---- environments ----
+.env
+.env.*
+!.env.example
+.venv
+.venv.nosync/
+env/
+venv/
+ENV/
+# (env.bak/ venv.bak/ ENV.bak/ are covered by *.bak in the temp block)
+.conda
+__pypackages__/
+.pdm-python
+.pdm-build/
+.pixi/
+
+# ---- mkdocs ----
+/site
+
+# ---- mypy / pytest caches ----
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.pytype/
+.pytest_cache/
+
 # ---- kedro-viz ----
 stats.json
 .viz
 post_init_vars
 vars.json
 
-# ---- airflow (logs normally live in a docker volume) ----
-# (airflow logs: see the directories block; airflow.db is covered by *.db)
-airflow.cfg
-webserver_config.py
-standalone_admin_password.txt
+# ---- pyre ----
+.pyre/
 
-# ---- javascript / typescript ----
+# ---- vscode ----
+.vscode
+*.code-workspace
+.classpath
+.project
+.settings/
+
+# ---- extensions ----
 node_modules
+.vscode-test*
 .node_modules*
 .nodejs
 *.node
@@ -279,104 +234,13 @@ node_modules
 *.yarn
 *.yarn-integrity
 *.yarnrc
-.npmrc
-.pnpm-store/
-*.tsbuildinfo
-next-env.d.ts
-.turbo
-.eslintcache
-.stylelintcache
-
-# ---- vscode extensions ----
-.vscode-test*
 *.qps-ploc.json
 l10n/bundle.l10n.json
+.npmrc
 # *.vsix
 # .eslintignore
 # .eslintrc.js
 # .vscodeignore
-
-# ---- web frameworks and build caches ----
-/.next/
-.nuxt/
-.svelte-kit/
-.parcel-cache/
-storybook-static/
-.vercel
-
-# ---- vendored dependencies (go, php, ruby) ----
-# (delete the line if the project commits its vendor/ directory)
-vendor/
-
-# ---- test results ----
-/playwright-report/
-/test-results/
-.nyc_output/
-*.lcov
-
-# ---- js debug logs ----
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-
-# ---- java ----
-*.class
-hs_err_pid*
-replay_pid*
-*.war
-*.ear
-.gradle/
-.factorypath
-.apt_generated/
-.sts4-cache/
-dependency-reduced-pom.xml
-pom.xml.tag
-pom.xml.releaseBackup
-pom.xml.versionsBackup
-pom.xml.next
-release.properties
-
-# ---- c / c++ ----
-*.so
-*.dylib
-*.o
-*.a
-*.lib
-*.obj
-*.exe
-*.dll
-*.exp
-*.pdb
-.gdb_history
-.clangd/
-
-# ---- cmake build trees ----
-/build-*/
-/install/
-/cmake-build-*/
-CMakeUserPresets.json
-compile_commands.json
-CMakeCache.txt
-CMakeFiles/
-cmake_install.cmake
-CTestTestfile.cmake
-
-# ---- coverage and fuzzing by-products ----
-# libFuzzer / sanitizer artefacts, anchored to the repo root
-*.profraw
-*.profdata
-/crash-*
-/leak-*
-/oom-*
-/timeout-*
-
-# ---- flex ----
-lex.yy.c
-lex.yy.h
-
-# ---- julia ----
-# (Project.toml is committed on purpose)
-Manifest.toml
 
 # ---- latex ----
 *.aux
@@ -387,7 +251,8 @@ Manifest.toml
 *.fls
 *.out
 *.toc
-# (*.synctex.gz is covered by *.gz in the archives block; *.log is in the temp block)
+*.gz
+# (*.gz also covers *.synctex.gz; *.log is in the temp block)
 *.lof
 *.lot
 *.run.xml
@@ -410,11 +275,165 @@ _minted*/
 *.lol
 *.auxlock
 *-blx.bib
+# (the PDF itself is not ignored: commit it if readers need it)
 
+# ---- temp ----
+*.tmp
+*.log
+*.bak
+*.swp
+*.tgz
+*.orig
+*.rej
+*.pid
+*.pid.lock
+*.seed
+tmp/
+temp/
 
-# =============================================================================
-# data, infrastructure and generated files
-# =============================================================================
+# ---- link checker cache ----
+.lycheecache
+
+# ---- other ----
+screenlog*
+
+# ---- next.js ----
+/.next/
+
+# ---- vercel ----
+.vercel
+
+# ---- vendored dependencies (go, php, ruby) ----
+# (delete the line if the project commits its vendor/ directory)
+vendor/
+
+# ---- dependencies and build cache ----
+.nuxt/
+.svelte-kit/
+.parcel-cache/
+storybook-static/
+
+# ---- test results ----
+/playwright-report/
+/test-results/
+.nyc_output/
+*.lcov
+
+# ---- private documents ----
+/references/
+
+# ---- airflow (logs normally live in a docker volume) ----
+# (airflow logs: see the directories block; airflow.db is covered by *.db)
+airflow.cfg
+webserver_config.py
+standalone_admin_password.txt
+
+# ---- java ----
+*.class
+hs_err_pid*
+replay_pid*
+*.war
+*.ear
+.gradle/
+.factorypath
+.apt_generated/
+.sts4-cache/
+dependency-reduced-pom.xml
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+
+# ---- cmake build trees ----
+/build-*/
+/install/
+/cmake-build-*/
+CMakeUserPresets.json
+compile_commands.json
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+CTestTestfile.cmake
+
+# ---- coverage and fuzzing by-products ----
+# libFuzzer / sanitizer artefacts, anchored to the repo root
+*.profraw
+*.profdata
+/crash-*
+/leak-*
+/oom-*
+/timeout-*
+
+# ---- generated documentation ----
+/docs/api/
+
+# ---- julia ----
+# (Project.toml is committed on purpose)
+Manifest.toml
+
+# ---- flex ----
+lex.yy.c
+lex.yy.h
+
+# ---- typescript ----
+*.tsbuildinfo
+next-env.d.ts
+.turbo
+.eslintcache
+.stylelintcache
+.pnpm-store/
+
+# ---- compiled files ----
+*.zip
+
+# ---- debug ----
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ---- secrets and credentials (never commit) ----
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa*
+id_ed25519*
+.netrc
+.aws/
+credentials.json
+service-account*.json
+*.secret
+*.secrets
+secrets/
+.envrc
+.direnv/
+
+# ---- terraform / IaC ----
+# (keep .terraform.lock.hcl committed)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+*.tfvars.json
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terragrunt-cache/
+# AWS CDK / SAM / Serverless
+# (cdk.out/ is covered by *.out)
+.aws-sam/
+.serverless/
+
+# ---- docker / local services ----
+docker-compose.override.yml
+compose.override.yaml
+pgdata/
+postgres-data/
 
 # ---- data / ml tooling ----
 # experiment and dataset folders, anchored to the repo root (like data/)
@@ -450,64 +469,16 @@ dbt_packages/
 dbt_modules/
 .user.yml
 
-# ---- databases ----
-*.db
-*.sqlite
-*.sqlite3
-
-# ---- terraform / IaC ----
-# (keep .terraform.lock.hcl committed)
-.terraform/
-*.tfstate
-*.tfstate.*
-*.tfplan
-*.tfvars
-*.tfvars.json
-override.tf
-override.tf.json
-*_override.tf
-*_override.tf.json
-.terragrunt-cache/
-# AWS CDK / SAM / Serverless
-# (cdk.out/ is covered by *.out)
-.aws-sam/
-.serverless/
-
-# ---- docker / local services ----
-docker-compose.override.yml
-compose.override.yaml
-pgdata/
-postgres-data/
-
-# ---- generated documentation ----
-/docs/api/
-
-# ---- archives ----
-*.zip
-*.gz
-*.tgz
-
-# ---- temp ----
-*.tmp
-*.log
-*.bak
-*.swp
-*.orig
-*.rej
-*.pid
-*.pid.lock
-*.seed
-tmp/
-temp/
-screenlog*
-
-# ---- private documents ----
-/references/
+# ---- ai assistants (local-only state) ----
+CLAUDE.local.md
+.aider*
+/.claude/settings.local.json
+/.claude/agent-memory/
+/.claude/agent-memory-local/
 
 # ---- lockfiles (committed on purpose) ----
-# package-lock.json, pnpm-lock.yaml, Pipfile.lock, composer.lock and uv.lock
-# are NOT ignored: applications should commit their lockfiles (npm ci and CI
-# caches need them)
+# package-lock.json, pnpm-lock.yaml, Pipfile.lock, composer.lock and uv.lock are NOT ignored:
+# applications should commit their lockfiles (npm ci / CI caches need them)
 
 # ---- keep git (must stay last, later rules would override it) ----
 !.gitkeep
