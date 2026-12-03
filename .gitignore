@@ -1,6 +1,8 @@
 # ---- local configuration ----
 conf/**/local/**
 # (.gitkeep inside local/ is re-included by the last block of this file)
+# credentials files in any environment, like conf/base/credentials.yml (kedro)
+conf/**/*credentials*
 
 # ---- directories ----
 data/**
@@ -411,9 +413,16 @@ service-account*.json
 secrets/
 .envrc
 .direnv/
+.pypirc
+**/.streamlit/secrets.toml
+# private environment of the JetBrains HTTP client
+http-client.private.env.json
 
 # ---- terraform / IaC ----
 # (keep .terraform.lock.hcl committed)
+# CLI configuration, may hold API tokens
+.terraformrc
+terraform.rc
 .terraform/
 *.tfstate
 *.tfstate.*
