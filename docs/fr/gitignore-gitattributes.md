@@ -228,8 +228,8 @@ GitHub lit `.gitattributes` pour calculer la barre des langages et pour afficher
 
 Linguist traite déjà `docs/` et les fichiers `README`, `CHANGELOG`, `CONTRIBUTING` et `LICENSE` comme de la
 documentation, et la documentation n'est jamais comptée, même marquée `linguist-detectable`. Dans un dépôt dont
-le produit est du Markdown, comme cet aide-mémoire, `README*.md linguist-documentation=false` remet les README
-dans la barre.
+le produit est du Markdown, comme cet aide-mémoire, `/README*.md linguist-documentation=false` remet dans la
+barre les README de la racine ; la barre oblique initiale laisse de côté un `docs/README.md`.
 
 ### 📤 Archives des sources
 
