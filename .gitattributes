@@ -265,6 +265,9 @@ theme/**           linguist-detectable=false
 # uncomment in a repository that is mostly Markdown: Markdown is a prose
 # language, so GitHub does not count it unless told to
 *.md             linguist-detectable
+# README, CHANGELOG, CONTRIBUTING, LICENSE and docs/ still stay out: Linguist
+# treats them as documentation; uncomment to count the README files too
+# README*.md       linguist-documentation=false
 
 # uncomment to set the language of files Linguist cannot detect,
 # for example scripts without an extension
