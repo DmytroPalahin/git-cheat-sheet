@@ -24,9 +24,11 @@ gradlew       text eol=lf
 mvnw          text eol=lf
 Makefile      text eol=lf
 GNUmakefile   text eol=lf
+makefile      text eol=lf
 *.mk          text eol=lf
 Dockerfile*   text eol=lf
 *.dockerfile  text eol=lf
+Containerfile* text eol=lf
 
 # ---- source code ----
 # `text` forces text even when the content looks unusual;
@@ -59,6 +61,7 @@ Dockerfile*   text eol=lf
 *.ex     text diff=elixir
 *.exs    text diff=elixir
 *.R      text diff=r
+*.r      text diff=r
 
 # no `diff=` for these: git has no built-in pattern for them (checked with
 # git 2.56)
