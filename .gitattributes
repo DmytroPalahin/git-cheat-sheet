@@ -1,0 +1,38 @@
+# Attributes of THIS repository. The general-purpose template for your projects is
+# templates/default.gitattributes, explained in docs/en/gitignore-gitattributes.md.
+
+# LF everywhere, in the repository and in every working tree.
+* text=auto eol=lf
+
+*.md              text diff=markdown
+*.py              text diff=python
+*.css             text diff=css
+*.html            text diff=html
+*.js              text
+*.toml            text
+*.yml             text
+*.yaml            text
+Makefile          text eol=lf
+*.gitignore       text
+*.gitattributes   text
+
+*.png             binary
+*.jpg             binary
+*.pdf             binary
+
+# ---- GitHub language bar ----
+# The cheat sheet is Markdown: count it, so that the repository is shown as Markdown.
+*.md              linguist-detectable
+# The tooling, the theme and the tests support the documentation; they are not the product.
+tools/**          linguist-detectable=false
+tests/**          linguist-detectable=false
+theme/**          linguist-detectable=false
+uv.lock           linguist-generated=true
+
+# ---- source archives ----
+# Releases and `git archive` contain the cheat sheet, not the development setup.
+/.github                  export-ignore
+/.pre-commit-config.yaml  export-ignore
+/.markdownlint-cli2.yaml  export-ignore
+/.lychee.toml             export-ignore
+/tests                    export-ignore
