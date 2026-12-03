@@ -34,7 +34,7 @@ For day-to-day contribution steps, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 │   ├── default.gitignore                   copy-ready templates, documented by the guide
 │   └── default.gitattributes
 ├── tools/                                  Python build and quality tooling (python -m tools.<name>)
-│   ├── languages.py                        the language registry: files, flag, UI labels
+│   ├── languages.py                        the language registry: files, names, UI labels
 │   ├── markdown.py                         Markdown → HTML: anchors, links, callouts, highlighting
 │   ├── slug.py                             GitHub-compatible heading anchors
 │   ├── build.py                            HTML, PDF (headless Chrome) and website
@@ -93,9 +93,9 @@ flowchart LR
 
 ## 🌍 Languages and translation checks
 
-`tools/languages.py` is the only place that knows which languages exist: their files, flag, PDF name
+`tools/languages.py` is the only place that knows which languages exist: their files, name, PDF name
 and the labels of the generated pages. English is the source; French and Russian are translations.
-The Russian switcher entry deliberately has no flag.
+Switchers name each language in that language, without a flag: a language is not a country.
 
 `tools/i18n.py` reduces every file to a *skeleton* and compares it with the English one:
 

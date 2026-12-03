@@ -103,6 +103,13 @@ def test_print_and_screen_pages(language: Language) -> None:
     assert f'lang="{language.code}"' in screen
 
 
+def test_languages_are_named_without_flags(language: Language) -> None:
+    flag = re.compile("[\U0001f1e6-\U0001f1ff]")
+    assert not flag.search(screen_html(meta_for(language, "v9.9.9", "2026-01-01")))
+    for path in language.sources:
+        assert not flag.search(path.read_text(encoding="utf-8")), path.name
+
+
 def test_links_to_repository_files_point_to_github() -> None:
     english = LANGUAGES[0]
     page = print_html(meta_for(english, "v9.9.9", "2026-01-01"))

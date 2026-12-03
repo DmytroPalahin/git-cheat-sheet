@@ -240,7 +240,7 @@ def screen_html(meta: Meta) -> str:
     content = document.render()
     nav = "\n".join(
         f'<a href="{up}{site_path(other)}" hreflang="{other.code}" lang="{other.code}"'
-        f"{' aria-current="page"' if other is language else ''}>{esc(other.switcher_label)}</a>"
+        f"{' aria-current="page"' if other is language else ''}>{esc(other.name)}</a>"
         for other in LANGUAGES
     )
     pdf = f"{up}downloads/{language.pdf_name}"

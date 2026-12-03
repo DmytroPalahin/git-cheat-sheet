@@ -12,7 +12,6 @@ from tools import ROOT
 class Language:
     code: str
     name: str
-    flag: str
     readme: Path
     guide: Path
     labels: dict[str, str] = field(default_factory=dict)
@@ -25,16 +24,11 @@ class Language:
     def pdf_name(self) -> str:
         return f"git-cheat-sheet-{self.code}.pdf"
 
-    @property
-    def switcher_label(self) -> str:
-        return f"{self.flag} {self.name}".strip()
-
 
 LANGUAGES: tuple[Language, ...] = (
     Language(
         code="en",
         name="English",
-        flag="🇬🇧",
         readme=ROOT / "README.md",
         guide=ROOT / "docs" / "en" / "gitignore-gitattributes.md",
         labels={
@@ -57,7 +51,6 @@ LANGUAGES: tuple[Language, ...] = (
     Language(
         code="fr",
         name="Français",
-        flag="🇫🇷",
         readme=ROOT / "README.fr.md",
         guide=ROOT / "docs" / "fr" / "gitignore-gitattributes.md",
         labels={
@@ -80,8 +73,6 @@ LANGUAGES: tuple[Language, ...] = (
     Language(
         code="ru",
         name="Русский",
-        # No flag for Russian, by the author's choice.
-        flag="",
         readme=ROOT / "README.ru.md",
         guide=ROOT / "docs" / "ru" / "gitignore-gitattributes.md",
         labels={
