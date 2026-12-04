@@ -8,6 +8,11 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
 
 ## [Unreleased]
 
+### Changed
+
+- The Python tooling follows the maintainer's uv template: the same Ruff rules and formatting, type checking
+  with ty in the hooks and CI, strict pytest settings and branch coverage of `tools/`.
+
 ## [1.1.1] - 2026-12-04
 
 ### Added
