@@ -9,11 +9,13 @@ import subprocess
 import pytest
 from tools import ROOT
 
-GIT = shutil.which("git")
+GIT: str | None = shutil.which(cmd="git")
 
-pytestmark = pytest.mark.skipif(GIT is None, reason="git is not installed")
+pytestmark: pytest.MarkDecorator = pytest.mark.skipif(
+    condition=GIT is None, reason="git is not installed"
+)
 
-TEMPLATES = ROOT / "templates"
+TEMPLATES: Path = ROOT / "templates"
 
 
 def git(
@@ -22,7 +24,12 @@ def git(
     """Run the git found on PATH, by its full path, with the given environment."""
     # the arguments come from the tests themselves
     return subprocess.run(  # noqa: S603
-        [str(GIT), *args], cwd=cwd, env=env, capture_output=True, text=True, check=check
+        args=[str(object=GIT), *args],
+        cwd=cwd,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=check,
     )
 
 
@@ -94,11 +101,11 @@ KEPT = [
 @pytest.fixture(scope="module")
 def isolated_env(tmp_path_factory: pytest.TempPathFactory) -> dict[str, str]:
     """No user or system configuration: a global ignore file must not change the results."""
-    home = tmp_path_factory.mktemp("home")
+    home: Path = tmp_path_factory.mktemp(basename="home")
     return {
         **os.environ,
-        "HOME": str(home),
-        "XDG_CONFIG_HOME": str(home),
+        "HOME": str(object=home),
+        "XDG_CONFIG_HOME": str(object=home),
         "GIT_CONFIG_NOSYSTEM": "1",
     }
 
@@ -107,15 +114,15 @@ def isolated_env(tmp_path_factory: pytest.TempPathFactory) -> dict[str, str]:
 def repo(
     tmp_path_factory: pytest.TempPathFactory, isolated_env: dict[str, str]
 ) -> Path:
-    path = tmp_path_factory.mktemp("repo")
-    git("init", "-q", str(path), env=isolated_env)
-    shutil.copy(TEMPLATES / "default.gitignore", path / ".gitignore")
-    shutil.copy(TEMPLATES / "default.gitattributes", path / ".gitattributes")
+    path: Path = tmp_path_factory.mktemp(basename="repo")
+    git("init", "-q", str(object=path), env=isolated_env)
+    shutil.copy(src=TEMPLATES / "default.gitignore", dst=path / ".gitignore")
+    shutil.copy(src=TEMPLATES / "default.gitattributes", dst=path / ".gitattributes")
     return path
 
 
 def ignored(repo: Path, relative: str, env: dict[str, str]) -> bool:
-    result = git(
+    result: subprocess.CompletedProcess[str] = git(
         "check-ignore",
         "--no-index",
         "-q",
@@ -128,18 +135,22 @@ def ignored(repo: Path, relative: str, env: dict[str, str]) -> bool:
     return result.returncode == 0
 
 
-@pytest.mark.parametrize("path", IGNORED)
+@pytest.mark.parametrize(argnames="path", argvalues=IGNORED)
 def test_ignored(repo: Path, isolated_env: dict[str, str], path: str) -> None:
-    assert ignored(repo, path, isolated_env), f"{path!r} should be ignored"
+    assert ignored(repo=repo, relative=path, env=isolated_env), (
+        f"{path!r} should be ignored"
+    )
 
 
-@pytest.mark.parametrize("path", KEPT)
+@pytest.mark.parametrize(argnames="path", argvalues=KEPT)
 def test_not_ignored(repo: Path, isolated_env: dict[str, str], path: str) -> None:
-    assert not ignored(repo, path, isolated_env), f"{path!r} should not be ignored"
+    assert not ignored(repo=repo, relative=path, env=isolated_env), (
+        f"{path!r} should not be ignored"
+    )
 
 
 def test_keep_git_is_the_last_rule() -> None:
-    rules = [
+    rules: list[str] = [
         line
         for line in (TEMPLATES / "default.gitignore")
         .read_text(encoding="utf-8")
@@ -151,7 +162,7 @@ def test_keep_git_is_the_last_rule() -> None:
 
 def rules(path: Path) -> set[str]:
     """The lines that are not comments, with runs of spaces collapsed: alignment may differ."""
-    lines = path.read_text(encoding="utf-8").splitlines()
+    lines: list[str] = path.read_text(encoding="utf-8").splitlines()
     return {
         " ".join(line.split())
         for line in lines
@@ -159,22 +170,26 @@ def rules(path: Path) -> set[str]:
     }
 
 
-@pytest.mark.parametrize("name", [".gitignore", ".gitattributes"])
+@pytest.mark.parametrize(argnames="name", argvalues=[".gitignore", ".gitattributes"])
 def test_the_repository_keeps_every_rule_of_its_template(name: str) -> None:
-    missing = rules(TEMPLATES / f"default{name}") - rules(ROOT / name)
+    missing: set[str] = rules(path=TEMPLATES / f"default{name}") - rules(
+        path=ROOT / name
+    )
     assert not missing, (
         f"{name} lacks rules of templates/default{name}: {sorted(missing)}"
     )
 
 
 def attributes(repo: Path, relative: str, env: dict[str, str]) -> dict[str, str]:
-    output = git("check-attr", "-a", "--", relative, cwd=repo, env=env).stdout
-    return {line.split(": ")[1]: line.split(": ")[2] for line in output.splitlines()}
+    output: str = git("check-attr", "-a", "--", relative, cwd=repo, env=env).stdout
+    return {
+        line.split(sep=": ")[1]: line.split(sep=": ")[2] for line in output.splitlines()
+    }
 
 
 @pytest.mark.parametrize(
-    ("path", "expected"),
-    [
+    argnames=("path", "expected"),
+    argvalues=[
         ("deploy.sh", {"text": "set", "eol": "lf", "diff": "bash"}),
         ("setup.bat", {"text": "set", "eol": "crlf"}),
         ("app.py", {"text": "set", "diff": "python"}),
@@ -199,7 +214,7 @@ def attributes(repo: Path, relative: str, env: dict[str, str]) -> dict[str, str]
 def test_attributes(
     repo: Path, isolated_env: dict[str, str], path: str, expected: dict[str, str]
 ) -> None:
-    found = attributes(repo, path, isolated_env)
+    found: dict[str, str] = attributes(repo=repo, relative=path, env=isolated_env)
     for name, value in expected.items():
         assert found.get(name) == value, (
             f"{path}: {name} is {found.get(name)!r}, expected {value!r}"
@@ -229,13 +244,17 @@ DRIVERS = [
 
 
 def git_version(env: dict[str, str]) -> tuple[int, int]:
-    output = git("--version", env=env).stdout
-    match = re.match(r"git version (\d+)\.(\d+)", output)
+    output: str = git("--version", env=env).stdout
+    match: re.Match[str] | None = re.match(
+        pattern=r"git version (\d+)\.(\d+)", string=output
+    )
     assert match, output
     return int(match[1]), int(match[2])
 
 
-@pytest.mark.parametrize(("name", "minimum", "content", "line", "header"), DRIVERS)
+@pytest.mark.parametrize(
+    argnames=("name", "minimum", "content", "line", "header"), argvalues=DRIVERS
+)
 def test_diff_drivers_name_the_enclosing_block(
     repo: Path,
     isolated_env: dict[str, str],
@@ -245,21 +264,21 @@ def test_diff_drivers_name_the_enclosing_block(
     line: str,
     header: str,
 ) -> None:
-    if git_version(isolated_env) < minimum:
-        pytest.skip(f"the driver of {name} needs git {minimum[0]}.{minimum[1]}")
-    (repo / name).write_text(content, encoding="utf-8")
+    if git_version(env=isolated_env) < minimum:
+        pytest.skip(reason=f"the driver of {name} needs git {minimum[0]}.{minimum[1]}")
+    (repo / name).write_text(data=content, encoding="utf-8")
     git("add", "--", name, cwd=repo, env=isolated_env)
     (repo / name).write_text(
-        content.replace(line, line.replace("0", "1")), encoding="utf-8"
+        data=content.replace(line, line.replace("0", "1")), encoding="utf-8"
     )
-    diff = git("diff", "-U1", "--", name, cwd=repo, env=isolated_env).stdout
-    hunk = next(row for row in diff.splitlines() if row.startswith("@@"))
+    diff: str = git("diff", "-U1", "--", name, cwd=repo, env=isolated_env).stdout
+    hunk: str = next(row for row in diff.splitlines() if row.startswith("@@"))
     assert hunk.endswith(f"@@ {header}"), hunk
 
 
 @pytest.mark.parametrize(
-    ("path", "documentation"),
-    [
+    argnames=("path", "documentation"),
+    argvalues=[
         ("README.md", "false"),
         ("README.ru.md", "false"),
         ("README.uk.md", "false"),
@@ -272,6 +291,8 @@ def test_the_language_bar_counts_the_readme_files_at_the_root_only(
 ) -> None:
     """This repository uncomments the template's /README*.md line; the slash keeps nested README files out."""
     assert (
-        attributes(ROOT, path, isolated_env).get("linguist-documentation")
+        attributes(repo=ROOT, relative=path, env=isolated_env).get(
+            "linguist-documentation"
+        )
         == documentation
     )
