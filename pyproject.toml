@@ -169,6 +169,14 @@ force-sort-within-sections = true
 ]
 
 
+# -----------------------------------------------------------------------------
+# ty: type checking, the same rules in the editor and in CI
+# -----------------------------------------------------------------------------
+[tool.ty.terminal]
+# a warning in the editor also fails `ty check` in the terminal and CI
+error-on-warning = true
+
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
