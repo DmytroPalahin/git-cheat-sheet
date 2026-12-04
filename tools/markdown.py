@@ -40,6 +40,8 @@ CALLOUT = re.compile(r"^\[!(?P<kind>NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]$")
 TRAILING_COMMENT = re.compile(r"^(?P<command>.*?\S)\s+#\s(?P<comment>.*)$")
 FULL_LINE_COMMENT = re.compile(r"^\s*#(?:\s(?P<comment>.*))?$")
 SHELL_LANGUAGES = {"bash", "sh", "shell", "zsh", "console"}
+# the `## ` headings are the numbered chapters
+CHAPTER_LEVEL = 2
 CALLOUT_ICONS = {"note": "\u2139\ufe0f", "tip": "💡", "important": "❗", "warning": "⚠️", "caution": "🛑"}
 
 
@@ -254,7 +256,7 @@ class Document:
                 token.attrSet("id", anchor)
                 level = int(token.tag[1])
                 number = ""
-                if level == 2:
+                if level == CHAPTER_LEVEL:
                     chapter += 1
                     number = f"{part.number_prefix}{chapter}" if part.number_prefix else f"{chapter:02d}"
                     token.attrSet("data-num", number)
@@ -346,4 +348,4 @@ class Document:
         return "\n".join(chunks)
 
     def toc(self) -> list[Heading]:
-        return [heading for heading in self.headings if heading.level <= 2]
+        return [heading for heading in self.headings if heading.level <= CHAPTER_LEVEL]

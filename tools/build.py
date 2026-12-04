@@ -38,6 +38,8 @@ CHROME_CANDIDATES = (
     "/Applications/Chromium.app/Contents/MacOS/Chromium",
     "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
 )
+# a smaller file is an empty or broken PDF, not the cheat sheet
+MIN_PDF_BYTES = 10_000
 MARGIN_FONT = '600 7.2pt "Inter", -apple-system, "Segoe UI", "Noto Sans", Arial, sans-serif'
 
 
@@ -328,7 +330,7 @@ def print_pdf(chrome: str, source: Path, target: Path) -> None:
         if os.environ.get("CI"):
             command.insert(1, "--no-sandbox")
         result = subprocess.run(command, capture_output=True, text=True, timeout=300, check=False)
-    if result.returncode != 0 or not target.is_file() or target.stat().st_size < 10_000:
+    if result.returncode != 0 or not target.is_file() or target.stat().st_size < MIN_PDF_BYTES:
         sys.stderr.write(result.stderr[-4000:])
         raise SystemExit(f"error: printing {source.name} to PDF failed")
 

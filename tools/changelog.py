@@ -90,21 +90,23 @@ def problems(text: str) -> list[str]:
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
     text = Path(CHANGELOG).read_text(encoding="utf-8")
-    if args[:1] == ["check"]:
-        if issues := problems(text):
-            print("\n".join(f"✗ CHANGELOG.md: {issue}" for issue in issues), file=sys.stderr)
-            return 1
-        print("✓ CHANGELOG.md follows Keep a Changelog")
-        return 0
-    if len(args) == 2 and args[0] == "notes":
-        try:
-            sys.stdout.write(notes(text, args[1]))
-        except ValueError as error:
-            print(f"error: {error}", file=sys.stderr)
-            return 1
-        return 0
-    print(__doc__, file=sys.stderr)
-    return 2
+    match args:
+        case ["check", *_]:
+            if issues := problems(text):
+                print("\n".join(f"✗ CHANGELOG.md: {issue}" for issue in issues), file=sys.stderr)
+                return 1
+            print("✓ CHANGELOG.md follows Keep a Changelog")
+            return 0
+        case ["notes", version]:
+            try:
+                sys.stdout.write(notes(text, version))
+            except ValueError as error:
+                print(f"error: {error}", file=sys.stderr)
+                return 1
+            return 0
+        case _:
+            print(__doc__, file=sys.stderr)
+            return 2
 
 
 if __name__ == "__main__":
