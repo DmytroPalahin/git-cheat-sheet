@@ -28,7 +28,7 @@ from tools import GIT_VERSION, REPO_URL, ROOT, SITE_URL
 from tools.languages import LANGUAGES, Language, by_code
 from tools.markdown import Document, extract_tagline, extract_title, read_source
 
-THEME = ROOT / "theme"
+THEME: Path = ROOT / "theme"
 CHROME_CANDIDATES = (
     "google-chrome",
     "google-chrome-stable",
@@ -49,13 +49,13 @@ MARGIN_FONT = (
 
 
 def _git(*args: str) -> str | None:
-    git = shutil.which("git")
+    git: str | None = shutil.which(cmd="git")
     if git is None:
         return None
     try:
         # git by its full path, with arguments written in this module
-        result = subprocess.run(  # noqa: S603
-            [git, *args], cwd=ROOT, capture_output=True, text=True, check=False
+        result: subprocess.CompletedProcess[str] = subprocess.run(  # noqa: S603
+            args=[git, *args], cwd=ROOT, capture_output=True, text=True, check=False
         )
     except OSError:
         return None
@@ -80,14 +80,18 @@ def version() -> str:
         tag := _git("describe", "--tags", "--exact-match", "--match", "v[0-9]*")
     ) and not _git("status", "--porcelain", "--untracked-files=no"):
         return tag
-    commit = _git("rev-parse", "--short", "HEAD")
+    commit: str | None = _git("rev-parse", "--short", "HEAD")
     return f"v{project_version()}-dev" + (f"+{commit}" if commit else "")
 
 
 def build_date() -> str:
     if epoch := os.environ.get("SOURCE_DATE_EPOCH"):
-        return dt.datetime.fromtimestamp(int(epoch), dt.UTC).date().isoformat()
-    return dt.datetime.now(dt.UTC).date().isoformat()
+        return (
+            dt.datetime.fromtimestamp(timestamp=int(epoch), tz=dt.UTC)
+            .date()
+            .isoformat()
+        )
+    return dt.datetime.now(tz=dt.UTC).date().isoformat()
 
 
 @dataclass(frozen=True)
@@ -100,17 +104,23 @@ class Meta:
 
 
 def meta_for(language: Language, release: str, date: str) -> Meta:
-    readme = read_source(language.readme)
-    return Meta(language, extract_title(readme), extract_tagline(readme), release, date)
+    readme: str = read_source(path=language.readme)
+    return Meta(
+        language=language,
+        title=extract_title(text=readme),
+        tagline=extract_tagline(text=readme),
+        version=release,
+        date=date,
+    )
 
 
 def document_for(language: Language) -> Document:
-    document = Document(language.labels)
-    document.add(language.readme)
+    document = Document(labels=language.labels)
+    document.add(source=language.readme)
     document.add(
-        language.guide,
+        source=language.guide,
         number_prefix="A",
-        title=extract_title(read_source(language.guide)),
+        title=extract_title(text=read_source(path=language.guide)),
     )
     return document
 
@@ -119,7 +129,7 @@ def document_for(language: Language) -> Document:
 
 
 def esc(text: str) -> str:
-    return html.escape(text, quote=True)
+    return html.escape(s=text, quote=True)
 
 
 def css_string(text: str) -> str:
@@ -140,12 +150,12 @@ def page(
     body_attrs: str = "",
     script: str = "",
 ) -> str:
-    template = Template((THEME / "page.html").read_text(encoding="utf-8"))
+    template = Template(template=(THEME / "page.html").read_text(encoding="utf-8"))
     return template.substitute(
         lang=meta.language.code,
-        title=esc(meta.title),
-        description=esc(meta.tagline),
-        version=esc(meta.version),
+        title=esc(text=meta.title),
+        description=esc(text=meta.tagline),
+        version=esc(text=meta.version),
         head=head,
         css=css,
         body_class=body_class,
@@ -157,20 +167,20 @@ def page(
 
 def toc_items(document: Document, *, link_class: str = "") -> str:
     """Chapters as <ol> lists; an appendix starts a new list under its own label."""
-    labels = document.labels
-    out = ["<ol>"]
+    labels: dict[str, str] = document.labels
+    out: list[str] = ["<ol>"]
     for heading in document.toc():
         if heading.level == 1:
             out.append("</ol>")
             out.append(
-                f'<p class="toc-part"><span>{esc(labels["appendix"])}</span>'
+                f'<p class="toc-part"><span>{esc(text=labels["appendix"])}</span>'
                 f'<a href="#{heading.anchor}">{heading.html}</a></p>'
             )
             out.append("<ol>")
             continue
-        css_class = f' class="{link_class}"' if link_class else ""
+        css_class: str = f' class="{link_class}"' if link_class else ""
         out.append(
-            f'<li><a{css_class} href="#{heading.anchor}"><span class="num">{esc(heading.number)}</span>'
+            f'<li><a{css_class} href="#{heading.anchor}"><span class="num">{esc(text=heading.number)}</span>'
             f'<span class="t">{heading.html}</span></a></li>'
         )
     out.append("</ol>")
@@ -207,27 +217,27 @@ def cover_graph() -> str:
 
 
 def print_html(meta: Meta) -> str:
-    labels = meta.language.labels
-    document = document_for(meta.language)
-    content = document.render()
-    cover = f"""<section class="cover">
-  <div class="cover-kicker">Git · {esc(meta.language.name)}</div>
+    labels: dict[str, str] = meta.language.labels
+    document: Document = document_for(language=meta.language)
+    content: str = document.render()
+    cover: str = f"""<section class="cover">
+  <div class="cover-kicker">Git · {esc(text=meta.language.name)}</div>
   {cover_graph()}
-  <h1 class="cover-title">{esc(meta.title)}</h1>
-  <p class="cover-tagline">{esc(meta.tagline)}</p>
+  <h1 class="cover-title">{esc(text=meta.title)}</h1>
+  <p class="cover-tagline">{esc(text=meta.tagline)}</p>
   <div class="cover-meta">
-    <div><span>{esc(labels["version"])}</span><strong>{esc(meta.version)}</strong></div>
-    <div><span>{esc(labels["updated"])}</span><strong>{esc(meta.date)}</strong></div>
-    <div><span>Git</span><strong>{esc(GIT_VERSION)}</strong></div>
+    <div><span>{esc(text=labels["version"])}</span><strong>{esc(text=meta.version)}</strong></div>
+    <div><span>{esc(text=labels["updated"])}</span><strong>{esc(text=meta.date)}</strong></div>
+    <div><span>Git</span><strong>{esc(text=GIT_VERSION)}</strong></div>
   </div>
-  <div class="cover-footer"><span>{esc(labels["license"])}</span>
-    <a href="{REPO_URL}">{esc(REPO_URL.removeprefix("https://"))}</a></div>
+  <div class="cover-footer"><span>{esc(text=labels["license"])}</span>
+    <a href="{REPO_URL}">{esc(text=REPO_URL.removeprefix("https://"))}</a></div>
 </section>"""
-    toc = f"""<nav class="toc"><div class="toc-title">{esc(labels["contents"])}</div>
-{toc_items(document)}
+    toc: str = f"""<nav class="toc"><div class="toc-title">{esc(text=labels["contents"])}</div>
+{toc_items(document=document)}
 </nav>"""
-    footer = css_string(f"{meta.title} · {meta.version}")
-    page_rules = f"""@page {{
+    footer: str = css_string(text=f"{meta.title} · {meta.version}")
+    page_rules: str = f"""@page {{
   size: A4;
   margin: 16mm 15mm 18mm;
   @bottom-left {{ content: {footer}; color: #94a3b8; font: {MARGIN_FONT}; }}
@@ -238,9 +248,9 @@ def print_html(meta: Meta) -> str:
   @bottom-left {{ content: none; }}
   @bottom-right {{ content: none; }}
 }}"""
-    body = f'{cover}\n{toc}\n<main class="content">\n{content}\n</main>'
+    body: str = f'{cover}\n{toc}\n<main class="content">\n{content}\n</main>'
     return page(
-        meta,
+        meta=meta,
         body=body,
         css=read_theme("base.css", "print.css") + "\n" + page_rules,
         body_class="print",
@@ -255,59 +265,59 @@ def site_path(language: Language) -> str:
 
 
 def screen_html(meta: Meta) -> str:
-    language = meta.language
-    labels = language.labels
-    up = "../" if site_path(language) else ""
-    document = document_for(language)
-    content = document.render()
-    nav = "\n".join(
-        f'<a href="{up}{site_path(other)}" hreflang="{other.code}" lang="{other.code}"'
-        f"{' aria-current="page"' if other is language else ''}>{esc(other.name)}</a>"
+    language: Language = meta.language
+    labels: dict[str, str] = language.labels
+    up: str = "../" if site_path(language=language) else ""
+    document: Document = document_for(language=language)
+    content: str = document.render()
+    nav: str = "\n".join(
+        f'<a href="{up}{site_path(language=other)}" hreflang="{other.code}" lang="{other.code}"'
+        f"{' aria-current="page"' if other is language else ''}>{esc(text=other.name)}</a>"
         for other in LANGUAGES
     )
-    pdf = f"{up}downloads/{language.pdf_name}"
-    body = f"""<header class="topbar">
-  <a class="brand" href="{up}{site_path(language)}">📋 {esc(meta.title)}</a>
+    pdf: str = f"{up}downloads/{language.pdf_name}"
+    body: str = f"""<header class="topbar">
+  <a class="brand" href="{up}{site_path(language=language)}">📋 {esc(text=meta.title)}</a>
   <nav aria-label="Languages">{nav}</nav>
-  <a class="button" href="{pdf}">📄 {esc(labels["download"])}</a>
+  <a class="button" href="{pdf}">📄 {esc(text=labels["download"])}</a>
 </header>
 <div class="layout">
-  <aside class="sidebar"><div class="toc-title">{esc(labels["contents"])}</div>
-{toc_items(document)}
+  <aside class="sidebar"><div class="toc-title">{esc(text=labels["contents"])}</div>
+{toc_items(document=document)}
   </aside>
   <main>
     <section class="hero">
-      <h1>{esc(meta.title)}</h1>
-      <p>{esc(meta.tagline)}</p>
+      <h1>{esc(text=meta.title)}</h1>
+      <p>{esc(text=meta.tagline)}</p>
       <div class="meta">
-        <a class="button" href="{pdf}">📄 {esc(labels["download"])}</a>
-        <a class="button ghost" href="{REPO_URL}">⭐ {esc(labels["source"])}</a>
-        <span>{esc(labels["version"])} {esc(meta.version)} · {esc(labels["updated"])} {esc(meta.date)}</span>
+        <a class="button" href="{pdf}">📄 {esc(text=labels["download"])}</a>
+        <a class="button ghost" href="{REPO_URL}">⭐ {esc(text=labels["source"])}</a>
+        <span>{esc(text=labels["version"])} {esc(text=meta.version)} · {esc(text=labels["updated"])} {esc(text=meta.date)}</span>
       </div>
     </section>
     <div class="content">
 {content}
     </div>
-    <footer class="site-footer"><a href="{REPO_URL}">{esc(REPO_URL.removeprefix("https://"))}</a>
-      · <a href="{REPO_URL}/blob/main/LICENSE">{esc(labels["license"])}</a>
-      · <a href="{REPO_URL}/blob/main/CHANGELOG.md">{esc(meta.version)}</a></footer>
+    <footer class="site-footer"><a href="{REPO_URL}">{esc(text=REPO_URL.removeprefix("https://"))}</a>
+      · <a href="{REPO_URL}/blob/main/LICENSE">{esc(text=labels["license"])}</a>
+      · <a href="{REPO_URL}/blob/main/CHANGELOG.md">{esc(text=meta.version)}</a></footer>
   </main>
 </div>"""
-    alternates = "\n".join(
-        f'    <link rel="alternate" hreflang="{other.code}" href="{SITE_URL}{site_path(other)}">'
+    alternates: str = "\n".join(
+        f'    <link rel="alternate" hreflang="{other.code}" href="{SITE_URL}{site_path(language=other)}">'
         for other in LANGUAGES
     )
-    head = f"""<link rel="canonical" href="{SITE_URL}{site_path(language)}">
+    head: str = f"""<link rel="canonical" href="{SITE_URL}{site_path(language=language)}">
 {alternates}
     <link rel="alternate" hreflang="x-default" href="{SITE_URL}">
     <meta property="og:type" content="website">
-    <meta property="og:title" content="{esc(meta.title)}">
-    <meta property="og:description" content="{esc(meta.tagline)}">
-    <meta property="og:url" content="{SITE_URL}{site_path(language)}">"""
-    script = f"<script>\n{read_theme('site.js')}\n</script>"
-    attrs = f'data-copy="{esc(labels["copy"])}" data-copied="{esc(labels["copied"])}"'
+    <meta property="og:title" content="{esc(text=meta.title)}">
+    <meta property="og:description" content="{esc(text=meta.tagline)}">
+    <meta property="og:url" content="{SITE_URL}{site_path(language=language)}">"""
+    script: str = f"<script>\n{read_theme('site.js')}\n</script>"
+    attrs: str = f'data-copy="{esc(text=labels["copy"])}" data-copied="{esc(text=labels["copied"])}"'
     return page(
-        meta,
+        meta=meta,
         body=body,
         css=read_theme("base.css", "screen.css"),
         body_class="screen",
@@ -324,7 +334,7 @@ def find_chrome() -> str:
     if from_env := os.environ.get("CHROME"):
         return from_env
     for candidate in CHROME_CANDIDATES:
-        if found := shutil.which(candidate):
+        if found := shutil.which(cmd=candidate):
             return found
         if Path(candidate).is_file():
             return candidate
@@ -336,7 +346,7 @@ def find_chrome() -> str:
 def print_pdf(chrome: str, source: Path, target: Path) -> None:
     target.unlink(missing_ok=True)
     with tempfile.TemporaryDirectory(prefix="cheatsheet-chrome-") as profile:
-        command = [
+        command: list[str] = [
             chrome,
             "--headless",
             "--disable-gpu",
@@ -353,8 +363,8 @@ def print_pdf(chrome: str, source: Path, target: Path) -> None:
         if os.environ.get("CI"):
             command.insert(1, "--no-sandbox")
         # the browser found above, with arguments built here
-        result = subprocess.run(  # noqa: S603
-            command, capture_output=True, text=True, timeout=300, check=False
+        result: subprocess.CompletedProcess[str] = subprocess.run(  # noqa: S603
+            args=command, capture_output=True, text=True, timeout=300, check=False
         )
     if (
         result.returncode != 0
@@ -369,12 +379,12 @@ def print_pdf(chrome: str, source: Path, target: Path) -> None:
 
 
 def selected(codes: list[str] | None) -> list[Language]:
-    return [by_code(code) for code in codes] if codes else list(LANGUAGES)
+    return [by_code(code=code) for code in codes] if codes else list(LANGUAGES)
 
 
 def write(path: Path, text: str) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8")
+    path.write_text(data=text, encoding="utf-8")
     return path
 
 
@@ -383,8 +393,8 @@ def build_html(
 ) -> list[Path]:
     return [
         write(
-            out / "html" / f"{lang.code}.html",
-            print_html(meta_for(lang, release, date)),
+            path=out / "html" / f"{lang.code}.html",
+            text=print_html(meta=meta_for(language=lang, release=release, date=date)),
         )
         for lang in languages
     ]
@@ -393,14 +403,16 @@ def build_html(
 def build_pdf(
     languages: list[Language], out: Path, release: str, date: str
 ) -> list[Path]:
-    chrome = find_chrome()
-    pdfs = []
+    chrome: str = find_chrome()
+    pdfs: list[Path] = []
     for source, language in zip(
-        build_html(languages, out, release, date), languages, strict=True
+        build_html(languages=languages, out=out, release=release, date=date),
+        languages,
+        strict=True,
     ):
-        target = out / "pdf" / language.pdf_name
+        target: Path = out / "pdf" / language.pdf_name
         target.parent.mkdir(parents=True, exist_ok=True)
-        print_pdf(chrome, source, target)
+        print_pdf(chrome=chrome, source=source, target=target)
         print(
             f"✓ {target.relative_to(ROOT) if target.is_relative_to(ROOT) else target}"
         )
@@ -409,18 +421,22 @@ def build_pdf(
 
 
 def build_site(out: Path, release: str, date: str, *, with_pdf: bool) -> Path:
-    site = out / "site"
+    site: Path = out / "site"
     if site.exists():
-        shutil.rmtree(site)
+        shutil.rmtree(path=site)
     for language in LANGUAGES:
         write(
-            site / site_path(language) / "index.html",
-            screen_html(meta_for(language, release, date)),
+            path=site / site_path(language=language) / "index.html",
+            text=screen_html(
+                meta=meta_for(language=language, release=release, date=date)
+            ),
         )
     if with_pdf:
-        for pdf in build_pdf(list(LANGUAGES), out, release, date):
+        for pdf in build_pdf(
+            languages=list(LANGUAGES), out=out, release=release, date=date
+        ):
             (site / "downloads").mkdir(parents=True, exist_ok=True)
-            shutil.copy2(pdf, site / "downloads" / pdf.name)
+            shutil.copy2(src=pdf, dst=site / "downloads" / pdf.name)
     print(f"✓ {site.relative_to(ROOT) if site.is_relative_to(ROOT) else site}/")
     return site
 
@@ -445,15 +461,26 @@ def main(argv: list[str] | None = None) -> int:
         help="output directory (default: dist)",
     )
     parser.add_argument("--no-pdf", action="store_true", help="site: skip the PDFs")
-    args = parser.parse_args(argv)
-    release, date = version(), build_date()
+    args: argparse.Namespace = parser.parse_args(args=argv)
+    release: str = version()
+    date: str = build_date()
     if args.target == "html":
-        for path in build_html(selected(args.lang), args.out, release, date):
+        for path in build_html(
+            languages=selected(codes=args.lang),
+            out=args.out,
+            release=release,
+            date=date,
+        ):
             print(f"✓ {path}")
     elif args.target == "pdf":
-        build_pdf(selected(args.lang), args.out, release, date)
+        build_pdf(
+            languages=selected(codes=args.lang),
+            out=args.out,
+            release=release,
+            date=date,
+        )
     else:
-        build_site(args.out, release, date, with_pdf=not args.no_pdf)
+        build_site(out=args.out, release=release, date=date, with_pdf=not args.no_pdf)
     return 0
 
 
