@@ -127,4 +127,6 @@ def by_code(code: str) -> Language:
     for language in LANGUAGES:
         if language.code == code:
             return language
-    raise KeyError(f"unknown language {code!r}; expected one of {[lang.code for lang in LANGUAGES]}")
+    raise KeyError(
+        f"unknown language {code!r}; expected one of {[lang.code for lang in LANGUAGES]}"
+    )

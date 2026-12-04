@@ -8,9 +8,9 @@ are part of the same document become internal links.
 
 from __future__ import annotations
 
+from dataclasses import dataclass, field
 import html
 import re
-from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, cast
 from urllib.parse import urlsplit
 
@@ -33,7 +33,9 @@ if TYPE_CHECKING:
 
     from markdown_it.renderer import RendererHTML
 
-CONTENT_MARKERS = re.compile(r"<!-- start:content -->\n(?P<content>.*?)<!-- end:content -->", re.DOTALL)
+CONTENT_MARKERS = re.compile(
+    r"<!-- start:content -->\n(?P<content>.*?)<!-- end:content -->", re.DOTALL
+)
 TITLE = re.compile(r"^# (?P<title>.+)$", re.MULTILINE)
 TAGLINE = re.compile(r"^\*\*(?P<tagline>[^*].*?)\*\*\s*$", re.MULTILINE)
 CALLOUT = re.compile(r"^\[!(?P<kind>NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]$")
@@ -43,7 +45,13 @@ FULL_LINE_COMMENT = re.compile(r"^\s*#(?:\s(?P<comment>.*))?$")
 SHELL_LANGUAGES = {"bash", "sh", "shell", "zsh", "console"}
 # the `## ` headings are the numbered chapters
 CHAPTER_LEVEL = 2
-CALLOUT_ICONS = {"note": "\u2139\ufe0f", "tip": "💡", "important": "❗", "warning": "⚠️", "caution": "🛑"}
+CALLOUT_ICONS = {
+    "note": "\u2139\ufe0f",
+    "tip": "💡",
+    "important": "❗",
+    "warning": "⚠️",
+    "caution": "🛑",
+}
 
 
 # --------------------------------------------------------------------------- syntax highlighting
@@ -148,7 +156,9 @@ def highlight(code: str, language: str, _attrs: str) -> str:
                     f'<td class="desc">{description_html}</td></tr>'
                 )
             else:
-                body.append(f'<tr class="note"><td colspan="2">{description_html}</td></tr>')
+                body.append(
+                    f'<tr class="note"><td colspan="2">{description_html}</td></tr>'
+                )
         return f'<table class="commands"><tbody>{"".join(body)}</tbody></table>'
     return (
         f'<pre class="code" data-lang="{html.escape(language or "text")}"><code>'
@@ -167,7 +177,9 @@ def extract_content(text: str, path: Path | None = None) -> str:
     match = CONTENT_MARKERS.search(text)
     if match is None:
         where = f" in {path}" if path else ""
-        raise ValueError(f"missing <!-- start:content --> / <!-- end:content --> markers{where}")
+        raise ValueError(
+            f"missing <!-- start:content --> / <!-- end:content --> markers{where}"
+        )
     return match["content"]
 
 
@@ -231,7 +243,9 @@ class Document:
         self.parts: list[Part] = []
         self.headings: list[Heading] = []
 
-    def add(self, source: Path, *, number_prefix: str = "", title: str | None = None) -> None:
+    def add(
+        self, source: Path, *, number_prefix: str = "", title: str | None = None
+    ) -> None:
         content = extract_content(read_source(source), source)
         tokens = self.parser.parse(content, {})
         self.parts.append(Part(source.resolve(), tokens, number_prefix, title))
@@ -250,7 +264,9 @@ class Document:
                     continue
                 inline = part.tokens[index + 1]
                 text = "".join(
-                    child.content for child in inline.children or [] if child.type in {"text", "code_inline"}
+                    child.content
+                    for child in inline.children or []
+                    if child.type in {"text", "code_inline"}
                 )
                 anchor = self.slugger.slug(text)
                 part.local_anchors[local.slug(text)] = anchor
@@ -259,12 +275,18 @@ class Document:
                 number = ""
                 if level == CHAPTER_LEVEL:
                     chapter += 1
-                    number = f"{part.number_prefix}{chapter}" if part.number_prefix else f"{chapter:02d}"
+                    number = (
+                        f"{part.number_prefix}{chapter}"
+                        if part.number_prefix
+                        else f"{chapter:02d}"
+                    )
                     token.attrSet("data-num", number)
                 if not part.anchor:
                     part.anchor = anchor
                 renderer = cast("RendererHTML", self.parser.renderer)
-                rendered = renderer.renderInline(inline.children or [], self.parser.options, {})
+                rendered = renderer.renderInline(
+                    inline.children or [], self.parser.options, {}
+                )
                 self.headings.append(Heading(level, anchor, rendered, number))
 
     # ---- pass 2: links and callouts
@@ -279,7 +301,9 @@ class Document:
         for other in self.parts:
             if other.source == target:
                 if parsed.fragment:
-                    return f"#{other.local_anchors.get(parsed.fragment, parsed.fragment)}"
+                    return (
+                        f"#{other.local_anchors.get(parsed.fragment, parsed.fragment)}"
+                    )
                 return f"#{other.anchor}"
         try:
             relative = target.relative_to(ROOT).as_posix()
@@ -300,7 +324,9 @@ class Document:
                         href = child.attrGet("href")
                         if isinstance(href, str):
                             child.attrSet("href", self._resolve_link(part, href))
-            if token.type == "blockquote_open" and (kind := self._callout_kind(tokens, index)):
+            if token.type == "blockquote_open" and (
+                kind := self._callout_kind(tokens, index)
+            ):
                 inline = tokens[index + 2]
                 children = (inline.children or [])[1:]
                 if children and children[0].type == "softbreak":
@@ -344,7 +370,9 @@ class Document:
                 )
             else:
                 chunks.append('<section class="part">')
-            chunks.append(self.parser.renderer.render(part.tokens, self.parser.options, {}))
+            chunks.append(
+                self.parser.renderer.render(part.tokens, self.parser.options, {})
+            )
             chunks.append("</section>")
         return "\n".join(chunks)
 

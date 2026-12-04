@@ -12,17 +12,17 @@ today. Set $CHROME to use a specific browser binary.
 from __future__ import annotations
 
 import argparse
+from dataclasses import dataclass
 import datetime as dt
 import html
 import os
+from pathlib import Path
 import shutil
+from string import Template
 import subprocess
 import sys
 import tempfile
 import tomllib
-from dataclasses import dataclass
-from pathlib import Path
-from string import Template
 
 from tools import GIT_VERSION, REPO_URL, ROOT, SITE_URL
 from tools.languages import LANGUAGES, Language, by_code
@@ -40,7 +40,9 @@ CHROME_CANDIDATES = (
 )
 # a smaller file is an empty or broken PDF, not the cheat sheet
 MIN_PDF_BYTES = 10_000
-MARGIN_FONT = '600 7.2pt "Inter", -apple-system, "Segoe UI", "Noto Sans", Arial, sans-serif'
+MARGIN_FONT = (
+    '600 7.2pt "Inter", -apple-system, "Segoe UI", "Noto Sans", Arial, sans-serif'
+)
 
 
 # --------------------------------------------------------------------------- metadata
@@ -51,23 +53,32 @@ def _git(*args: str) -> str | None:
     if git is None:
         return None
     try:
-        result = subprocess.run([git, *args], cwd=ROOT, capture_output=True, text=True, check=False)
+        # git by its full path, with arguments written in this module
+        result = subprocess.run(  # noqa: S603
+            [git, *args], cwd=ROOT, capture_output=True, text=True, check=False
+        )
     except OSError:
         return None
-    return result.stdout.strip() if result.returncode == 0 and result.stdout.strip() else None
+    return (
+        result.stdout.strip()
+        if result.returncode == 0 and result.stdout.strip()
+        else None
+    )
 
 
 def project_version() -> str:
-    return tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+    return tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))[
+        "project"
+    ]["version"]
 
 
 def version() -> str:
     """The tag for a release build, otherwise the upcoming version marked as a development build."""
     if from_env := os.environ.get("CHEATSHEET_VERSION"):
         return from_env
-    if (tag := _git("describe", "--tags", "--exact-match", "--match", "v[0-9]*")) and not _git(
-        "status", "--porcelain", "--untracked-files=no"
-    ):
+    if (
+        tag := _git("describe", "--tags", "--exact-match", "--match", "v[0-9]*")
+    ) and not _git("status", "--porcelain", "--untracked-files=no"):
         return tag
     commit = _git("rev-parse", "--short", "HEAD")
     return f"v{project_version()}-dev" + (f"+{commit}" if commit else "")
@@ -96,7 +107,11 @@ def meta_for(language: Language, release: str, date: str) -> Meta:
 def document_for(language: Language) -> Document:
     document = Document(language.labels)
     document.add(language.readme)
-    document.add(language.guide, number_prefix="A", title=extract_title(read_source(language.guide)))
+    document.add(
+        language.guide,
+        number_prefix="A",
+        title=extract_title(read_source(language.guide)),
+    )
     return document
 
 
@@ -225,7 +240,10 @@ def print_html(meta: Meta) -> str:
 }}"""
     body = f'{cover}\n{toc}\n<main class="content">\n{content}\n</main>'
     return page(
-        meta, body=body, css=read_theme("base.css", "print.css") + "\n" + page_rules, body_class="print"
+        meta,
+        body=body,
+        css=read_theme("base.css", "print.css") + "\n" + page_rules,
+        body_class="print",
     )
 
 
@@ -310,7 +328,9 @@ def find_chrome() -> str:
             return found
         if Path(candidate).is_file():
             return candidate
-    raise SystemExit("error: Chrome or Chromium is needed to print PDFs; set CHROME=/path/to/chrome")
+    raise SystemExit(
+        "error: Chrome or Chromium is needed to print PDFs; set CHROME=/path/to/chrome"
+    )
 
 
 def print_pdf(chrome: str, source: Path, target: Path) -> None:
@@ -332,8 +352,15 @@ def print_pdf(chrome: str, source: Path, target: Path) -> None:
         ]
         if os.environ.get("CI"):
             command.insert(1, "--no-sandbox")
-        result = subprocess.run(command, capture_output=True, text=True, timeout=300, check=False)
-    if result.returncode != 0 or not target.is_file() or target.stat().st_size < MIN_PDF_BYTES:
+        # the browser found above, with arguments built here
+        result = subprocess.run(  # noqa: S603
+            command, capture_output=True, text=True, timeout=300, check=False
+        )
+    if (
+        result.returncode != 0
+        or not target.is_file()
+        or target.stat().st_size < MIN_PDF_BYTES
+    ):
         sys.stderr.write(result.stderr[-4000:])
         raise SystemExit(f"error: printing {source.name} to PDF failed")
 
@@ -351,21 +378,32 @@ def write(path: Path, text: str) -> Path:
     return path
 
 
-def build_html(languages: list[Language], out: Path, release: str, date: str) -> list[Path]:
+def build_html(
+    languages: list[Language], out: Path, release: str, date: str
+) -> list[Path]:
     return [
-        write(out / "html" / f"{lang.code}.html", print_html(meta_for(lang, release, date)))
+        write(
+            out / "html" / f"{lang.code}.html",
+            print_html(meta_for(lang, release, date)),
+        )
         for lang in languages
     ]
 
 
-def build_pdf(languages: list[Language], out: Path, release: str, date: str) -> list[Path]:
+def build_pdf(
+    languages: list[Language], out: Path, release: str, date: str
+) -> list[Path]:
     chrome = find_chrome()
     pdfs = []
-    for source, language in zip(build_html(languages, out, release, date), languages, strict=True):
+    for source, language in zip(
+        build_html(languages, out, release, date), languages, strict=True
+    ):
         target = out / "pdf" / language.pdf_name
         target.parent.mkdir(parents=True, exist_ok=True)
         print_pdf(chrome, source, target)
-        print(f"✓ {target.relative_to(ROOT) if target.is_relative_to(ROOT) else target}")
+        print(
+            f"✓ {target.relative_to(ROOT) if target.is_relative_to(ROOT) else target}"
+        )
         pdfs.append(target)
     return pdfs
 
@@ -375,7 +413,10 @@ def build_site(out: Path, release: str, date: str, *, with_pdf: bool) -> Path:
     if site.exists():
         shutil.rmtree(site)
     for language in LANGUAGES:
-        write(site / site_path(language) / "index.html", screen_html(meta_for(language, release, date)))
+        write(
+            site / site_path(language) / "index.html",
+            screen_html(meta_for(language, release, date)),
+        )
     if with_pdf:
         for pdf in build_pdf(list(LANGUAGES), out, release, date):
             (site / "downloads").mkdir(parents=True, exist_ok=True)
@@ -397,7 +438,12 @@ def main(argv: list[str] | None = None) -> int:
         choices=[lang.code for lang in LANGUAGES],
         help="language to build (repeatable, default: all)",
     )
-    parser.add_argument("--out", type=Path, default=ROOT / "dist", help="output directory (default: dist)")
+    parser.add_argument(
+        "--out",
+        type=Path,
+        default=ROOT / "dist",
+        help="output directory (default: dist)",
+    )
     parser.add_argument("--no-pdf", action="store_true", help="site: skip the PDFs")
     args = parser.parse_args(argv)
     release, date = version(), build_date()

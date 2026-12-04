@@ -1,5 +1,4 @@
 import pytest
-
 from tools.commit_msg import validate
 
 

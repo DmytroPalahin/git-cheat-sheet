@@ -1,5 +1,4 @@
 import pytest
-
 from tools.changelog import CHANGELOG, notes, problems
 
 SAMPLE = """# Changelog
@@ -68,4 +67,6 @@ def test_a_link_to_the_wrong_tags_is_reported() -> None:
 
 def test_unreleased_compares_with_the_latest_release() -> None:
     stale = SAMPLE.replace("compare/v1.1.0...HEAD", "compare/v1.0.0...HEAD")
-    assert problems(stale) == ["[Unreleased] link should end with /compare/v1.1.0...HEAD"]
+    assert problems(stale) == [
+        "[Unreleased] link should end with /compare/v1.1.0...HEAD"
+    ]

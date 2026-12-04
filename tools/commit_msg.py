@@ -9,11 +9,23 @@ Merge, revert, fixup!, squash! and amend! messages written by Git itself are acc
 
 from __future__ import annotations
 
+from pathlib import Path
 import re
 import sys
-from pathlib import Path
 
-TYPES = ("feat", "fix", "perf", "refactor", "docs", "test", "style", "ci", "build", "chore", "revert")
+TYPES = (
+    "feat",
+    "fix",
+    "perf",
+    "refactor",
+    "docs",
+    "test",
+    "style",
+    "ci",
+    "build",
+    "chore",
+    "revert",
+)
 HEADER = re.compile(
     r"^(?:(?:[^\x00-\x7F]+|:[a-z0-9_+-]+:) )*"
     rf"(?P<type>{'|'.join(TYPES)})"
@@ -32,7 +44,9 @@ def validate(message: str) -> str | None:
     if GENERATED.match(header):
         return None
     if len(header) > MAX_HEADER:
-        return f"the first line has {len(header)} characters; keep it under {MAX_HEADER}"
+        return (
+            f"the first line has {len(header)} characters; keep it under {MAX_HEADER}"
+        )
     if not HEADER.match(header):
         return (
             f"'{header}' does not follow Conventional Commits.\n"
@@ -47,7 +61,9 @@ def validate(message: str) -> str | None:
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
     if len(args) != 1:
-        print("usage: python -m tools.commit_msg <commit-message-file>", file=sys.stderr)
+        print(
+            "usage: python -m tools.commit_msg <commit-message-file>", file=sys.stderr
+        )
         return 2
     error = validate(Path(args[0]).read_text(encoding="utf-8"))
     if error:

@@ -22,7 +22,9 @@ def test_comments_and_placeholders_in_prose_may_change() -> None:
     translated = SOURCE.replace("Setup", "Configuration").replace(
         "name in your commits", "nom dans vos commits"
     )
-    translated = translated.replace("show changes", "afficher").replace("A tip.", "Une astuce.")
+    translated = translated.replace("show changes", "afficher").replace(
+        "A tip.", "Une astuce."
+    )
     assert [(item.kind, item.value) for item in skeleton(SOURCE)] == [
         (item.kind, item.value) for item in skeleton(translated)
     ]
@@ -34,7 +36,9 @@ def test_a_changed_command_is_detected() -> None:
 
 
 def test_a_missing_list_item_is_detected() -> None:
-    assert [i.value for i in skeleton(SOURCE)] != [i.value for i in skeleton(SOURCE.replace("- two\n", ""))]
+    assert [i.value for i in skeleton(SOURCE)] != [
+        i.value for i in skeleton(SOURCE.replace("- two\n", ""))
+    ]
 
 
 def test_text_blocks_compare_by_line_count() -> None:
