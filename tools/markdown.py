@@ -11,7 +11,6 @@ from __future__ import annotations
 import html
 import re
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import TYPE_CHECKING, cast
 from urllib.parse import urlsplit
 
@@ -30,6 +29,8 @@ from tools import REPO_URL, ROOT
 from tools.slug import Slugger
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from markdown_it.renderer import RendererHTML
 
 CONTENT_MARKERS = re.compile(r"<!-- start:content -->\n(?P<content>.*?)<!-- end:content -->", re.DOTALL)

@@ -13,14 +13,18 @@ import re
 import sys
 from collections import Counter
 from dataclasses import dataclass
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from markdown_it import MarkdownIt
-from markdown_it.token import Token
 
 from tools import ROOT
 from tools.languages import SOURCE, TRANSLATIONS, Language
 from tools.markdown import CALLOUT, FULL_LINE_COMMENT, TRAILING_COMMENT, extract_content, read_source
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from markdown_it.token import Token
 
 URL = re.compile(r"https?://[^\s)<>\"']+")
 PARSER = MarkdownIt("commonmark").enable("table")
