@@ -120,7 +120,7 @@ Everything CI checks runs locally with `make check`, through the same pre-commit
 | Area | Tools |
 | --- | --- |
 | Markdown | markdownlint-cli2, i18n skeleton check, lychee (links and anchors, scheduled) |
-| Python | Ruff (lint and format), pytest |
+| Python | Ruff (lint and format) and ty (types), set up as in the maintainer's uv template; pytest, with coverage on demand (`uv run pytest --cov`) |
 | Templates | pytest runs real `git check-ignore` and `git check-attr` against both templates |
 | Workflows | actionlint, zizmor, check-jsonschema (workflows and Dependabot) |
 | Repository | large files, merge conflicts, private keys, line endings, trailing whitespace |

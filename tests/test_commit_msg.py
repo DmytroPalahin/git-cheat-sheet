@@ -1,5 +1,4 @@
 import pytest
-
 from tools.commit_msg import validate
 
 
@@ -38,4 +37,5 @@ def test_valid_messages(message: str) -> None:
 )
 def test_invalid_messages(message: str, reason: str) -> None:
     error = validate(message)
-    assert error is not None and reason in error
+    assert error is not None
+    assert reason in error

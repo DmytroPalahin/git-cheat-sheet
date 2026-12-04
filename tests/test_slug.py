@@ -1,5 +1,4 @@
 import pytest
-
 from tools.slug import Slugger, slugify
 
 

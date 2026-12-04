@@ -1,7 +1,6 @@
 import re
 
 import pytest
-
 from tools import REPO_URL, ROOT
 from tools.build import meta_for, print_html, screen_html
 from tools.languages import LANGUAGES, Language
@@ -17,7 +16,10 @@ from tools.markdown import (
 
 def test_commented_shell_block_becomes_rows() -> None:
     code = "git status                # what changed\ngit add -p                # choose hunks\n"
-    assert split_commands(code) == [("git status", "what changed"), ("git add -p", "choose hunks")]
+    assert split_commands(code) == [
+        ("git status", "what changed"),
+        ("git add -p", "choose hunks"),
+    ]
 
 
 def test_hash_inside_a_command_is_not_a_comment() -> None:
@@ -28,7 +30,9 @@ def test_hash_inside_a_command_is_not_a_comment() -> None:
 
 def test_uncommented_shell_block_stays_a_code_block() -> None:
     assert split_commands("git init\ngit add .\n") is None
-    assert highlight("git init\ngit add .\n", "bash", "").startswith('<pre class="code"')
+    assert highlight("git init\ngit add .\n", "bash", "").startswith(
+        '<pre class="code"'
+    )
 
 
 def test_highlighting_marks_programs_options_and_placeholders() -> None:
@@ -66,19 +70,29 @@ def language(request: pytest.FixtureRequest) -> Language:
 def test_every_internal_link_points_to_an_existing_anchor(language: Language) -> None:
     document = Document(language.labels)
     document.add(language.readme)
-    document.add(language.guide, number_prefix="A", title=extract_title(language.guide.read_text("utf-8")))
+    document.add(
+        language.guide,
+        number_prefix="A",
+        title=extract_title(language.guide.read_text("utf-8")),
+    )
     html = document.render()
     anchors = set(re.findall(r' id="([^"]+)"', html))
     links = set(re.findall(r'href="#([^"]*)"', html))
     assert links, "expected internal links"
     assert links <= anchors, f"dangling links: {sorted(links - anchors)}"
-    assert not re.search(r'href="(?!https?://|#|mailto:)', html), "relative links must be rewritten"
+    assert not re.search(r'href="(?!https?://|#|mailto:)', html), (
+        "relative links must be rewritten"
+    )
 
 
 def test_chapters_are_numbered_and_the_guide_is_an_appendix(language: Language) -> None:
     document = Document(language.labels)
     document.add(language.readme)
-    document.add(language.guide, number_prefix="A", title=extract_title(language.guide.read_text("utf-8")))
+    document.add(
+        language.guide,
+        number_prefix="A",
+        title=extract_title(language.guide.read_text("utf-8")),
+    )
     document.render()
     toc = document.toc()
     numbers = [heading.number for heading in toc if heading.level == 2]
@@ -97,9 +111,12 @@ def test_callouts_are_rendered(language: Language) -> None:
 def test_print_and_screen_pages(language: Language) -> None:
     meta = meta_for(language, "v9.9.9", "2026-01-01")
     printed = print_html(meta)
-    assert 'class="cover"' in printed and "@page" in printed and "v9.9.9" in printed
+    assert 'class="cover"' in printed
+    assert "@page" in printed
+    assert "v9.9.9" in printed
     screen = screen_html(meta)
-    assert 'hreflang="x-default"' in screen and "downloads/" + language.pdf_name in screen
+    assert 'hreflang="x-default"' in screen
+    assert "downloads/" + language.pdf_name in screen
     assert f'lang="{language.code}"' in screen
 
 
@@ -111,10 +128,15 @@ def test_languages_are_named_without_flags(language: Language) -> None:
 
 
 def test_pages_link_the_project_instead_of_naming_a_person(language: Language) -> None:
-    holder = re.search(r"Copyright \(c\) [\d-]+ (.+)", (ROOT / "LICENSE").read_text("utf-8"))[1]
+    copyright_line = re.search(
+        r"Copyright \(c\) [\d-]+ (.+)", (ROOT / "LICENSE").read_text("utf-8")
+    )
+    assert copyright_line is not None
+    holder = copyright_line[1]
     meta = meta_for(language, "v9.9.9", "2026-01-01")
     for page in (print_html(meta), screen_html(meta)):
-        assert holder not in page and 'name="author"' not in page
+        assert holder not in page
+        assert 'name="author"' not in page
         assert f'<a href="{REPO_URL}">github.com/' in page
 
 

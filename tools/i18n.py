@@ -9,18 +9,28 @@ external links. Only prose and comments may differ between languages.
 
 from __future__ import annotations
 
-import re
-import sys
 from collections import Counter
 from dataclasses import dataclass
-from pathlib import Path
+import re
+import sys
+from typing import TYPE_CHECKING
 
 from markdown_it import MarkdownIt
-from markdown_it.token import Token
 
 from tools import ROOT
 from tools.languages import SOURCE, TRANSLATIONS, Language
-from tools.markdown import CALLOUT, FULL_LINE_COMMENT, TRAILING_COMMENT, extract_content, read_source
+from tools.markdown import (
+    CALLOUT,
+    FULL_LINE_COMMENT,
+    TRAILING_COMMENT,
+    extract_content,
+    read_source,
+)
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from markdown_it.token import Token
 
 URL = re.compile(r"https?://[^\s)<>\"']+")
 PARSER = MarkdownIt("commonmark").enable("table")
@@ -57,7 +67,10 @@ def leading_symbol(text: str) -> str:
 
 def inline_code(tokens: list[Token]) -> list[str]:
     return [
-        child.content for token in tokens for child in token.children or [] if child.type == "code_inline"
+        child.content
+        for token in tokens
+        for child in token.children or []
+        if child.type == "code_inline"
     ]
 
 
@@ -72,15 +85,31 @@ def skeleton(content: str) -> list[Item]:
         if token.type == "heading_open":
             text = tokens[index + 1].content
             context = text
-            items.append(Item("heading", f"h{token.tag[1]} {leading_symbol(text)}".rstrip(), line, context))
+            items.append(
+                Item(
+                    "heading",
+                    f"h{token.tag[1]} {leading_symbol(text)}".rstrip(),
+                    line,
+                    context,
+                )
+            )
         elif token.type == "fence":
             language = token.info.strip().split(" ", 1)[0] if token.info.strip() else ""
-            items.append(Item(f"code[{language}]", normalize_code(token.content, language), line, context))
+            items.append(
+                Item(
+                    f"code[{language}]",
+                    normalize_code(token.content, language),
+                    line,
+                    context,
+                )
+            )
         elif token.type == "table_open":
-            end = next(i for i in range(index, len(tokens)) if tokens[i].type == "table_close")
+            end = next(
+                i for i in range(index, len(tokens)) if tokens[i].type == "table_close"
+            )
             table = tokens[index:end]
             rows = sum(1 for t in table if t.type == "tr_open")
-            columns = sum(1 for t in table if t.type in {"th_open"})
+            columns = sum(1 for t in table if t.type == "th_open")
             code = " | ".join(inline_code([t for t in table if t.type == "inline"]))
             items.append(Item("table", f"{rows}x{columns} {code}", line, context))
             index = end
@@ -89,7 +118,9 @@ def skeleton(content: str) -> list[Item]:
             first = inline.children[0].content if inline and inline.children else ""
             kind = match["kind"] if (match := CALLOUT.match(first)) else "quote"
             items.append(Item("callout", kind, line, context))
-        elif token.type in {"bullet_list_open", "ordered_list_open"} and token.level == 0:
+        elif (
+            token.type in {"bullet_list_open", "ordered_list_open"} and token.level == 0
+        ):
             depth, count, cursor = 0, 0, index
             while True:
                 current = tokens[cursor]
@@ -102,7 +133,9 @@ def skeleton(content: str) -> list[Item]:
                 elif current.type == "list_item_open" and depth == 1:
                     count += 1
                 cursor += 1
-            items.append(Item("list", f"{token.type.split('_')[0]} x{count}", line, context))
+            items.append(
+                Item("list", f"{token.type.split('_')[0]} x{count}", line, context)
+            )
         index += 1
     return items
 
@@ -122,7 +155,9 @@ def compare(source: Path, translation: Path) -> list[str]:
     except ValueError as error:
         return [f"{name}: {error}"]
     problems = []
-    for position, (want, got) in enumerate(zip(expected, actual, strict=False), start=1):
+    for position, (want, got) in enumerate(
+        zip(expected, actual, strict=False), start=1
+    ):
         if (want.kind, want.value) != (got.kind, got.value):
             problems.append(
                 f"{name}: block {position} differs\n    expected {want.describe()}\n    found    {got.describe()}"
@@ -135,7 +170,9 @@ def compare(source: Path, translation: Path) -> list[str]:
     missing = external_links(source_text) - external_links(translation_text)
     extra = external_links(translation_text) - external_links(source_text)
     if missing:
-        problems.append(f"{name}: links missing compared to the source: {sorted(missing)}")
+        problems.append(
+            f"{name}: links missing compared to the source: {sorted(missing)}"
+        )
     if extra:
         problems.append(f"{name}: links not in the source: {sorted(extra)}")
     return problems
