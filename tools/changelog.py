@@ -13,23 +13,26 @@ import sys
 
 from tools import ROOT
 
-CHANGELOG = ROOT / "CHANGELOG.md"
-SECTION = re.compile(
-    r"^## \[(?P<version>[^\]]+)\](?: - (?P<date>\d{4}-\d{2}-\d{2}))?\s*$", re.MULTILINE
+CHANGELOG: Path = ROOT / "CHANGELOG.md"
+SECTION: re.Pattern[str] = re.compile(
+    pattern=r"^## \[(?P<version>[^\]]+)\](?: - (?P<date>\d{4}-\d{2}-\d{2}))?\s*$",
+    flags=re.MULTILINE,
 )
-LINK = re.compile(r"^\[(?P<version>[^\]]+)\]: (?P<url>\S+)\s*$", re.MULTILINE)
-SEMVER = re.compile(r"^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$")
+LINK: re.Pattern[str] = re.compile(
+    pattern=r"^\[(?P<version>[^\]]+)\]: (?P<url>\S+)\s*$", flags=re.MULTILINE
+)
+SEMVER: re.Pattern[str] = re.compile(pattern=r"^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$")
 CATEGORIES = {"Added", "Changed", "Deprecated", "Removed", "Fixed", "Security"}
 
 
 def sections(text: str) -> list[tuple[str, str | None, str]]:
     """(version, date, body) for every "## [version] - date" section, in file order."""
-    matches = list(SECTION.finditer(text))
-    out = []
+    matches: list[re.Match[str]] = list(SECTION.finditer(string=text))
+    out: list[tuple[str, str | None, str]] = []
     for index, match in enumerate(matches):
-        end = matches[index + 1].start() if index + 1 < len(matches) else len(text)
-        body = text[match.end() : end]
-        if links := LINK.search(body):
+        end: int = matches[index + 1].start() if index + 1 < len(matches) else len(text)
+        body: str = text[match.end() : end]
+        if links := LINK.search(string=body):
             body = body[: links.start()]
         out.append((match["version"], match["date"], body.strip()))
     return out
@@ -37,7 +40,7 @@ def sections(text: str) -> list[tuple[str, str | None, str]]:
 
 def notes(text: str, version: str) -> str:
     version = version.removeprefix("v")
-    for name, _date, body in sections(text):
+    for name, _date, body in sections(text=text):
         if name == version:
             if not body:
                 raise ValueError(f"the section of {version} is empty")
@@ -48,7 +51,9 @@ def notes(text: str, version: str) -> str:
 
 
 def _semver_key(version: str) -> tuple[int, ...]:
-    return tuple(int(part) for part in version.split("-", 1)[0].split("."))
+    return tuple(
+        int(part) for part in version.split(sep="-", maxsplit=1)[0].split(sep=".")
+    )
 
 
 def expected_link_suffixes(versions: list[str]) -> dict[str, str]:
@@ -63,23 +68,27 @@ def expected_link_suffixes(versions: list[str]) -> dict[str, str]:
 
 
 def problems(text: str) -> list[str]:
-    found = sections(text)
-    issues = []
+    found: list[tuple[str, str | None, str]] = sections(text=text)
+    issues: list[str] = []
     if not found or found[0][0] != "Unreleased":
         issues.append("the first section must be '## [Unreleased]'")
-    releases = [
+    releases: list[tuple[str, str | None]] = [
         (version, date) for version, date, _ in found if version != "Unreleased"
     ]
     for version, date in releases:
-        if not SEMVER.match(version):
+        if not SEMVER.match(string=version):
             issues.append(f"[{version}] is not a semantic version")
         if date is None:
             issues.append(f"[{version}] has no date (## [{version}] - YYYY-MM-DD)")
-    versions = [version for version, _ in releases if SEMVER.match(version)]
+    versions: list[str] = [
+        version for version, _ in releases if SEMVER.match(string=version)
+    ]
     if versions != sorted(versions, key=_semver_key, reverse=True):
         issues.append("releases must be listed from the newest to the oldest")
-    links = {match["version"]: match["url"] for match in LINK.finditer(text)}
-    expected = expected_link_suffixes(versions)
+    links: dict[str, str] = {
+        match["version"]: match["url"] for match in LINK.finditer(string=text)
+    }
+    expected: dict[str, str] = expected_link_suffixes(versions=versions)
     for version, _date, body in found:
         if version not in links:
             issues.append(
@@ -89,18 +98,20 @@ def problems(text: str) -> list[str]:
             issues.append(f"[{version}] link should end with {expected[version]}")
         issues.extend(
             f"[{version}] unknown category '### {heading}'; use one of {sorted(CATEGORIES)}"
-            for heading in re.findall(r"^### (.+)$", body, re.MULTILINE)
+            for heading in re.findall(
+                pattern=r"^### (.+)$", string=body, flags=re.MULTILINE
+            )
             if heading.strip() not in CATEGORIES
         )
     return issues
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = sys.argv[1:] if argv is None else argv
-    text = Path(CHANGELOG).read_text(encoding="utf-8")
+    args: list[str] = sys.argv[1:] if argv is None else argv
+    text: str = Path(CHANGELOG).read_text(encoding="utf-8")
     match args:
         case ["check", *_]:
-            if issues := problems(text):
+            if issues := problems(text=text):
                 print(
                     "\n".join(f"✗ CHANGELOG.md: {issue}" for issue in issues),
                     file=sys.stderr,
@@ -110,7 +121,7 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         case ["notes", version]:
             try:
-                sys.stdout.write(notes(text, version))
+                sys.stdout.write(notes(text=text, version=version))
             except ValueError as error:
                 print(f"error: {error}", file=sys.stderr)
                 return 1
