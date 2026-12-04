@@ -10,9 +10,19 @@ import pytest
 
 from tools import ROOT
 
-pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="git is not installed")
+GIT = shutil.which("git")
+
+pytestmark = pytest.mark.skipif(GIT is None, reason="git is not installed")
 
 TEMPLATES = ROOT / "templates"
+
+
+def git(
+    *args: str, env: dict[str, str], cwd: Path | None = None, check: bool = True
+) -> subprocess.CompletedProcess[str]:
+    """Run the git found on PATH, by its full path, with the given environment."""
+    return subprocess.run([str(GIT), *args], cwd=cwd, env=env, capture_output=True, text=True, check=check)
+
 
 IGNORED = [
     ".env",
@@ -89,18 +99,15 @@ def isolated_env(tmp_path_factory: pytest.TempPathFactory) -> dict[str, str]:
 @pytest.fixture(scope="module")
 def repo(tmp_path_factory: pytest.TempPathFactory, isolated_env: dict[str, str]) -> Path:
     path = tmp_path_factory.mktemp("repo")
-    subprocess.run(["git", "init", "-q", str(path)], check=True, env=isolated_env)
+    git("init", "-q", str(path), env=isolated_env)
     shutil.copy(TEMPLATES / "default.gitignore", path / ".gitignore")
     shutil.copy(TEMPLATES / "default.gitattributes", path / ".gitattributes")
     return path
 
 
 def ignored(repo: Path, relative: str, env: dict[str, str]) -> bool:
-    result = subprocess.run(
-        ["git", "check-ignore", "--no-index", "-q", "--", relative.lstrip("/")],
-        cwd=repo,
-        check=False,
-        env=env,
+    result = git(
+        "check-ignore", "--no-index", "-q", "--", relative.lstrip("/"), cwd=repo, env=env, check=False
     )
     return result.returncode == 0
 
@@ -137,14 +144,7 @@ def test_the_repository_keeps_every_rule_of_its_template(name: str) -> None:
 
 
 def attributes(repo: Path, relative: str, env: dict[str, str]) -> dict[str, str]:
-    output = subprocess.run(
-        ["git", "check-attr", "-a", "--", relative],
-        cwd=repo,
-        capture_output=True,
-        text=True,
-        check=True,
-        env=env,
-    ).stdout
+    output = git("check-attr", "-a", "--", relative, cwd=repo, env=env).stdout
     return {line.split(": ")[1]: line.split(": ")[2] for line in output.splitlines()}
 
 
@@ -196,7 +196,7 @@ DRIVERS = [
 
 
 def git_version(env: dict[str, str]) -> tuple[int, int]:
-    output = subprocess.run(["git", "--version"], capture_output=True, text=True, check=True, env=env).stdout
+    output = git("--version", env=env).stdout
     match = re.match(r"git version (\d+)\.(\d+)", output)
     assert match, output
     return int(match[1]), int(match[2])
@@ -215,16 +215,9 @@ def test_diff_drivers_name_the_enclosing_block(
     if git_version(isolated_env) < minimum:
         pytest.skip(f"the driver of {name} needs git {minimum[0]}.{minimum[1]}")
     (repo / name).write_text(content, encoding="utf-8")
-    subprocess.run(["git", "add", "--", name], cwd=repo, check=True, env=isolated_env)
+    git("add", "--", name, cwd=repo, env=isolated_env)
     (repo / name).write_text(content.replace(line, line.replace("0", "1")), encoding="utf-8")
-    diff = subprocess.run(
-        ["git", "diff", "-U1", "--", name],
-        cwd=repo,
-        capture_output=True,
-        text=True,
-        check=True,
-        env=isolated_env,
-    ).stdout
+    diff = git("diff", "-U1", "--", name, cwd=repo, env=isolated_env).stdout
     hunk = next(row for row in diff.splitlines() if row.startswith("@@"))
     assert hunk.endswith(f"@@ {header}"), hunk
 

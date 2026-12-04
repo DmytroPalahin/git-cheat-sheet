@@ -47,8 +47,11 @@ MARGIN_FONT = '600 7.2pt "Inter", -apple-system, "Segoe UI", "Noto Sans", Arial,
 
 
 def _git(*args: str) -> str | None:
+    git = shutil.which("git")
+    if git is None:
+        return None
     try:
-        result = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=False)
+        result = subprocess.run([git, *args], cwd=ROOT, capture_output=True, text=True, check=False)
     except OSError:
         return None
     return result.stdout.strip() if result.returncode == 0 and result.stdout.strip() else None
