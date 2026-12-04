@@ -30,18 +30,26 @@ from tools.slug import Slugger
 
 if TYPE_CHECKING:
     from pathlib import Path
+    from urllib.parse import SplitResult
 
     from markdown_it.renderer import RendererHTML
 
-CONTENT_MARKERS = re.compile(
-    r"<!-- start:content -->\n(?P<content>.*?)<!-- end:content -->", re.DOTALL
+CONTENT_MARKERS: re.Pattern[str] = re.compile(
+    pattern=r"<!-- start:content -->\n(?P<content>.*?)<!-- end:content -->",
+    flags=re.DOTALL,
 )
-TITLE = re.compile(r"^# (?P<title>.+)$", re.MULTILINE)
-TAGLINE = re.compile(r"^\*\*(?P<tagline>[^*].*?)\*\*\s*$", re.MULTILINE)
-CALLOUT = re.compile(r"^\[!(?P<kind>NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]$")
+TITLE: re.Pattern[str] = re.compile(pattern=r"^# (?P<title>.+)$", flags=re.MULTILINE)
+TAGLINE: re.Pattern[str] = re.compile(
+    pattern=r"^\*\*(?P<tagline>[^*].*?)\*\*\s*$", flags=re.MULTILINE
+)
+CALLOUT: re.Pattern[str] = re.compile(
+    pattern=r"^\[!(?P<kind>NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]$"
+)
 # A trailing comment: at least one space, "#", a space. "#42" inside a command is not a comment.
-TRAILING_COMMENT = re.compile(r"^(?P<command>.*?\S)\s+#\s(?P<comment>.*)$")
-FULL_LINE_COMMENT = re.compile(r"^\s*#(?:\s(?P<comment>.*))?$")
+TRAILING_COMMENT: re.Pattern[str] = re.compile(
+    pattern=r"^(?P<command>.*?\S)\s+#\s(?P<comment>.*)$"
+)
+FULL_LINE_COMMENT: re.Pattern[str] = re.compile(pattern=r"^\s*#(?:\s(?P<comment>.*))?$")
 SHELL_LANGUAGES = {"bash", "sh", "shell", "zsh", "console"}
 # the `## ` headings are the numbered chapters
 CHAPTER_LEVEL = 2
@@ -78,7 +86,9 @@ class CommandLexer(BashLexer):
     }
 
     def get_tokens_unprocessed(self, text, stack=("root",)):
-        for index, token, value in super().get_tokens_unprocessed(text, stack):
+        for index, token, value in super().get_tokens_unprocessed(
+            text=text, stack=stack
+        ):
             yield index, (Text if token in Name.Builtin else token), value
 
 
@@ -121,20 +131,22 @@ def _lexer(language: str):
 
 
 def _highlight_inline(code: str, language: str) -> str:
-    return pygments_highlight(code, _lexer(language), FORMATTER).rstrip("\n")
+    return pygments_highlight(
+        code=code, lexer=_lexer(language=language), formatter=FORMATTER
+    ).rstrip("\n")
 
 
 def split_commands(code: str) -> list[tuple[str, str]] | None:
     """Split a shell block into (command, description) rows, or None if it is not a commented listing."""
     rows: list[tuple[str, str]] = []
     commented = 0
-    for line in code.rstrip("\n").split("\n"):
+    for line in code.rstrip("\n").split(sep="\n"):
         if not line.strip():
             continue
-        if full := FULL_LINE_COMMENT.match(line):
+        if full := FULL_LINE_COMMENT.match(string=line):
             rows.append(("", full["comment"] or ""))
             commented += 1
-        elif trailing := TRAILING_COMMENT.match(line):
+        elif trailing := TRAILING_COMMENT.match(string=line):
             rows.append((trailing["command"], trailing["comment"]))
             commented += 1
         else:
@@ -146,13 +158,13 @@ def split_commands(code: str) -> list[tuple[str, str]] | None:
 
 def highlight(code: str, language: str, _attrs: str) -> str:
     language = (language or "").strip().lower()
-    if language in SHELL_LANGUAGES and (rows := split_commands(code)) is not None:
-        body = []
+    if language in SHELL_LANGUAGES and (rows := split_commands(code=code)) is not None:
+        body: list[str] = []
         for command, description in rows:
-            description_html = html.escape(description)
+            description_html: str = html.escape(s=description)
             if command:
                 body.append(
-                    f'<tr><td class="cmd"><code>{_highlight_inline(command, language)}</code></td>'
+                    f'<tr><td class="cmd"><code>{_highlight_inline(code=command, language=language)}</code></td>'
                     f'<td class="desc">{description_html}</td></tr>'
                 )
             else:
@@ -161,8 +173,8 @@ def highlight(code: str, language: str, _attrs: str) -> str:
                 )
         return f'<table class="commands"><tbody>{"".join(body)}</tbody></table>'
     return (
-        f'<pre class="code" data-lang="{html.escape(language or "text")}"><code>'
-        f"{pygments_highlight(code, _lexer(language), FORMATTER)}</code></pre>"
+        f'<pre class="code" data-lang="{html.escape(s=language or "text")}"><code>'
+        f"{pygments_highlight(code=code, lexer=_lexer(language=language), formatter=FORMATTER)}</code></pre>"
     )
 
 
@@ -174,9 +186,9 @@ def read_source(path: Path) -> str:
 
 
 def extract_content(text: str, path: Path | None = None) -> str:
-    match = CONTENT_MARKERS.search(text)
+    match: re.Match[str] | None = CONTENT_MARKERS.search(string=text)
     if match is None:
-        where = f" in {path}" if path else ""
+        where: str = f" in {path}" if path else ""
         raise ValueError(
             f"missing <!-- start:content --> / <!-- end:content --> markers{where}"
         )
@@ -185,14 +197,14 @@ def extract_content(text: str, path: Path | None = None) -> str:
 
 def extract_title(text: str) -> str:
     """The H1 of a file without its leading emoji."""
-    match = TITLE.search(text)
+    match: re.Match[str] | None = TITLE.search(string=text)
     if match is None:
         raise ValueError("missing H1 title")
-    return strip_leading_emoji(match["title"].strip())
+    return strip_leading_emoji(text=match["title"].strip())
 
 
 def extract_tagline(text: str) -> str:
-    match = TAGLINE.search(text)
+    match: re.Match[str] | None = TAGLINE.search(string=text)
     return match["tagline"].strip() if match else ""
 
 
@@ -202,16 +214,22 @@ def strip_leading_emoji(text: str) -> str:
 
 
 def _render_fence(_renderer, tokens: list[Token], index: int, _options, _env) -> str:
-    token = tokens[index]
-    language = token.info.strip().split(maxsplit=1)[0] if token.info.strip() else ""
-    return highlight(token.content, language, "") + "\n"
+    token: Token = tokens[index]
+    language: str = (
+        token.info.strip().split(maxsplit=1)[0] if token.info.strip() else ""
+    )
+    return highlight(code=token.content, language=language, _attrs="") + "\n"
 
 
 def new_parser() -> MarkdownIt:
-    parser = MarkdownIt("commonmark", {"html": True}).enable(["table", "strikethrough"])
-    parser.add_render_rule("fence", _render_fence)
-    parser.add_render_rule("table_open", lambda *_: '<div class="table-wrap"><table>\n')
-    parser.add_render_rule("table_close", lambda *_: "</table></div>\n")
+    parser: MarkdownIt = MarkdownIt(
+        config="commonmark", options_update={"html": True}
+    ).enable(names=["table", "strikethrough"])
+    parser.add_render_rule(name="fence", function=_render_fence)
+    parser.add_render_rule(
+        name="table_open", function=lambda *_: '<div class="table-wrap"><table>\n'
+    )
+    parser.add_render_rule(name="table_close", function=lambda *_: "</table></div>\n")
     return parser
 
 
@@ -238,7 +256,7 @@ class Document:
 
     def __init__(self, labels: dict[str, str]) -> None:
         self.labels = labels
-        self.parser = new_parser()
+        self.parser: MarkdownIt = new_parser()
         self.slugger = Slugger()
         self.parts: list[Part] = []
         self.headings: list[Heading] = []
@@ -246,32 +264,41 @@ class Document:
     def add(
         self, source: Path, *, number_prefix: str = "", title: str | None = None
     ) -> None:
-        content = extract_content(read_source(source), source)
-        tokens = self.parser.parse(content, {})
-        self.parts.append(Part(source.resolve(), tokens, number_prefix, title))
+        content: str = extract_content(text=read_source(path=source), path=source)
+        tokens: list[Token] = self.parser.parse(src=content, env={})
+        self.parts.append(
+            Part(
+                source=source.resolve(),
+                tokens=tokens,
+                number_prefix=number_prefix,
+                title=title,
+            )
+        )
 
     # ---- pass 1: anchors
 
     def _assign_anchors(self) -> None:
         for part in self.parts:
             if part.title:
-                part.anchor = self.slugger.slug(part.title)
-                self.headings.append(Heading(1, part.anchor, html.escape(part.title)))
+                part.anchor = self.slugger.slug(text=part.title)
+                self.headings.append(
+                    Heading(level=1, anchor=part.anchor, html=html.escape(s=part.title))
+                )
             local = Slugger()
             chapter = 0
             for index, token in enumerate(part.tokens):
                 if token.type != "heading_open":
                     continue
-                inline = part.tokens[index + 1]
-                text = "".join(
+                inline: Token = part.tokens[index + 1]
+                text: str = "".join(
                     child.content
                     for child in inline.children or []
                     if child.type in {"text", "code_inline"}
                 )
-                anchor = self.slugger.slug(text)
-                part.local_anchors[local.slug(text)] = anchor
-                token.attrSet("id", anchor)
-                level = int(token.tag[1])
+                anchor: str = self.slugger.slug(text=text)
+                part.local_anchors[local.slug(text=text)] = anchor
+                token.attrSet(name="id", value=anchor)
+                level: int = int(token.tag[1])
                 number = ""
                 if level == CHAPTER_LEVEL:
                     chapter += 1
@@ -280,24 +307,28 @@ class Document:
                         if part.number_prefix
                         else f"{chapter:02d}"
                     )
-                    token.attrSet("data-num", number)
+                    token.attrSet(name="data-num", value=number)
                 if not part.anchor:
                     part.anchor = anchor
-                renderer = cast("RendererHTML", self.parser.renderer)
-                rendered = renderer.renderInline(
-                    inline.children or [], self.parser.options, {}
+                renderer: RendererHTML = cast(
+                    typ="RendererHTML", val=self.parser.renderer
                 )
-                self.headings.append(Heading(level, anchor, rendered, number))
+                rendered: str = renderer.renderInline(
+                    tokens=inline.children or [], options=self.parser.options, env={}
+                )
+                self.headings.append(
+                    Heading(level=level, anchor=anchor, html=rendered, number=number)
+                )
 
     # ---- pass 2: links and callouts
 
     def _resolve_link(self, part: Part, href: str) -> str:
-        parsed = urlsplit(href)
+        parsed: SplitResult = urlsplit(url=href)
         if parsed.scheme or href.startswith("//"):
             return href
         if not parsed.path:
             return f"#{part.local_anchors.get(parsed.fragment, parsed.fragment)}"
-        target = (part.source.parent / parsed.path).resolve()
+        target: Path = (part.source.parent / parsed.path).resolve()
         for other in self.parts:
             if other.source == target:
                 if parsed.fragment:
@@ -306,36 +337,39 @@ class Document:
                     )
                 return f"#{other.anchor}"
         try:
-            relative = target.relative_to(ROOT).as_posix()
+            relative: str = target.relative_to(ROOT).as_posix()
         except ValueError:
             return href
-        fragment = f"#{parsed.fragment}" if parsed.fragment else ""
+        fragment: str = f"#{parsed.fragment}" if parsed.fragment else ""
         return f"{REPO_URL}/blob/main/{relative}{fragment}"
 
     def _rewrite(self, part: Part) -> None:
-        tokens = part.tokens
+        tokens: list[Token] = part.tokens
         result: list[Token] = []
         index = 0
         while index < len(tokens):
-            token = tokens[index]
+            token: Token = tokens[index]
             if token.type == "inline":
                 for child in token.children or []:
                     if child.type == "link_open":
-                        href = child.attrGet("href")
+                        href: str | int | float | None = child.attrGet(name="href")
                         if isinstance(href, str):
-                            child.attrSet("href", self._resolve_link(part, href))
+                            child.attrSet(
+                                name="href",
+                                value=self._resolve_link(part=part, href=href),
+                            )
             if token.type == "blockquote_open" and (
-                kind := self._callout_kind(tokens, index)
+                kind := self._callout_kind(tokens=tokens, index=index)
             ):
-                inline = tokens[index + 2]
-                children = (inline.children or [])[1:]
+                inline: Token = tokens[index + 2]
+                children: list[Token] = (inline.children or [])[1:]
                 if children and children[0].type == "softbreak":
                     children = children[1:]
                 inline.children = children
-                token.attrSet("class", f"callout callout-{kind}")
+                token.attrSet(name="class", value=f"callout callout-{kind}")
                 result.append(token)
-                title = Token("html_block", "", 0, block=True)
-                label = html.escape(self.labels.get(kind, kind.title()))
+                title = Token(type="html_block", tag="", nesting=0, block=True)
+                label: str = html.escape(s=self.labels.get(kind, kind.title()))
                 title.content = f'<p class="callout-title"><span class="callout-icon">{CALLOUT_ICONS[kind]}</span>{label}</p>\n'
                 result.append(title)
                 index += 1
@@ -349,29 +383,31 @@ class Document:
         """The kind of the GitHub alert (note, tip...) that opens at tokens[index], or None."""
         if index + 2 >= len(tokens) or tokens[index + 1].type != "paragraph_open":
             return None
-        children = tokens[index + 2].children or []
+        children: list[Token] = tokens[index + 2].children or []
         if not children or children[0].type != "text":
             return None
-        match = CALLOUT.match(children[0].content)
+        match: re.Match[str] | None = CALLOUT.match(string=children[0].content)
         return match["kind"].lower() if match else None
 
     # ---- render
 
     def render(self) -> str:
         self._assign_anchors()
-        chunks = []
+        chunks: list[str] = []
         for part in self.parts:
-            self._rewrite(part)
+            self._rewrite(part=part)
             if part.title:
                 chunks.append(
                     f'<section class="part"><h1 class="part-title" id="{part.anchor}">'
-                    f'<span class="part-label">{html.escape(self.labels["appendix"])}</span>'
-                    f"{html.escape(part.title)}</h1>"
+                    f'<span class="part-label">{html.escape(s=self.labels["appendix"])}</span>'
+                    f"{html.escape(s=part.title)}</h1>"
                 )
             else:
                 chunks.append('<section class="part">')
             chunks.append(
-                self.parser.renderer.render(part.tokens, self.parser.options, {})
+                self.parser.renderer.render(
+                    tokens=part.tokens, options=self.parser.options, env={}
+                )
             )
             chunks.append("</section>")
         return "\n".join(chunks)
