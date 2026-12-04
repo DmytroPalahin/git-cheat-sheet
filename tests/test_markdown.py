@@ -97,9 +97,12 @@ def test_callouts_are_rendered(language: Language) -> None:
 def test_print_and_screen_pages(language: Language) -> None:
     meta = meta_for(language, "v9.9.9", "2026-01-01")
     printed = print_html(meta)
-    assert 'class="cover"' in printed and "@page" in printed and "v9.9.9" in printed
+    assert 'class="cover"' in printed
+    assert "@page" in printed
+    assert "v9.9.9" in printed
     screen = screen_html(meta)
-    assert 'hreflang="x-default"' in screen and "downloads/" + language.pdf_name in screen
+    assert 'hreflang="x-default"' in screen
+    assert "downloads/" + language.pdf_name in screen
     assert f'lang="{language.code}"' in screen
 
 
@@ -116,7 +119,8 @@ def test_pages_link_the_project_instead_of_naming_a_person(language: Language) -
     holder = copyright_line[1]
     meta = meta_for(language, "v9.9.9", "2026-01-01")
     for page in (print_html(meta), screen_html(meta)):
-        assert holder not in page and 'name="author"' not in page
+        assert holder not in page
+        assert 'name="author"' not in page
         assert f'<a href="{REPO_URL}">github.com/' in page
 
 
