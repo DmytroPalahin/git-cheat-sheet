@@ -297,7 +297,7 @@ def screen_html(meta: Meta) -> str:
         f'    <link rel="alternate" hreflang="{other.code}" href="{SITE_URL}{site_path(other)}">'
         for other in LANGUAGES
     )
-    head = f"""    <link rel="canonical" href="{SITE_URL}{site_path(language)}">
+    head = f"""<link rel="canonical" href="{SITE_URL}{site_path(language)}">
 {alternates}
     <link rel="alternate" hreflang="x-default" href="{SITE_URL}">
     <meta property="og:type" content="website">
@@ -305,7 +305,7 @@ def screen_html(meta: Meta) -> str:
     <meta property="og:description" content="{esc(meta.tagline)}">
     <meta property="og:url" content="{SITE_URL}{site_path(language)}">"""
     script = f"<script>\n{read_theme('site.js')}\n</script>"
-    attrs = f' data-copy="{esc(labels["copy"])}" data-copied="{esc(labels["copied"])}"'
+    attrs = f'data-copy="{esc(labels["copy"])}" data-copied="{esc(labels["copied"])}"'
     return page(
         meta,
         body=body,
