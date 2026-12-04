@@ -177,7 +177,39 @@ force-sort-within-sections = true
 error-on-warning = true
 
 
-[tool.pytest.ini_options]
+# -----------------------------------------------------------------------------
+# pytest (native TOML table, pytest 9+)
+# -----------------------------------------------------------------------------
+[tool.pytest]
+minversion = "9.0"
 testpaths = ["tests"]
+# importlib mode is pytest's recommendation for new projects; tools/ is not an
+# installed package (package = false above), so the project root goes on the path
+addopts = ["-ra", "--import-mode=importlib"]
 pythonpath = ["."]
-addopts = ["-ra", "--strict-markers", "--strict-config"]
+# strict config, markers, xfail and parametrize ids
+strict = true
+# every warning is an error; silence third-party ones one by one, e.g.
+#   "ignore::DeprecationWarning:some_package.*"
+filterwarnings = ["error"]
+
+
+# -----------------------------------------------------------------------------
+# coverage: `pytest --cov` (CI, or "Run Tests with Coverage" in VS Code);
+# not in addopts, so that debugging tests in the editor stops at breakpoints
+# -----------------------------------------------------------------------------
+[tool.coverage.run]
+branch = true
+source = ["tools"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+precision = 2
+
+# added to coverage's defaults (such as "pragma: no cover")
+exclude_also = [
+    "if TYPE_CHECKING:",
+    "if __name__ == .__main__.:",
+    "raise NotImplementedError",
+]
