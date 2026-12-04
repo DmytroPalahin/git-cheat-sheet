@@ -26,28 +26,32 @@ TYPES = (
     "chore",
     "revert",
 )
-HEADER = re.compile(
-    r"^(?:(?:[^\x00-\x7F]+|:[a-z0-9_+-]+:) )*"
+HEADER: re.Pattern[str] = re.compile(
+    pattern=r"^(?:(?:[^\x00-\x7F]+|:[a-z0-9_+-]+:) )*"
     rf"(?P<type>{'|'.join(TYPES)})"
     r"(?:\((?P<scope>[\w./-]+)\))?(?P<breaking>!)?: (?P<subject>\S.*)$"
 )
-GENERATED = re.compile(r"^(?:Merge |Revert \"|(?:fixup|squash|amend)! )")
+GENERATED: re.Pattern[str] = re.compile(
+    pattern=r"^(?:Merge |Revert \"|(?:fixup|squash|amend)! )"
+)
 MAX_HEADER = 100
 
 
 def validate(message: str) -> str | None:
     """Return an error message, or None if the commit message is valid."""
-    lines = [line for line in message.splitlines() if not line.startswith("#")]
-    header = lines[0].strip() if lines else ""
+    lines: list[str] = [
+        line for line in message.splitlines() if not line.startswith("#")
+    ]
+    header: str = lines[0].strip() if lines else ""
     if not header:
         return "the commit message is empty"
-    if GENERATED.match(header):
+    if GENERATED.match(string=header):
         return None
     if len(header) > MAX_HEADER:
         return (
             f"the first line has {len(header)} characters; keep it under {MAX_HEADER}"
         )
-    if not HEADER.match(header):
+    if not HEADER.match(string=header):
         return (
             f"'{header}' does not follow Conventional Commits.\n"
             f"Expected: [emoji ]<type>[(scope)][!]: <subject>, with type in {', '.join(TYPES)}\n"
@@ -59,13 +63,13 @@ def validate(message: str) -> str | None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = sys.argv[1:] if argv is None else argv
+    args: list[str] = sys.argv[1:] if argv is None else argv
     if len(args) != 1:
         print(
             "usage: python -m tools.commit_msg <commit-message-file>", file=sys.stderr
         )
         return 2
-    error = validate(Path(args[0]).read_text(encoding="utf-8"))
+    error: str | None = validate(message=Path(args[0]).read_text(encoding="utf-8"))
     if error:
         print(f"✗ {error}", file=sys.stderr)
         return 1
