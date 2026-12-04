@@ -64,7 +64,7 @@ clean: ## Remove build outputs and caches
 
 github-settings: ## Set the repository description, website and topics on GitHub (needs gh)
 	gh repo edit DmytroPalahin/git-cheat-sheet \
-		--description "📋 Modern Git cheat sheet, from the first commit to history surgery. English · Français · Русский · Українська, with print-ready PDFs." \
+		--description "Modern Git cheat sheet, from the first commit to history surgery | English · Français · Русский · Українська, with print-ready PDFs" \
 		--homepage "https://dmytropalahin.github.io/git-cheat-sheet/" \
 		--add-topic git,cheatsheet,git-cheat-sheet,version-control,github,github-cli,gitignore,gitattributes \
 		--add-topic documentation,pdf,reference,english,french,russian,ukrainian
