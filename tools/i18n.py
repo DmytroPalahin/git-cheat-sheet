@@ -80,7 +80,7 @@ def skeleton(content: str) -> list[Item]:
             end = next(i for i in range(index, len(tokens)) if tokens[i].type == "table_close")
             table = tokens[index:end]
             rows = sum(1 for t in table if t.type == "tr_open")
-            columns = sum(1 for t in table if t.type in {"th_open"})
+            columns = sum(1 for t in table if t.type == "th_open")
             code = " | ".join(inline_code([t for t in table if t.type == "inline"]))
             items.append(Item("table", f"{rows}x{columns} {code}", line, context))
             index = end

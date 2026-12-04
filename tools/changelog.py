@@ -79,11 +79,11 @@ def problems(text: str) -> list[str]:
             issues.append(f"[{version}] has no link reference at the bottom of the file")
         elif version in expected and not links[version].endswith(expected[version]):
             issues.append(f"[{version}] link should end with {expected[version]}")
-        for heading in re.findall(r"^### (.+)$", body, re.MULTILINE):
-            if heading.strip() not in CATEGORIES:
-                issues.append(
-                    f"[{version}] unknown category '### {heading}'; use one of {sorted(CATEGORIES)}"
-                )
+        issues.extend(
+            f"[{version}] unknown category '### {heading}'; use one of {sorted(CATEGORIES)}"
+            for heading in re.findall(r"^### (.+)$", body, re.MULTILINE)
+            if heading.strip() not in CATEGORIES
+        )
     return issues
 
 
