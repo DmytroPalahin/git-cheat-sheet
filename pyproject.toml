@@ -12,9 +12,14 @@ dependencies = [
 ]
 
 [dependency-groups]
+# the editor uses these same locked versions of ruff and ty
+# (VS Code extensions: importStrategy = "fromEnvironment", the default)
 dev = [
     "pre-commit>=4.3",
-    "pytest>=8.4",
+    "pytest>=9.0",
+    "pytest-cov>=7.0",
+    "ruff>=0.17",
+    "ty>=1.1",
 ]
 
 [project.urls]
