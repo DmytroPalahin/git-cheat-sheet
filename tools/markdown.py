@@ -12,13 +12,13 @@ import html
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import ClassVar
+from typing import TYPE_CHECKING, cast
 from urllib.parse import urlsplit
 
 from markdown_it import MarkdownIt
 from markdown_it.token import Token
 from pygments import highlight as pygments_highlight
-from pygments.formatters import HtmlFormatter
+from pygments.formatters.html import HtmlFormatter
 from pygments.lexer import RegexLexer, bygroups, inherit
 from pygments.lexers import get_lexer_by_name
 from pygments.lexers.shell import BashLexer
@@ -28,6 +28,9 @@ from pygments.util import ClassNotFound
 
 from tools import REPO_URL, ROOT
 from tools.slug import Slugger
+
+if TYPE_CHECKING:
+    from markdown_it.renderer import RendererHTML
 
 CONTENT_MARKERS = re.compile(r"<!-- start:content -->\n(?P<content>.*?)<!-- end:content -->", re.DOTALL)
 TITLE = re.compile(r"^# (?P<title>.+)$", re.MULTILINE)
@@ -50,9 +53,10 @@ class CommandLexer(BashLexer):
     """
 
     name = "Cheat sheet commands"
-    aliases: ClassVar[list[str]] = ["cheatsheet-commands"]
-    filenames: ClassVar[list[str]] = []
-    tokens: ClassVar[dict] = {
+    # plain class attributes, as in pygments: a ClassVar cannot override them
+    aliases = ["cheatsheet-commands"]  # noqa: RUF012
+    filenames = []  # noqa: RUF012
+    tokens = {  # noqa: RUF012
         "root": [
             (r"<[A-Za-z][\w./:@-]*>(?:\.\.\.)?", Name.Variable.Magic),
             (r"(?<![\w./~^-])--?[A-Za-z][\w-]*", Name.Attribute),
@@ -71,9 +75,10 @@ class GitPatternLexer(RegexLexer):
     """.gitignore and .gitattributes: comments, patterns, negations and attributes."""
 
     name = "Git patterns"
-    aliases: ClassVar[list[str]] = ["gitignore", "gitattributes"]
-    filenames: ClassVar[list[str]] = []
-    tokens: ClassVar[dict] = {
+    # plain class attributes, as in pygments: a ClassVar cannot override them
+    aliases = ["gitignore", "gitattributes"]  # noqa: RUF012
+    filenames = []  # noqa: RUF012
+    tokens = {  # noqa: RUF012
         "root": [
             (r"^\s*#.*?$", Comment.Single),
             (r"^!", Operator),
@@ -255,7 +260,8 @@ class Document:
                     token.attrSet("data-num", number)
                 if not part.anchor:
                     part.anchor = anchor
-                rendered = self.parser.renderer.renderInline(inline.children or [], self.parser.options, {})
+                renderer = cast("RendererHTML", self.parser.renderer)
+                rendered = renderer.renderInline(inline.children or [], self.parser.options, {})
                 self.headings.append(Heading(level, anchor, rendered, number))
 
     # ---- pass 2: links and callouts
@@ -291,10 +297,9 @@ class Document:
                         href = child.attrGet("href")
                         if isinstance(href, str):
                             child.attrSet("href", self._resolve_link(part, href))
-            if token.type == "blockquote_open" and self._is_callout(tokens, index):
+            if token.type == "blockquote_open" and (kind := self._callout_kind(tokens, index)):
                 inline = tokens[index + 2]
-                kind = CALLOUT.match(inline.children[0].content)["kind"].lower()  # type: ignore[index]
-                children = inline.children[1:]  # type: ignore[index]
+                children = (inline.children or [])[1:]
                 if children and children[0].type == "softbreak":
                     children = children[1:]
                 inline.children = children
@@ -311,14 +316,15 @@ class Document:
         part.tokens = result
 
     @staticmethod
-    def _is_callout(tokens: list[Token], index: int) -> bool:
+    def _callout_kind(tokens: list[Token], index: int) -> str | None:
+        """The kind of the GitHub alert (note, tip...) that opens at tokens[index], or None."""
         if index + 2 >= len(tokens) or tokens[index + 1].type != "paragraph_open":
-            return False
-        inline = tokens[index + 2]
-        children = inline.children or []
-        return (
-            bool(children) and children[0].type == "text" and CALLOUT.match(children[0].content) is not None
-        )
+            return None
+        children = tokens[index + 2].children or []
+        if not children or children[0].type != "text":
+            return None
+        match = CALLOUT.match(children[0].content)
+        return match["kind"].lower() if match else None
 
     # ---- render
 

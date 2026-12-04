@@ -111,7 +111,9 @@ def test_languages_are_named_without_flags(language: Language) -> None:
 
 
 def test_pages_link_the_project_instead_of_naming_a_person(language: Language) -> None:
-    holder = re.search(r"Copyright \(c\) [\d-]+ (.+)", (ROOT / "LICENSE").read_text("utf-8"))[1]
+    copyright_line = re.search(r"Copyright \(c\) [\d-]+ (.+)", (ROOT / "LICENSE").read_text("utf-8"))
+    assert copyright_line is not None
+    holder = copyright_line[1]
     meta = meta_for(language, "v9.9.9", "2026-01-01")
     for page in (print_html(meta), screen_html(meta)):
         assert holder not in page and 'name="author"' not in page
