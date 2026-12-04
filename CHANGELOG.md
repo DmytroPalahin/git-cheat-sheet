@@ -12,6 +12,8 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
 
 - The Python tooling follows the maintainer's uv template: the same Ruff rules and formatting, type checking
   with ty in the hooks and CI, strict pytest settings and branch coverage of `tools/`.
+- The Python code passes arguments by keyword wherever a signature allows and annotates the variables that
+  hold a computed value; `.editorconfig` matches Ruff's 88 columns and the 4-space indents of the JavaScript.
 
 ## [1.1.1] - 2026-12-04
 
