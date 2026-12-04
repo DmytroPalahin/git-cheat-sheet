@@ -3,8 +3,8 @@ from tools.commit_msg import validate
 
 
 @pytest.mark.parametrize(
-    "message",
-    [
+    argnames="message",
+    argvalues=[
         "✨ feat(pdf): add a cover page",
         "fix: correct the tag rename example",
         "📝 docs(ru): translate the guide",
@@ -20,12 +20,12 @@ from tools.commit_msg import validate
     ],
 )
 def test_valid_messages(message: str) -> None:
-    assert validate(message) is None
+    assert validate(message=message) is None
 
 
 @pytest.mark.parametrize(
-    ("message", "reason"),
-    [
+    argnames=("message", "reason"),
+    argvalues=[
         ("small fix", "Conventional Commits"),
         ("feature: add something", "Conventional Commits"),
         ("feat:missing space", "Conventional Commits"),
@@ -36,6 +36,6 @@ def test_valid_messages(message: str) -> None:
     ],
 )
 def test_invalid_messages(message: str, reason: str) -> None:
-    error = validate(message)
+    error: str | None = validate(message=message)
     assert error is not None
     assert reason in error

@@ -119,8 +119,8 @@ LANGUAGES: tuple[Language, ...] = (
     ),
 )
 
-SOURCE = LANGUAGES[0]
-TRANSLATIONS = LANGUAGES[1:]
+SOURCE: Language = LANGUAGES[0]
+TRANSLATIONS: tuple[Language, ...] = LANGUAGES[1:]
 
 
 def by_code(code: str) -> Language:

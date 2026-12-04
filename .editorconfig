@@ -11,7 +11,12 @@ indent_size = 2
 
 [*.py]
 indent_size = 4
-max_line_length = 110
+# the same as ruff's line-length in pyproject.toml
+max_line_length = 88
+
+# VS Code's JavaScript formatter indents with 4 spaces
+[*.js]
+indent_size = 4
 
 [Makefile]
 indent_style = tab

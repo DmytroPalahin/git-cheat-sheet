@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT: Path = Path(__file__).resolve().parent.parent
 REPO_URL = "https://github.com/DmytroPalahin/git-cheat-sheet"
 SITE_URL = "https://dmytropalahin.github.io/git-cheat-sheet/"
 # The Git release every command was checked against.

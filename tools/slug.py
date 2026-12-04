@@ -11,9 +11,9 @@ def slugify(text: str) -> str:
     GitHub lowercases the text, keeps letters, marks, numbers, connector punctuation, spaces and
     hyphens, drops everything else (emoji, punctuation) and turns each space into a hyphen.
     """
-    kept = []
+    kept: list[str] = []
     for char in text.lower():
-        category = unicodedata.category(char)
+        category: str = unicodedata.category(char)
         if char in " -" or category[0] in "LMN" or category == "Pc":
             kept.append(char)
     return "".join(kept).replace(" ", "-")
@@ -26,8 +26,8 @@ class Slugger:
         self._seen: dict[str, int] = {}
 
     def slug(self, text: str) -> str:
-        base = slugify(text)
-        candidate = base
+        base: str = slugify(text=text)
+        candidate: str = base
         while candidate in self._seen:
             self._seen[base] += 1
             candidate = f"{base}-{self._seen[base]}"
