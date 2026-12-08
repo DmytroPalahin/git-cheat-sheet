@@ -14,7 +14,9 @@ For day-to-day contribution steps, see [CONTRIBUTING.md](../CONTRIBUTING.md).
   link fails CI.
 - **Reproducible, verifiable releases.** Rebuilding a tag gives the same content, version and date, and
   every released PDF carries a signed build-provenance attestation.
-- **Small, boring tooling.** About 1,100 lines of Python, two runtime dependencies, no JavaScript build.
+- **Small, boring tooling.** A handful of Python modules, two runtime dependencies, no JavaScript build.
+- **A repository that defends itself.** `main` and the release tags are protected by rules kept in
+  the repository, and a release waits for the same checks as a pull request.
 
 ### Non-goals
 
@@ -44,9 +46,12 @@ For day-to-day contribution steps, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 │   └── commit_msg.py                       commit-msg hook: Conventional Commits with optional emoji
 ├── theme/                                  base.css (shared), print.css, screen.css, site.js, page.html
 ├── social-preview/                         the image of a shared link: its page and one PNG per theme
-├── tests/                                  pytest suite, including real `git check-ignore` runs
-├── .github/                                workflows, Dependabot, issue forms, PR template, CODEOWNERS
+├── tests/                                  pytest suite: the tools, real `git check-ignore` runs,
+│                                           the workflows, the rulesets, the links of the documents
+├── .github/                                workflows, rulesets, Dependabot, issue forms, PR template,
+│                                           CODEOWNERS
 ├── Makefile                                developer entry point (`make help`)
+├── CONTRIBUTING.md                         the manual of the repository: setup, checks, rules, releases
 ├── pyproject.toml, uv.lock                 tooling dependencies, locked with uv; Ruff, ty and pytest settings
 ├── .editorconfig                           how an editor writes each kind of file
 └── .pre-commit-config.yaml                 every linter, run locally and in CI
@@ -70,7 +75,7 @@ flowchart LR
     H --> SC["screen HTML<br/>theme/screen.css"]
     PR --> C["headless Chrome<br/>--print-to-pdf"]
     C --> PDF["dist/pdf/*.pdf"]
-    SC --> SITE["dist/site/<br/>en · fr · ru"]
+    SC --> SITE["dist/site/<br/>en · fr · ru · uk"]
     PDF --> SITE
 ```
 
@@ -123,7 +128,7 @@ the same versions of the tools, those of `uv.lock`:
 
 | Area | Tools |
 | --- | --- |
-| Markdown | markdownlint-cli2, i18n skeleton check, lychee (links and anchors, scheduled) |
+| Markdown | markdownlint-cli2, i18n skeleton check, pytest (links between the files of the repository), lychee (every address, on pull requests and weekly) |
 | Python | Ruff (lint and format) and ty (types), with the rules of the maintainer's uv template, kept whole: typed signatures, keyword arguments and typed variables in `tools/`; pytest, with coverage on demand (`uv run pytest --cov`) |
 | Editor | `.editorconfig`, the maintainer's template with a section for this repository: encoding, line endings and indentation of each kind of file |
 | Templates | pytest runs real `git check-ignore` and `git check-attr` against both templates |
@@ -158,6 +163,13 @@ publish do not use caches, uv installs the versions of `uv.lock` only (`UV_LOCKE
 when a command of a pipe fails, `release.yml` calls `ci.yml` as the file of the running commit (`$/`),
 and zizmor audits the workflows on every commit.
 
+**Rules of the repository:** `main` only changes through a pull request whose `CI` check passed on a
+branch up to date with it, with signed commits; a release tag is never moved or deleted. The two
+rulesets are files of `.github/rulesets/`, sent to GitHub with `make rulesets` and compared with
+`make rulesets-check`; the settings GitHub keeps outside any file (secret scanning, push protection,
+pinned actions, a read-only token) are applied by `make github-settings`.
+[CONTRIBUTING.md](../CONTRIBUTING.md#-branch-and-tag-rules) lists both.
+
 ## 🏷️ Versioning and releases
 
 - [Semantic Versioning](https://semver.org/) applied to content: **major** for a restructuring that
@@ -168,6 +180,8 @@ and zizmor audits the workflows on every commit.
   workflow), otherwise from a clean checkout of a release tag; any other build is marked
   `v<next version>-dev+<commit>`, so a draft PDF is never mistaken for a release. The date comes from
   `$SOURCE_DATE_EPOCH`, set to the tagged commit's time, so rebuilding a tag gives the same text.
+- A release is a pull request, then a signed tag on its merge commit. The tag starts `release.yml`,
+  which runs the jobs of `ci.yml` before it publishes: a tag whose checks fail gives no release.
 - `releases/latest/download/git-cheat-sheet-<lang>.pdf` is a stable link to the newest PDFs.
 
 ## 🧭 Design decisions
@@ -187,7 +201,22 @@ The trade-off is limited paged-media support, worked around with margin boxes an
 errors that matter in a cheat sheet (a missing or changed command) while leaving wording to humans.
 
 **uv with a lockfile.** One fast tool installs Python, resolves dependencies and runs commands, and
-`uv sync --locked` makes CI fail instead of silently resolving new versions.
+`UV_LOCKED=1` makes CI fail instead of silently resolving new versions.
+
+**One version of each tool.** Ruff, ty, pytest, zizmor and shellcheck are development dependencies in
+`uv.lock`, and the hooks start them with `uv run`. The editor, the hooks, `make` and CI cannot disagree
+on a file, and one pull request of Dependabot updates them everywhere.
+
+**One required check.** The ruleset of `main` requires a single job, `CI`, which passes when every
+other job of the run passed. Jobs can be added, renamed or split without touching the ruleset, and a
+test fails when the ruleset and the workflow stop naming the same job.
+
+**Rules as files.** The rulesets are JSON files reviewed like code, not settings clicked in a browser:
+their history is in git, and a command compares them with what GitHub enforces.
+
+**Tests for what CI never runs.** A release, a ruleset and a pinned action are only exercised on a
+tag or by GitHub itself, so pytest reads the files: the release waits for the checks, the required
+check exists, every action names a commit.
 
 **Tests against real Git.** The templates are tested by running `git check-ignore` and `git check-attr`
 in a throwaway repository with an isolated `HOME`, so a user's global configuration cannot change the
