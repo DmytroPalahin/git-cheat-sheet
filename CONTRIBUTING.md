@@ -381,7 +381,31 @@ short summary in English, in the imperative. The form is that of
   passes. The messages Git writes itself (`Merge …`, `Revert "…"`, `fixup! …`) pass too.
 - Published history is never rewritten to change a message.
 
-## 🚀 Releasing (maintainers)
+## 📓 Changelog and releases
+
+[`CHANGELOG.md`](CHANGELOG.md) follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/): every pull
+request adds its lines under `## [Unreleased]`, in `Added`, `Changed`, `Fixed` or `Removed`.
+
+```bash
+make changelog                                   # the format of the file, as the hook checks it
+make notes VERSION=1.1.1                         # the section of a version: the notes of its release
+```
+
+### Versions
+
+[Semantic Versioning](https://semver.org/), applied to the content:
+
+| Part | Changes when | Example |
+| --- | --- | --- |
+| major | a restructuring that breaks links or chapter numbers | a chapter is removed or renamed |
+| minor | new commands, chapters or languages | a chapter on worktrees |
+| patch | a fix of the content or of the tooling | a corrected command |
+
+A release writes its version in three places: the heading of `CHANGELOG.md`, `version` in `pyproject.toml`,
+and `uv.lock`, which repeats it. The documents print the tag of a release build; any other build is marked
+`v<next version>-dev+<commit>`, so a draft PDF is never mistaken for a release.
+
+### Make a release
 
 A release is a pull request like any other change, then a tag on its merge commit:
 
