@@ -40,8 +40,10 @@ For day-to-day contribution steps, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 │   ├── build.py                            HTML, PDF (headless Chrome) and website
 │   ├── i18n.py                             structural comparison of translations
 │   ├── changelog.py                        Keep a Changelog validation and release notes
+│   ├── social.py                           the social preview: a screenshot of its page per theme
 │   └── commit_msg.py                       commit-msg hook: Conventional Commits with optional emoji
 ├── theme/                                  base.css (shared), print.css, screen.css, site.js, page.html
+├── social-preview/                         the image of a shared link: its page and one PNG per theme
 ├── tests/                                  pytest suite, including real `git check-ignore` runs
 ├── .github/                                workflows, Dependabot, issue forms, PR template, CODEOWNERS
 ├── Makefile                                developer entry point (`make help`)

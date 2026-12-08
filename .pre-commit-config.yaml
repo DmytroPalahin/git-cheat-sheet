@@ -23,7 +23,7 @@ repos:
       - id: check-merge-conflict           # <<<<<<< left in a file
       - id: check-case-conflict            # README.md and readme.md: one file on macOS
       - id: check-added-large-files
-        args: [--maxkb=500]                # the PDFs are built by CI, never committed
+        args: [--maxkb=1024]               # the social previews weigh about 0.6 MB each
       - id: detect-private-key
       - id: end-of-file-fixer
       - id: mixed-line-ending
@@ -81,10 +81,10 @@ repos:
         files: ^(tools/|tests/|pyproject\.toml$|uv\.lock$)
         pass_filenames: false
       - id: pytest
-        name: pytest (tools, templates, rulesets, workflows)
+        name: pytest (tools, templates, rulesets, workflows, social preview)
         entry: uv run --quiet pytest -q
         language: unsupported
-        files: ^(tools/|tests/|templates/|theme/|\.github/(rulesets|workflows)/|\.git(ignore|attributes)$|LICENSE$|pyproject\.toml$|uv\.lock$|.*\.md$)
+        files: ^(tools/|tests/|templates/|theme/|social-preview/|\.github/(rulesets|workflows)/|\.git(ignore|attributes)$|LICENSE$|pyproject\.toml$|uv\.lock$|.*\.md$)
         pass_filenames: false
       - id: zizmor
         name: zizmor (security of the workflows, dependabot.yml and this file)

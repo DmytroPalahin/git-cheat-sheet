@@ -38,6 +38,7 @@ make lint                                        # every hook on every file, exc
 make test                                        # the tests
 make pdf                                         # dist/pdf/git-cheat-sheet-{en,fr,ru,uk}.pdf
 make site && make serve                          # the website on http://localhost:8000
+make social                                      # social-preview/social-preview-{dark,light}.png
 make help                                        # every target
 ```
 
@@ -108,7 +109,7 @@ every file.
 | --- | --- | :---: |
 | `check-yaml`, `check-toml`, `check-json` | the syntax of the workflows, the issue forms, `dependabot.yml`, `pyproject.toml` and the rulesets | no |
 | `check-merge-conflict`, `check-case-conflict` | a conflict marker left in a file; two names that differ only by case | no |
-| `check-added-large-files` | a file over 500 KB: the PDFs are built by CI, never committed | no |
+| `check-added-large-files` | a file over 1 MB: the PDFs are built by CI, never committed | no |
 | `detect-private-key` | a private key in a file | no |
 | `end-of-file-fixer`, `mixed-line-ending`, `trailing-whitespace` | one newline at the end of a file, `LF` line endings, no space at the end of a line (in Markdown two stay: a line break) | yes |
 | `markdownlint-cli2` | the Markdown rules of `.markdownlint-cli2.yaml` | no |
@@ -116,7 +117,7 @@ every file.
 | `actionlint` | the syntax and the expressions of the workflows, and the shell of their `run` steps, read by shellcheck | no |
 | `ruff-check`, `ruff-format` | lint and formatting of the Python code | yes |
 | `ty` | the types, when the commit has Python code, `pyproject.toml` or `uv.lock` | no |
-| `pytest` | the tests, when the commit has a file they read: code, templates, theme, workflows, rulesets, Markdown | no |
+| `pytest` | the tests, when the commit has a file they read: code, templates, theme, social preview, workflows, rulesets, Markdown | no |
 | `zizmor` | the security of the workflows, of `dependabot.yml` and of the hooks file | no |
 | `i18n` | the translations have the structure of the English files | no |
 | `changelog` | `CHANGELOG.md` follows Keep a Changelog | no |
@@ -132,6 +133,27 @@ every file.
 - `make lint` runs every hook on every file except `pytest`, which `make test` runs; `make check` runs
   both, as CI does. In CI, zizmor also asks GitHub whether a pinned action has a known vulnerability.
 - `git commit --no-verify` skips the hooks; CI still runs them.
+
+### Social preview
+
+The image a link to the repository shows when it is shared. One page,
+[`social-preview/social-preview.html`](social-preview/social-preview.html), drawn like the cover of the PDFs,
+gives one PNG per theme:
+
+```bash
+make social                                      # dark and light
+make social THEME=dark                           # one theme
+```
+
+- Output: `social-preview/social-preview-dark.png` and `social-preview-light.png`, 2560 × 1280 px (twice the
+  1280 × 640 px GitHub recommends), under the 1 MB GitHub accepts. `make social` checks both figures, and a
+  test checks them on the committed images.
+- The texts are in the `<body>` of the page. Its commands are rows of `README.md`: a test fails when one of
+  them is no longer in the cheat sheet.
+- Chrome draws the page with the fonts of the machine: Inter and JetBrains Mono when they are installed,
+  the system fonts otherwise. Build both themes on the same machine.
+- The image is uploaded by hand, GitHub has no API for it: **Settings > General > Social preview > Edit >
+  Upload an image**. The dark theme is the one in use.
 
 ## 📝 Commit messages
 
