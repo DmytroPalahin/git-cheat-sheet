@@ -263,6 +263,7 @@ docs/**            linguist-documentation
 tools/**           linguist-detectable=false
 tests/**           linguist-detectable=false
 theme/**           linguist-detectable=false
+social-preview/**  linguist-detectable=false
 
 # uncomment to leave notebooks out of the language bar (otherwise a few
 # notebooks can turn the whole repository into Jupyter Notebook)
@@ -320,6 +321,7 @@ theme/**           linguist-detectable=false
 /.markdownlint-cli2.yaml  export-ignore
 /.lychee.toml             export-ignore
 /tests                    export-ignore
+/social-preview           export-ignore
 
 # version from git tags inside source archives, for setuptools-scm and tools
 # built on it, such as hatch-vcs; needs a .git_archival.txt file (see the
