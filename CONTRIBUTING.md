@@ -155,32 +155,6 @@ make social THEME=dark                           # one theme
 - The image is uploaded by hand, GitHub has no API for it: **Settings > General > Social preview > Edit >
   Upload an image**. The dark theme is the one in use.
 
-## 📝 Commit messages
-
-Commits follow [Conventional Commits](https://www.conventionalcommits.org), optionally preceded by one emoji
-of [gitmoji](https://gitmoji.dev); the `commit-msg` hook installed by `make setup` checks it.
-
-```text
-📝 docs(ru): translate the stash chapter
-🐛 fix(pdf): keep code blocks on one page
-✨ feat: add the worktree chapter
-```
-
-| Emoji | Type | Use it for |
-| --- | --- | --- |
-| ✨ | `feat` | new content: commands, chapters, languages |
-| 🐛 | `fix` | wrong commands or explanations, broken builds |
-| 📝 | `docs` | project documentation (this file, the architecture) |
-| ♻️ | `refactor` | tooling restructured, same output |
-| ⚡ | `perf` | faster or lighter builds |
-| ✅ | `test` | tests only |
-| 🎨 | `style` | formatting, no change of meaning |
-| 👷 | `ci`, `build` | workflows, Makefile, dependencies |
-| 🔧 | `chore` | configuration and housekeeping |
-| 🚀 | `chore(release)` | a release commit |
-
-Scopes: `en`, `fr`, `ru`, `uk`, `pdf`, `site`, `templates`, `tools`, `ci`, `deps`.
-
 ## 🔀 Issues and pull requests
 
 Every change starts with an [issue](https://github.com/DmytroPalahin/git-cheat-sheet/issues) and reaches
@@ -196,6 +170,9 @@ gh pr merge --merge --delete-branch              # 6. once CI is green: merge, d
 git switch main && git pull                      # 7. main, with the merge
 ```
 
+- **New issue** on GitHub (`gh issue create --web`) offers a form for each kind of change: an error in
+  the content, a command or a topic to add, a translation, the tooling and the repository. An issue says
+  what is wrong today, what is proposed, and what can be checked once it is done.
 - Without write access, fork the repository first (`gh repo fork --clone`) and stop at step 5: the
   maintainer merges.
 - The pull request names the issue it closes (`Closes #123`); one pull request may close several related
@@ -204,6 +181,38 @@ git switch main && git pull                      # 7. main, with the merge
 - Run `make check` before the push, then fill in the template of the pull request.
 - CI builds the PDFs and the website for every pull request: download them from the artifacts of the run
   to review the result.
+
+## 🤖 Automation
+
+The checks of the repository run in three places, each one a safety net for the one before: the hooks
+before a commit, CI on a pull request, and the same jobs again before a release.
+
+| When | What runs | Configured in |
+| --- | --- | --- |
+| Before each commit, on the files of the commit | the [pre-commit hooks](#pre-commit-hooks), once `make setup` has installed them | [`.pre-commit-config.yaml`](.pre-commit-config.yaml) |
+| On every pull request, and on each push to `main` | **Lint**: the hooks on every file; **Test**: the tests; **Build PDFs and website**: the four PDFs and the site, kept 14 days with the run; **CI**: one result for the whole run, [required to merge](#-branch-and-tag-rules) | [`ci.yml`](.github/workflows/ci.yml) |
+| On a pull request that changes a Markdown file, and every Monday | every link and every anchor of the Markdown files, with lychee | [`links.yml`](.github/workflows/links.yml) |
+| On a push to `main` that changes the content, the theme or the tools, and after a release | the website and its PDFs, published on GitHub Pages | [`pages.yml`](.github/workflows/pages.yml) |
+| On a version tag (`vX.Y.Z`) | the jobs of `ci.yml` and, once they all passed, **Publish the release**: the PDFs, their provenance attestation and the notes of `CHANGELOG.md` | [`release.yml`](.github/workflows/release.yml) |
+| On the 1st and the 15th of the month | Dependabot: pull requests for the GitHub Actions, the Python packages and the hooks | [`dependabot.yml`](.github/dependabot.yml) |
+
+- The local commands repeat CI: `make lint` is the Lint job, `make test` the Test job, `make site` the build,
+  and `make links` the link check (it needs [lychee](https://lychee.cli.rs/)).
+- A link between two files of the repository, or to one of their headings, is also read by a test,
+  without the network: `make test` fails on a renamed file or section before lychee requests anything.
+- Every action of the workflows is pinned to a commit hash, with its version in a comment
+  (`uses: actions/checkout@<hash> # v7.0.1`): a tag can be moved to other code, a commit cannot. `make test`
+  checks it, and GitHub refuses a run that calls an action by tag ([Security settings](#-security-settings)).
+- The workflows are checked like the code: actionlint and zizmor are two of the
+  [hooks](#pre-commit-hooks), and `make test` reads what no pull request runs: a release that waits for
+  the checks, and two concurrency groups that would cancel it if they were equal.
+- Each workflow starts with `permissions: {}`, and each job asks for what it needs. A job that publishes
+  uses no cache: nothing in a release or on the website comes from an earlier run.
+- A run that fails sends an email; the **Actions** tab shows the failing step and its output. CI, Pages and
+  Links can also be started by hand from that tab.
+- The PDFs of a release carry a provenance attestation: for a downloaded file,
+  `gh attestation verify git-cheat-sheet-en.pdf --repo DmytroPalahin/git-cheat-sheet` says whether the
+  *Release* workflow of this repository built it.
 
 ## 🔒 Branch and tag rules
 
@@ -326,6 +335,32 @@ Every dependency is pinned, and [Dependabot](.github/dependabot.yml) proposes th
 - CI sets `UV_LOCKED=1`: uv installs exactly the versions of `uv.lock`, and fails when the file no longer
   matches `pyproject.toml` (`uv lock --check` says the same locally).
 - `make update` runs the two commands of the table.
+
+## 📝 Commit messages
+
+Commits follow [Conventional Commits](https://www.conventionalcommits.org), optionally preceded by one emoji
+of [gitmoji](https://gitmoji.dev); the `commit-msg` hook installed by `make setup` checks it.
+
+```text
+📝 docs(ru): translate the stash chapter
+🐛 fix(pdf): keep code blocks on one page
+✨ feat: add the worktree chapter
+```
+
+| Emoji | Type | Use it for |
+| --- | --- | --- |
+| ✨ | `feat` | new content: commands, chapters, languages |
+| 🐛 | `fix` | wrong commands or explanations, broken builds |
+| 📝 | `docs` | project documentation (this file, the architecture) |
+| ♻️ | `refactor` | tooling restructured, same output |
+| ⚡ | `perf` | faster or lighter builds |
+| ✅ | `test` | tests only |
+| 🎨 | `style` | formatting, no change of meaning |
+| 👷 | `ci`, `build` | workflows, Makefile, dependencies |
+| 🔧 | `chore` | configuration and housekeeping |
+| 🚀 | `chore(release)` | a release commit |
+
+Scopes: `en`, `fr`, `ru`, `uk`, `pdf`, `site`, `templates`, `tools`, `ci`, `deps`.
 
 ## 🚀 Releasing (maintainers)
 
