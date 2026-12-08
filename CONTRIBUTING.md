@@ -41,6 +41,61 @@ make help                                        # every target
 
 The architecture of the tooling is described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
+### Python tooling
+
+The tools of `tools/` and their tests form a [uv](https://docs.astral.sh/uv/) project: `pyproject.toml` lists
+the packages and holds the settings of Ruff, ty, pytest and coverage, `uv.lock` pins every version, and
+`.python-version` sets the Python of the environment. `uv run` brings `.venv` in line with `uv.lock` before
+it runs a command: there is no environment to activate.
+
+```bash
+uv run ruff check                                # lint: reports, modifies nothing
+uv run ruff check --fix                          # ... and repairs what is safe
+uv run ruff format                               # formatting
+uv run ty check                                  # types
+uv run pytest                                    # the tests
+uv run pytest --cov                              # ... with the branch coverage of tools/
+```
+
+- `pyproject.toml` is the maintainer's uv template, the same in every Python project and in the editor.
+  Every rule, setting and per-file section stays, also those for kinds of files this repository does not
+  have, so a diff with the template shows only what differs here: the metadata, the packages, `tools` as
+  first-party code, `print` allowed in `tools/`, the folder pytest imports from and the source of the
+  coverage.
+- An exception for one line is written on that line, with its reason above: `# noqa: RUF012` on the class
+  attributes of the Pygments lexers.
+- Every function has typed arguments and a typed return: Ruff requires it in `tools/` (the `ANN` rules).
+  A variable that holds a computed value gets its type where it is assigned (`rows: list[str] = []`), and
+  arguments are passed by keyword wherever the signature allows (`text.split(sep="\n")`). ty checks each of
+  these types.
+- pytest turns every warning into an error and refuses an unknown marker or option.
+
+### Editor settings
+
+[`.editorconfig`](.editorconfig) tells the editor how each kind of file is written, so that a file is already
+right when it is saved and the hooks have nothing to repair:
+
+| Files | Indentation |
+| --- | --- |
+| `Makefile` | a tab |
+| `.py`, `.toml`, `theme/site.js` | four spaces |
+| `.yml`, `.json`, `.md`, `.css`, `.html` | two spaces |
+
+- Every text file is UTF-8 with `LF` line endings, ends with one newline and has no space at the end of a
+  line. In Markdown the spaces stay: two of them are a line break.
+- The file is the maintainer's template, the same in every project. Its `git-cheat-sheet` section, below
+  the general ones, holds what differs here: four spaces in the JavaScript, and the line length of the
+  Python code (88 columns, as Ruff) and of the prose (110).
+- It sets what the Tab key inserts and what the editor does when it saves; it does not re-indent the lines
+  that exist.
+- GitHub, the JetBrains editors, Neovim and Xcode read it on their own; VS Code needs the
+  [EditorConfig extension](https://marketplace.visualstudio.com/items?itemName=EditorConfig.EditorConfig).
+
+```bash
+uvx editorconfig "$PWD/<file>"                   # the rules that apply to a file
+uvx --from editorconfig-checker ec -disable-indent-size -disable-max-line-length # every tracked file
+```
+
 ## 📝 Commit messages
 
 Commits follow [Conventional Commits](https://www.conventionalcommits.org), optionally preceded by one emoji

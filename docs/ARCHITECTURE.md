@@ -45,7 +45,8 @@ For day-to-day contribution steps, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 ├── tests/                                  pytest suite, including real `git check-ignore` runs
 ├── .github/                                workflows, Dependabot, issue forms, PR template, CODEOWNERS
 ├── Makefile                                developer entry point (`make help`)
-├── pyproject.toml, uv.lock                 tooling dependencies, locked with uv
+├── pyproject.toml, uv.lock                 tooling dependencies, locked with uv; Ruff, ty and pytest settings
+├── .editorconfig                           how an editor writes each kind of file
 └── .pre-commit-config.yaml                 every linter, run locally and in CI
 ```
 
@@ -120,7 +121,8 @@ Everything CI checks runs locally with `make check`, through the same pre-commit
 | Area | Tools |
 | --- | --- |
 | Markdown | markdownlint-cli2, i18n skeleton check, lychee (links and anchors, scheduled) |
-| Python | Ruff (lint and format) and ty (types), set up as in the maintainer's uv template; pytest, with coverage on demand (`uv run pytest --cov`) |
+| Python | Ruff (lint and format) and ty (types), with the rules of the maintainer's uv template, kept whole: typed signatures, keyword arguments and typed variables in `tools/`; pytest, with coverage on demand (`uv run pytest --cov`) |
+| Editor | `.editorconfig`, the maintainer's template with a section for this repository: encoding, line endings and indentation of each kind of file |
 | Templates | pytest runs real `git check-ignore` and `git check-attr` against both templates |
 | Workflows | actionlint, zizmor, check-jsonschema (workflows and Dependabot) |
 | Repository | large files, merge conflicts, private keys, line endings, trailing whitespace |
