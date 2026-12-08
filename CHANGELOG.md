@@ -36,11 +36,22 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
   `ci.yml` before it builds the PDFs. Three tests read this from the workflows.
 - Hooks: `check-json` reads the rulesets, and `pytest` runs when a commit has a file the tests read.
   `CONTRIBUTING.md` lists every hook, and how each dependency is pinned and updated.
+- `tests/test_docs.py`: in every Markdown file, a link to a file of the repository opens a file that
+  exists, and a link to a heading finds it. The test needs no network.
+- An issue form for the tooling, the workflows and the repository. The template of a pull request names
+  the issue it closes, the checks of a change of content or of tooling, and the documents that follow.
+- `SECURITY.md` says how to verify the PDF of a release (`gh attestation verify`) and how the repository
+  is protected.
 
 ### Changed
 
 - A change now starts with an issue and goes through a branch and a pull request, releases included:
   `CONTRIBUTING.md` gives the commands, and describes how commits are signed.
+- `CONTRIBUTING.md` is the manual of the repository: what runs before a commit, on a pull request, on a
+  release and on a schedule; the commit convention, with its emoji, types and scopes; the steps of a
+  release; a troubleshooting section built from the messages the tools print. `docs/ARCHITECTURE.md`
+  describes the rules of the repository and the decisions behind them, and the READMEs say that a change
+  starts with an issue.
 - The `.gitignore` and `.gitattributes` of the repository are rebuilt from the new templates, and the guide
   describes the new blocks in the four languages.
 - `pyproject.toml` is the maintainer's uv template, kept whole, with the values of this project: the same
