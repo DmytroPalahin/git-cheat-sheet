@@ -23,8 +23,8 @@ setup: ## Install the Python environment and the Git hooks
 	$(UV) sync --locked
 	$(UV) run pre-commit install --install-hooks --hook-type pre-commit --hook-type commit-msg
 
-lint: ## Run every pre-commit hook on every file
-	$(UV) run pre-commit run --all-files --show-diff-on-failure
+lint: ## Run every pre-commit hook on every file, except the tests (make test)
+	SKIP=pytest $(UV) run pre-commit run --all-files --show-diff-on-failure
 
 test: ## Run the test suite
 	$(UV) run pytest
@@ -35,7 +35,7 @@ i18n: ## Check that the translations match the English structure
 changelog: ## Check the format of CHANGELOG.md
 	$(PYTHON) -m tools.changelog check
 
-check: lint test ## Everything CI checks (lint includes i18n and changelog)
+check: lint test ## Everything CI checks: the hooks (Ruff, ty, i18n, changelog, workflows...), then the tests
 
 html: ## Build the print-ready HTML into dist/html
 	$(PYTHON) -m tools.build html
@@ -58,7 +58,7 @@ notes: ## Print the release notes of VERSION, e.g. make notes VERSION=1.0.0
 	@test -n "$(VERSION)" || { echo "usage: make notes VERSION=X.Y.Z" >&2; exit 2; }
 	@$(PYTHON) -m tools.changelog notes $(VERSION)
 
-update: ## Update the pre-commit hooks and the locked Python dependencies
+update: ## Update the rev of the pre-commit hooks and the versions of uv.lock, as Dependabot does
 	$(UV) run pre-commit autoupdate
 	$(UV) lock --upgrade
 
