@@ -1,7 +1,16 @@
 # 🤝 Contributing
 
 Thank you for helping to keep this cheat sheet accurate and useful. Corrections, missing commands, better
-explanations and translation fixes are all welcome.
+explanations and translation fixes are all welcome. This file is also the manual of the repository: how
+it is built, checked, protected and released.
+
+| To | Read |
+| --- | --- |
+| fix or add content | [Ground rules](#-ground-rules), [Style guide](#-style-guide), [Issues and pull requests](#-issues-and-pull-requests) |
+| work on the tooling | [Development setup](#-development-setup), [Automation](#-automation), [Dependencies](#-dependencies) |
+| write a commit or a release | [Commit messages](#-commit-messages), [Changelog and releases](#-changelog-and-releases) |
+| understand a refusal of GitHub | [Branch and tag rules](#-branch-and-tag-rules), [Security settings](#-security-settings) |
+| get out of an error | [Troubleshooting](#-troubleshooting) |
 
 ## 🧭 Ground rules
 
@@ -431,3 +440,77 @@ A release is a pull request like any other change, then a tag on its merge commi
 A release tag cannot be moved or deleted afterwards ([ruleset](#-branch-and-tag-rules)): check `git log -1`
 before `git tag`. A tag on the wrong commit stays, and the fix gets the next patch version. The same
 holds when a check of the release run fails: nothing is published, and the next version carries the fix.
+
+## 🩹 Troubleshooting
+
+A check that fails prints a line that starts with `✗` or `error:`, and `make` ends with a line such as
+`make: *** [lint] Error 1`.
+
+### The content and the build
+
+| Symptom | Cause and fix |
+| --- | --- |
+| `✗ 1 translation problem(s)`, under `block 12 differs` | a translation no longer has the structure of the English file: the lines `expected` and `found` show the block. Make the same change in every language, then `make i18n` |
+| `links missing compared to the source`, in `make i18n` | a link of the English file is not in a translation: the links are the same in every language, only their text is translated |
+| a line such as `README.md:12 MD012/no-multiple-blanks`, from markdownlint | a rule of [`.markdownlint-cli2.yaml`](.markdownlint-cli2.yaml): the line gives the file, the line number and the rule |
+| `error: [1.2.0] has no date`, or another line of `make changelog` | `CHANGELOG.md` left the format: a heading is `## [X.Y.Z] - YYYY-MM-DD`, newest first, with its link at the bottom of the file |
+| `error: Chrome or Chromium is needed to print PDFs` | no browser was found: install one, or name its program: `CHROME=/path/to/chrome make pdf` |
+| The PDFs built locally do not look like the released ones | the fonts: CI installs Inter, JetBrains Mono and Noto Color Emoji; without them the browser takes the fonts of the system |
+| The cover prints `v1.1.1-dev+abc1234` | expected outside a release: the build is not on the commit of a tag. `CHEATSHEET_VERSION=v1.2.0 make pdf` prints another version |
+| a link reported by `make links`, or by the *Links* workflow | the page moved or closed: correct the address in every language. A site that refuses automated requests goes in the `exclude` list of [`.lychee.toml`](.lychee.toml) |
+
+### Python, the hooks and the editor
+
+| Symptom | Cause and fix |
+| --- | --- |
+| The first `git commit` after `make setup` takes minutes | pre-commit builds the environment of each hook, and downloads Node and Go for two of them: once per machine |
+| `Failed` and `files were modified by this hook`, on `git commit` | a hook repaired the file: look at the change (`git diff`), `git add` the file and commit again |
+| `✗ '…' does not follow Conventional Commits.`, on `git commit` | the subject has another form than `<type>(<scope>): <subject>` ([Commit messages](#-commit-messages)). Git kept the text: `git commit --edit --file=.git/COMMIT_EDITMSG` opens it again |
+| Ruff lists a problem | `uv run ruff check --fix` repairs what is safe, `uv run ruff format` the formatting; the rest is corrected by hand |
+| `actionlint … Failed`, on `git commit` | a mistake in a workflow: each message gives the file, the line and the column, and ends with its rule in brackets (`[expression]`, `[job-needs]`, `[shellcheck]`). A code such as `SC2086` is a rule of shellcheck: `https://www.shellcheck.net/wiki/SC2086` explains it |
+| `zizmor … Failed`, on `git commit` | a security finding in a workflow, `dependabot.yml` or `.pre-commit-config.yaml`: the message gives the rule in brackets, the line, and a link to the page of the rule. Fix it, or accept it with `# zizmor: ignore[<rule>]` and the reason, on the line it points to |
+| ``error: The lockfile at `uv.lock` needs to be updated``, in CI | `pyproject.toml` changed without `uv.lock`: run `uv lock` and commit both files |
+| The Tab key inserts the wrong indentation | the editor does not read [`.editorconfig`](.editorconfig): in VS Code, install the EditorConfig extension ([Editor settings](#editor-settings)) |
+| `ModuleNotFoundError`, or import errors that make no sense | the environment is out of date or damaged: `uv sync`; if that is not enough, [rebuild it](#rebuilding-the-environment) |
+
+### GitHub
+
+| Symptom | Cause and fix |
+| --- | --- |
+| `git push` is refused: `GH013: Repository rule violations found for refs/heads/main` | `main` only changes through a pull request ([Branch and tag rules](#-branch-and-tag-rules)). `git switch -c <branch>` takes the commits along; push that branch and open the pull request |
+| `git push` is refused, and the message names a secret with its `commit` and its `path` | push protection found a token or a key in the commits ([Security settings](#-security-settings)); nothing reached GitHub. Remove it from the file, then `git commit --amend --all` when it is in the last commit, and push again |
+| A pull request waits on `CI`: "Expected — Waiting for status to be reported" | no job named `CI` reported: `ci.yml` did not run on the pull request (a `paths` filter under `pull_request`), or the job was renamed. `uv run pytest -k rulesets` names the problem |
+| `make test` fails: `… is pinned to 'v8', not to a commit hash` | an action was added or updated by tag: write its commit hash and keep the version in a comment. `gh api repos/<owner>/<action>/commits/<tag> --jq .sha` gives the hash |
+| A pull request cannot be merged: "This branch is out-of-date with the base branch" | `main` received a commit after the branch was created: `gh pr update-branch`, or the button **Update branch**, then wait for `CI` again. With several pull requests of Dependabot open, merge one, update the next, and so on |
+| A pull request cannot be merged: "Commits must have verified signatures" | a commit of the branch is not signed, or GitHub does not know its key ([Signed commits](#signed-commits)): sign the commits again (`git rebase --exec 'git commit --amend --no-edit -S' main`, then `git push --force-with-lease`), or use "Squash and merge", which GitHub signs |
+| After a tag, **Publish the release** is skipped | a job of CI failed on the tagged commit, and nothing was published. The tag stays: correct `main` through a pull request and release the next patch version |
+| **Publish the release** failed: the tag is on GitHub, without a release | after a network error, **Re-run failed jobs** is enough. A mistake in the workflow cannot be corrected for that tag, whose run reads the workflow of its own commit: release the next patch version |
+| The website still prints the former version after a release | the *Pages* run that the release starts failed or is still running: see the **Actions** tab, or start it again with `gh workflow run pages.yml --ref main` |
+| The link check no longer runs on Mondays | GitHub pauses a scheduled workflow after 60 days without activity in the repository: switch it on again in the **Actions** tab, or with `gh workflow enable links.yml` |
+| A shared link of the repository still shows the former preview | the site keeps its own copy for days; some offer a tool that reads the page again (the Post Inspector of LinkedIn, `@WebpageBot` on Telegram) |
+
+### Rebuilding the environment
+
+`.venv/` holds nothing of yours: uv creates it again from `uv.lock`, with the same versions.
+
+```bash
+rm -rf .venv                                     # 1. delete the environment
+uv sync                                          # 2. create it again from uv.lock
+```
+
+The hooks keep working: `make setup` installed them for `.venv/bin/python`, which `uv sync` puts back.
+
+In a folder synced by a cloud service (iCloud Drive, Dropbox, OneDrive), the thousands of files of `.venv`
+are synced too, and that can damage it. Keep the environment outside and leave a link named `.venv` in the
+repository; uv, the hooks and every `make` command follow the link:
+
+```bash
+rm -rf .venv                                     # 1. delete the environment in the repository
+uv venv ~/.venvs/git-cheat-sheet                 # 2. create a new one outside the synced folder
+ln -s ~/.venvs/git-cheat-sheet .venv             # 3. leave a link to it in the repository
+uv sync                                          # 4. install the packages into it
+```
+
+With iCloud Drive, a folder whose name ends in `.nosync` is not synced: `uv venv .venv.nosync`, then
+`ln -s .venv.nosync .venv`, keeps the environment in the folder of the repository (`.gitignore` lists both
+names).
