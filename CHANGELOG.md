@@ -35,10 +35,17 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
   `CONTRIBUTING.md` gives the commands, and describes how commits are signed.
 - The `.gitignore` and `.gitattributes` of the repository are rebuilt from the new templates, and the guide
   describes the new blocks in the four languages.
-- The Python tooling follows the maintainer's uv template: the same Ruff rules and formatting, type checking
-  with ty in the hooks and CI, strict pytest settings and branch coverage of `tools/`.
+- `pyproject.toml` is the maintainer's uv template, kept whole, with the values of this project: the same
+  Ruff rules and formatting (with `ISC`, `TRY`, `G` and `ANN`: every function of `tools/` has typed arguments
+  and a typed return), type checking with ty in the hooks and CI (three more rules: a name assigned in some
+  branches only, a bare `list` or `dict` in an annotation, a `# ty: ignore` without its rule), strict pytest
+  settings and branch coverage of `tools/`.
 - The Python code passes arguments by keyword wherever a signature allows and annotates the variables that
-  hold a computed value; `.editorconfig` matches Ruff's 88 columns and the 4-space indents of the JavaScript.
+  hold a computed value.
+- `.editorconfig` is the maintainer's template with a section for this repository: it now says that TOML
+  takes four spaces and that Markdown keeps its trailing spaces, and it keeps the 4-space indents of the
+  JavaScript, the 88 columns of Ruff and the 110 columns of the prose. `CONTRIBUTING.md` describes the
+  Python tooling and the editor settings.
 
 ## [1.1.1] - 2026-12-04
 
