@@ -67,25 +67,151 @@ of [gitmoji](https://gitmoji.dev); the `commit-msg` hook installed by `make setu
 
 Scopes: `en`, `fr`, `ru`, `uk`, `pdf`, `site`, `templates`, `tools`, `ci`, `deps`.
 
-## 🔀 Pull requests
+## 🔀 Issues and pull requests
 
-1. Fork, then create a branch from `main`: `git switch -c fix/<short-name>`.
-2. Make the change in every language and add a line to `CHANGELOG.md` under `## [Unreleased]`.
-3. Run `make check`, then open the pull request and fill in the template.
-4. CI builds the PDFs and the website for every pull request: download them from the run's artifacts to
-   review the result.
+Every change starts with an [issue](https://github.com/DmytroPalahin/git-cheat-sheet/issues) and reaches
+`main` through a pull request, whoever makes it:
+
+```bash
+gh issue create                                  # 1. the issue: what is wrong, what is proposed
+git switch -c docs/fix-a-link                    # 2. a branch from an up-to-date main: <type>/<what>
+git commit -m "📝 docs(en): fix a link"          # 3. small commits, one topic each
+git push -u origin docs/fix-a-link               # 4. the branch on GitHub
+gh pr create --fill                              # 5. the pull request: CI starts
+gh pr merge --merge --delete-branch              # 6. once CI is green: merge, delete the branch
+git switch main && git pull                      # 7. main, with the merge
+```
+
+- Without write access, fork the repository first (`gh repo fork --clone`) and stop at step 5: the
+  maintainer merges.
+- The pull request names the issue it closes (`Closes #123`); one pull request may close several related
+  issues.
+- Make the change in every language and add a line to `CHANGELOG.md` under `## [Unreleased]`.
+- Run `make check` before the push, then fill in the template of the pull request.
+- CI builds the PDFs and the website for every pull request: download them from the artifacts of the run
+  to review the result.
+
+## 🔒 Branch and tag rules
+
+Two [rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets)
+of GitHub protect the repository. The files of [`.github/rulesets/`](.github/rulesets) are the reference;
+GitHub holds a copy of each.
+
+| Ruleset | Applies to | What it enforces |
+| --- | --- | --- |
+| [`main.json`](.github/rulesets/main.json) | `main` | a change arrives through a pull request whose **CI** check passed, on a branch up to date with `main`; its commits are [signed](#signed-commits); no force push, no deletion |
+| [`release-tags.json`](.github/rulesets/release-tags.json) | the tags `v*` | a release tag is never moved or deleted |
+
+- `git push` to `main` is refused, for the owner too: a commit made on `main` by mistake moves to a branch
+  with `git switch -c <branch>`.
+- **CI** is the last job of [`ci.yml`](.github/workflows/ci.yml): it passes when every other job of the run
+  passed, and it is the only required check. The other jobs can be renamed or split freely; `make test`
+  checks that the ruleset and the workflow still name the same job, and that the workflow runs on every
+  pull request.
+- **CI** must be reported by GitHub Actions (`integration_id` 15368, in the file, is its application): a
+  status of the same name sent by another tool does not count.
+- The branch of a pull request must hold the last commit of `main`: **CI** has then checked exactly what
+  the merge gives. When `main` moved in the meantime, `gh pr update-branch` or the button **Update branch**
+  merges `main` into the branch, and CI runs again.
+- No approving review is required: the repository has one maintainer, and GitHub does not let the author
+  of a pull request approve it. The checks take the place of the review.
+- The owner can merge a pull request before its checks pass (bypass "for pull requests only"): for an
+  emergency, not as a habit.
+- A merge commit keeps the commits of the branch, "Squash and merge" makes one of them. "Rebase and merge"
+  is switched off: GitHub cannot sign the commits it rewrites.
+- GitHub deletes the branch of a merged pull request (setting **Automatically delete head branches**).
+- A release tag that points to the wrong commit is not moved: the fix gets the next patch version.
+
+To change a rule: edit the file, merge it, then send it to GitHub (`gh` and `jq` are needed).
+
+```bash
+make rulesets                                    # update each ruleset on GitHub, or create it
+make rulesets-check                              # compare what GitHub holds with the files
+```
+
+GitHub writes every option of a rule in its copy, the ones a file leaves out too, with their default
+value. The files therefore list them all: a line of the comparison is then a real difference.
+
+### Signed commits
+
+`main` only takes signed commits, which GitHub shows as **Verified**. Anyone can write a name and an email
+in a commit; a signature proves that the commit comes from the holder of a key.
+
+```bash
+gpg --list-secret-keys --keyid-format=long       # 1. the key: its id follows the "/" of the line "sec"
+git config --global user.signingkey <key-id>     # 2. git signs with this key
+git config --global commit.gpgsign true          # 3. every commit is signed, without -S
+gpg --armor --export <key-id>                    # 4. the public key, to add on GitHub
+git log --format='%h %G? %s' -5                  # 5. check: G is a valid signature, N is none
+```
+
+- Steps 1 to 4 are done once per machine. Without a key yet, GitHub explains how to
+  [create one](https://docs.github.com/en/authentication/managing-commit-signature-verification/generating-a-new-gpg-key);
+  an SSH key can sign as well (`gpg.format ssh`). The public key goes in **Settings > SSH and GPG keys**.
+- The email of the key, the `user.email` of git and a verified email of the GitHub account must be the
+  same: otherwise GitHub shows **Unverified**, and the pull request cannot be merged.
+- GitHub signs the commits it makes itself: the merge commit of a pull request, a "Squash and merge", the
+  commits of Dependabot. Step 5 shows `E` for them, since the key of GitHub is not on the machine.
+- A contributor without a key can still open a pull request: the maintainer merges it with "Squash and
+  merge", which GitHub signs.
+
+## 🔐 Security settings
+
+Seven settings of GitHub complete the rulesets. They are kept on GitHub only, not in a file: this table is
+their reference, and `make github-settings` applies them.
+
+| Setting | What it does | Where, in **Settings** |
+| --- | --- | --- |
+| Secret scanning | GitHub reads the repository, its history included, and opens an alert for each token or key it recognises | **Advanced Security > Secret Protection** |
+| Push protection | a `git push` that carries such a secret is refused; the message gives the commit, the file and the line | **Advanced Security > Secret Protection > Push protection** |
+| Dependabot security updates | a pull request as soon as a dependency has a known vulnerability, without waiting for the scheduled run | **Advanced Security > Dependabot security updates** |
+| Private vulnerability reporting | the form [`SECURITY.md`](SECURITY.md) sends a reporter to: the report stays private until the fix is released | **Advanced Security > Private vulnerability reporting** |
+| Require actions to be pinned to a full-length commit SHA | GitHub refuses a run whose workflow calls an action by tag or by branch | **Actions > General > Actions permissions** |
+| Workflow permissions: Read repository contents and packages permissions | the token of a run can only read the repository, unless a job asks for more | **Actions > General > Workflow permissions** |
+| Allow GitHub Actions to create and approve pull requests: off | no workflow can open a pull request or approve one | **Actions > General > Workflow permissions** |
+
+- All seven are free for a public repository. The security updates need **Dependabot alerts**, on as well.
+- The `detect-private-key` hook only knows private keys; secret scanning and push protection know the
+  tokens of many services (GitHub, cloud providers, package registries).
+- A refused push never reached GitHub: remove the secret from the file, `git commit --amend --all` when it
+  is in the last commit, then push again. A secret named by an alert is already public: revoke it at its
+  service first, then remove it.
+- The rule on pinned actions repeats on GitHub what `make test` checks before the push.
+- Each workflow also declares its permissions itself (`permissions: {}` at the top of the file, then what
+  each job needs): the setting of GitHub is the safety net for a workflow that would not.
+- The repository stores no secret: the workflows only use the token of their run, which expires when the
+  job ends.
+- A pull request from a fork gets a read-only token, whatever its workflow asks for.
+
+To read them:
+
+```bash
+gh api repos/DmytroPalahin/git-cheat-sheet --jq .security_and_analysis
+gh api repos/DmytroPalahin/git-cheat-sheet/private-vulnerability-reporting
+gh api repos/DmytroPalahin/git-cheat-sheet/actions/permissions
+gh api repos/DmytroPalahin/git-cheat-sheet/actions/permissions/workflow
+```
 
 ## 🚀 Releasing (maintainers)
 
-1. In `CHANGELOG.md`, rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD`, add a new empty
-   `## [Unreleased]`, and update the links at the bottom.
-2. Set `version = "X.Y.Z"` in `pyproject.toml`, then commit: `🚀 chore(release): X.Y.Z`.
-3. Tag and push:
+A release is a pull request like any other change, then a tag on its merge commit:
+
+1. On a branch `release/X.Y.Z`: in `CHANGELOG.md`, rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD`,
+   add a new empty `## [Unreleased]`, and update the links at the bottom.
+2. Set `version = "X.Y.Z"` in `pyproject.toml` and run `uv lock`, then commit the three files:
+   `🚀 chore(release): X.Y.Z`.
+3. Open the pull request and merge it once CI is green.
+4. Tag the merge commit on `main` and push the tag:
 
    ```bash
-   git tag -a vX.Y.Z -m "vX.Y.Z"
-   git push origin main vX.Y.Z
+   git switch main && git pull
+   git log -1                                    # the merge commit of the release, and nothing after it
+   git tag -s vX.Y.Z -m "Git Cheat Sheet X.Y.Z"
+   git push origin vX.Y.Z
    ```
 
-4. The *Release* workflow builds the PDFs, attests their provenance and publishes a GitHub release with
+5. The *Release* workflow builds the PDFs, attests their provenance and publishes a GitHub release with
    the changelog section as notes. The README download links always point to the latest release.
+
+A release tag cannot be moved or deleted afterwards ([ruleset](#-branch-and-tag-rules)): check `git log -1`
+before `git tag`. A tag on the wrong commit stays, and the fix gets the next patch version.

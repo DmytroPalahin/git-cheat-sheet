@@ -80,3 +80,25 @@ jobs:
           path: dist/site
           retention-days: 14
           if-no-files-found: error
+
+  # One result for the whole run: the only check required to merge into main. The jobs
+  # above can be renamed or split without touching the ruleset.
+  ci:
+    name: CI # named in .github/rulesets/main.json: both change together
+    needs: [lint, test, build]
+    if: always() # also when a job above failed or was cancelled
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Every job above passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "results: $RESULTS"
+          for result in $RESULTS; do
+            if [ "$result" != "success" ]; then
+              echo "::error::a job of this run did not pass: $result"
+              exit 1
+            fi
+          done
