@@ -81,7 +81,7 @@ repos:
         files: ^(tools/|tests/|pyproject\.toml$|uv\.lock$)
         pass_filenames: false
       - id: pytest
-        name: pytest (tools, templates, rulesets, workflows, social preview)
+        name: pytest (tools, templates, rulesets, workflows, social preview, links)
         entry: uv run --quiet pytest -q
         language: unsupported
         files: ^(tools/|tests/|templates/|theme/|social-preview/|\.github/(rulesets|workflows)/|\.git(ignore|attributes)$|LICENSE$|pyproject\.toml$|uv\.lock$|.*\.md$)
