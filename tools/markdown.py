@@ -29,10 +29,14 @@ from tools import REPO_URL, ROOT
 from tools.slug import Slugger
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
     from pathlib import Path
     from urllib.parse import SplitResult
 
     from markdown_it.renderer import RendererHTML
+    from markdown_it.utils import EnvType, OptionsDict
+    from pygments.lexer import Lexer
+    from pygments.token import _TokenType
 
 CONTENT_MARKERS: re.Pattern[str] = re.compile(
     pattern=r"<!-- start:content -->\n(?P<content>.*?)<!-- end:content -->",
@@ -85,7 +89,9 @@ class CommandLexer(BashLexer):
         ],
     }
 
-    def get_tokens_unprocessed(self, text, stack=("root",)):
+    def get_tokens_unprocessed(
+        self, text: str, stack: tuple[str, ...] = ("root",)
+    ) -> Iterator[tuple[int, _TokenType, str]]:
         for index, token, value in super().get_tokens_unprocessed(
             text=text, stack=stack
         ):
@@ -117,7 +123,7 @@ class GitPatternLexer(RegexLexer):
 FORMATTER = HtmlFormatter(nowrap=True)
 
 
-def _lexer(language: str):
+def _lexer(language: str) -> Lexer:
     if language in SHELL_LANGUAGES:
         return CommandLexer()
     if language in {"gitignore", "gitattributes"}:
@@ -213,7 +219,13 @@ def strip_leading_emoji(text: str) -> str:
     return rest if rest and not any(char.isalnum() for char in head) else text
 
 
-def _render_fence(_renderer, tokens: list[Token], index: int, _options, _env) -> str:
+def _render_fence(
+    _renderer: RendererHTML,
+    tokens: list[Token],
+    index: int,
+    _options: OptionsDict,
+    _env: EnvType,
+) -> str:
     token: Token = tokens[index]
     language: str = (
         token.info.strip().split(maxsplit=1)[0] if token.info.strip() else ""
