@@ -54,7 +54,7 @@ def _git(*args: str) -> str | None:
         return None
     try:
         # git by its full path, with arguments written in this module
-        result: subprocess.CompletedProcess[str] = subprocess.run(  # noqa: S603
+        result: subprocess.CompletedProcess[str] = subprocess.run(
             args=[git, *args], cwd=ROOT, capture_output=True, text=True, check=False
         )
     except OSError:
@@ -363,7 +363,7 @@ def print_pdf(chrome: str, source: Path, target: Path) -> None:
         if os.environ.get("CI"):
             command.insert(1, "--no-sandbox")
         # the browser found above, with arguments built here
-        result: subprocess.CompletedProcess[str] = subprocess.run(  # noqa: S603
+        result: subprocess.CompletedProcess[str] = subprocess.run(
             args=command, capture_output=True, text=True, timeout=300, check=False
         )
     if (

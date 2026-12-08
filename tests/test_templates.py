@@ -23,7 +23,7 @@ def git(
 ) -> subprocess.CompletedProcess[str]:
     """Run the git found on PATH, by its full path, with the given environment."""
     # the arguments come from the tests themselves
-    return subprocess.run(  # noqa: S603
+    return subprocess.run(
         args=[str(object=GIT), *args],
         cwd=cwd,
         env=env,

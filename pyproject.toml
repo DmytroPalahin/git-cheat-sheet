@@ -30,7 +30,8 @@ Repository = "https://github.com/DmytroPalahin/git-cheat-sheet"
 Changelog = "https://github.com/DmytroPalahin/git-cheat-sheet/blob/main/CHANGELOG.md"
 
 [tool.uv]
-# The repository is documentation; the Python code is tooling, not a package to publish.
+# the repository is documentation: the Python code is its tooling, not a
+# package to build or publish, so `uv sync` only installs the dependencies
 package = false
 
 
@@ -52,6 +53,8 @@ force-exclude = true
 
 # roots of first-party code, for import sorting (relative to the project root)
 src = [
+    "scripts",
+    "src",
     "tests",
     "tools",
 ]
@@ -81,11 +84,14 @@ select = [
     "E",      # pycodestyle errors
     "W",      # pycodestyle warnings
     "B",      # flake8-bugbear: likely bugs
+    "ISC",    # flake8-implicit-str-concat: a missing comma between strings
     "PL",     # pylint rules
     "RUF",    # ruff-specific rules (RUF100: unused noqa)
     "BLE",    # flake8-blind-except: no silent `except Exception`
+    "TRY",    # tryceratops: raise and log exceptions properly
     "DTZ",    # flake8-datetimez: no naive datetimes
     "LOG",    # flake8-logging: logging misuse
+    "G",      # flake8-logging-format: no f-strings in logging calls
     "PGH",    # pygrep-hooks: no blanket `# noqa` / `# type: ignore`
     "T10",    # flake8-debugger: no leftover breakpoint() / pdb
     "I",      # isort: import sorting
@@ -102,6 +108,7 @@ select = [
     "C90",    # mccabe complexity
     "ARG",    # flake8-unused-arguments
     "T20",    # flake8-print
+    "ANN",    # flake8-annotations: every function signature is typed
     "TC",     # flake8-type-checking
     "TID",    # flake8-tidy-imports
     "ICN",    # flake8-import-conventions: np, pd, plt
@@ -113,7 +120,11 @@ select = [
 ]
 
 ignore = [
-    "E501",   # line length is the formatter's job; long strings and URLs stay
+    "E501",     # line length is the formatter's job; long strings and URLs stay
+    "TRY003",   # a message built where the exception is raised is fine
+    "ANN401",   # Any is sometimes the honest annotation
+    "S603",     # fires on every subprocess call (false positives, per ruff docs)
+    "S607",     # "git" or "ffmpeg" by name; absolute paths are not portable
 ]
 
 # keep unused imports on save and on `ruff check --fix`;
@@ -157,11 +168,61 @@ force-sort-within-sections = true
     "PLR2004",  # magic values are normal in assertions
     "PLR0913",  # tests can take many fixtures
     "ARG001",   # fixtures used only for their side effects
+    "ANN",      # test functions need no annotations
+]
+
+# every LeetCode solution file carries its own tests
+"**/leet_code/**/*.py" = [
+    "T201",     # print is acceptable while working on a solution
+    "S101",     # assert is expected in tests
+    "S108",     # temporary paths are acceptable in tests
+    "PLR2004",  # magic values are normal in puzzles and assertions
+    "PLR0913",  # some problems define functions with many arguments
+    "ARG001",   # a signature given by the problem may leave arguments unused
+    "ARG002",   # the same for methods of class Solution
+    "N802",     # method names given by LeetCode: isValidSudoku
+    "N803",     # argument names given by LeetCode: numCourses
+    "A002",     # argument names given by LeetCode can shadow builtins
+    "ANN",      # helper and test functions need no annotations
+]
+
+"**/scripts/**/*.py" = [
+    "T201",   # command-line scripts print their output
 ]
 
 # the command-line tools of this repository (python -m tools.<name>)
 "**/tools/**/*.py" = [
-    "T201",   # command-line scripts print their output
+    "T201",   # they print their report
+]
+
+"**/docs/**/*.py" = [
+    "T201",
+    "S101",
+    "S108",
+    "PLR2004",
+    "PLR0913",
+    "ANN",
+]
+
+"**/notebooks/**/*.py" = [
+    "T201",     # print is normal in notebooks
+    "S101",     # assert can be useful during exploration
+    "E402",     # imports do not always appear in the first cell
+    "PLR2004",  # exploratory code frequently uses literal values
+    "N806",     # X, X_train: math and ML naming
+    "N816",     # X_train at the top level of a notebook
+    "ANN",      # exploratory functions need no annotations
+]
+
+"*.ipynb" = [
+    "T201",
+    "S101",
+    "E402",
+    "PLR2004",
+    "N806",
+    "N816",
+    "A004",     # `from IPython.display import display`, which ty needs
+    "ANN",
 ]
 
 "**/__init__.py" = [
@@ -176,6 +237,15 @@ force-sort-within-sections = true
 # a warning in the editor also fails `ty check` in the terminal and CI
 error-on-warning = true
 
+# rules that ty leaves off by default; the editor reads this table too
+[tool.ty.rules]
+# a name that is assigned only in some branches (NameError at runtime)
+possibly-unresolved-reference = "error"
+# bare `list`, `dict`, `Callable` in annotations: write list[str], dict[str, int]
+missing-type-argument = "error"
+# `# ty: ignore` must name the rule, as PGH requires for noqa and type: ignore
+blanket-ignore-comment = "error"
+
 
 # -----------------------------------------------------------------------------
 # pytest (native TOML table, pytest 9+)
@@ -183,10 +253,11 @@ error-on-warning = true
 [tool.pytest]
 minversion = "9.0"
 testpaths = ["tests"]
-# importlib mode is pytest's recommendation for new projects; tools/ is not an
-# installed package (package = false above), so the project root goes on the path
-addopts = ["-ra", "--import-mode=importlib"]
+# nothing is installed (package = false above): the tests import `tools`
+# from the root of the repository, found through this line
 pythonpath = ["."]
+# importlib mode is pytest's recommendation for new projects
+addopts = ["-ra", "--import-mode=importlib"]
 # strict config, markers, xfail and parametrize ids
 strict = true
 # every warning is an error; silence third-party ones one by one, e.g.
