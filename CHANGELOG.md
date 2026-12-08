@@ -28,6 +28,10 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
   and agent memory of Claude Code. Its header lists three commands that explain why a path is ignored.
 - `templates/default.gitattributes` has two more optional lines, commented out: `working-tree-encoding` for
   files kept in UTF-16 and `export-subst` for the version that setuptools-scm reads in a source archive.
+- A social preview, the image a shared link to the repository shows: `social-preview/social-preview.html`,
+  drawn like the cover of the PDFs, and `make social`, which renders it with Chrome in a dark and a light
+  theme (2560 × 1280 px). Tests check the size of the images and that the commands they show are rows of
+  the cheat sheet.
 - A release is published only when the checks of CI pass on the tagged commit: `release.yml` calls
   `ci.yml` before it builds the PDFs. Three tests read this from the workflows.
 - Hooks: `check-json` reads the rulesets, and `pytest` runs when a commit has a file the tests read.
