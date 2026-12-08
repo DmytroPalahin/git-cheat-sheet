@@ -8,8 +8,24 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
 
 ## [Unreleased]
 
+### Added
+
+- Rulesets, kept in `.github/rulesets/`: `main` only changes through a pull request whose `CI` check passed
+  on a branch up to date with `main`, with signed commits, no force push and no deletion, for the owner too;
+  a release tag `v*` can no longer be moved or deleted. `make rulesets` sends them to GitHub, and
+  `make rulesets-check` compares what GitHub holds with the files.
+- CI: a `CI` job gives one result for the whole run, the only check required to merge.
+- `tests/test_rulesets.py` and `tests/test_workflows.py`: the required check is a job of the workflow, the
+  workflow runs on every pull request, the rules of `main` and of the tags are the expected ones, and every
+  action of the workflows is pinned to a commit hash.
+- GitHub settings: secret scanning, push protection, Dependabot security updates, private vulnerability
+  reporting (the form `SECURITY.md` points to), and the rule that refuses a run whose actions are not pinned
+  to a commit hash. `make github-settings` applies them, and `CONTRIBUTING.md` lists them in a new section.
+
 ### Changed
 
+- A change now starts with an issue and goes through a branch and a pull request, releases included:
+  `CONTRIBUTING.md` gives the commands, and describes how commits are signed.
 - The Python tooling follows the maintainer's uv template: the same Ruff rules and formatting, type checking
   with ty in the hooks and CI, strict pytest settings and branch coverage of `tools/`.
 - The Python code passes arguments by keyword wherever a signature allows and annotates the variables that
