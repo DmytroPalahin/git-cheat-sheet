@@ -1,5 +1,8 @@
 name: Pages
 
+# The website and its PDFs, built from main and published on GitHub Pages: after each
+# change of the content, of the theme or of the build tools, and after a release.
+
 on:
   push:
     branches: [main]
@@ -12,13 +15,20 @@ on:
       - "pyproject.toml"
       - "uv.lock"
       - ".github/workflows/pages.yml"
-  workflow_dispatch: # also started by the Release workflow, whose events cannot trigger workflows
+  workflow_dispatch: # manual run; release.yml also starts it, once the release is published
 
-permissions: {}
+permissions: {} # each job asks for what it needs
+
+defaults:
+  run:
+    shell: bash # bash -eo pipefail: a command that fails inside a pipe fails its step
+
+env:
+  UV_LOCKED: "1" # uv uses the versions of uv.lock and fails if it is out of date
 
 concurrency:
   group: pages
-  cancel-in-progress: false
+  cancel-in-progress: false # a deployment that started finishes; the next one waits
 
 jobs:
   build:
@@ -28,22 +38,30 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0 # tags: a release build prints its tag as the version
-          persist-credentials: false
-      - name: Install fonts
+          fetch-depth: 0 # with the tags: built on the commit of a release, the site prints its version
+          persist-credentials: false # the token of the run does not stay in .git/config
+
+      - name: Install the fonts of the PDFs
         run: |
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends fonts-inter fonts-jetbrains-mono fonts-noto-color-emoji
-      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
         with:
-          enable-cache: false # no cache in a publishing workflow
+          enable-cache: false # no cache in a job that publishes: nothing comes from an earlier run
+
       - name: Install the Python environment
-        run: uv sync --locked
+        run: uv sync
+
       - name: Build the PDFs and the website
-        run: make site
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        run: make site # the PDFs are printed by the Chrome of the runner
+
+      - name: Upload the website
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: dist/site
 
@@ -53,11 +71,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
-      pages: write
-      id-token: write
+      pages: write # publish the website
+      id-token: write # prove to Pages that the deployment comes from this workflow
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - id: deployment
+      - name: Deploy the website
+        id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

@@ -28,6 +28,10 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
   and agent memory of Claude Code. Its header lists three commands that explain why a path is ignored.
 - `templates/default.gitattributes` has two more optional lines, commented out: `working-tree-encoding` for
   files kept in UTF-16 and `export-subst` for the version that setuptools-scm reads in a source archive.
+- A release is published only when the checks of CI pass on the tagged commit: `release.yml` calls
+  `ci.yml` before it builds the PDFs. Three tests read this from the workflows.
+- Hooks: `check-json` reads the rulesets, and `pytest` runs when a commit has a file the tests read.
+  `CONTRIBUTING.md` lists every hook, and how each dependency is pinned and updated.
 
 ### Changed
 
@@ -40,6 +44,13 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
   and a typed return), type checking with ty in the hooks and CI (three more rules: a name assigned in some
   branches only, a bare `list` or `dict` in an annotation, a `# ty: ignore` without its rule), strict pytest
   settings and branch coverage of `tools/`.
+- Ruff, ty, pytest and zizmor run as hooks with the versions of `uv.lock`, the ones `make`, the editor and
+  CI use; Ruff was pinned a second time by the `rev` of its hook. actionlint reads the `run` steps with
+  the shellcheck of `uv.lock`. `make lint` runs every hook but the tests, which `make test` runs.
+- Dependabot runs on the 1st and the 15th of each month instead of every Monday, and its commits share
+  one prefix, `👷 build(deps)`.
+- Workflows: a `run` step fails when a command of a pipe fails, uv installs the versions of `uv.lock`
+  only (`UV_LOCKED`), every step has a name, and zizmor asks GitHub about the pinned actions in CI.
 - The Python code passes arguments by keyword wherever a signature allows and annotates the variables that
   hold a computed value.
 - `.editorconfig` is the maintainer's template with a section for this repository: it now says that TOML

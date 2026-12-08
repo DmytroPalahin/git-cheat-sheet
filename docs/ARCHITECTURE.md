@@ -116,7 +116,8 @@ a pre-commit hook and therefore in CI.
 
 ## 🛡️ Quality gates
 
-Everything CI checks runs locally with `make check`, through the same pre-commit configuration:
+Everything CI checks runs locally with `make check`, through the same pre-commit configuration and with
+the same versions of the tools, those of `uv.lock`:
 
 | Area | Tools |
 | --- | --- |
@@ -124,7 +125,7 @@ Everything CI checks runs locally with `make check`, through the same pre-commit
 | Python | Ruff (lint and format) and ty (types), with the rules of the maintainer's uv template, kept whole: typed signatures, keyword arguments and typed variables in `tools/`; pytest, with coverage on demand (`uv run pytest --cov`) |
 | Editor | `.editorconfig`, the maintainer's template with a section for this repository: encoding, line endings and indentation of each kind of file |
 | Templates | pytest runs real `git check-ignore` and `git check-attr` against both templates |
-| Workflows | actionlint, zizmor, check-jsonschema (workflows and Dependabot) |
+| Workflows | actionlint (with shellcheck on the `run` steps), zizmor, check-jsonschema (workflows and Dependabot); pytest reads what no run of CI reaches: the rulesets, the pins of the actions, the path of a release |
 | Repository | large files, merge conflicts, private keys, line endings, trailing whitespace |
 | History | `CHANGELOG.md` format, commit messages (Conventional Commits, optional leading emoji) |
 
@@ -135,23 +136,25 @@ flowchart LR
     PRQ["pull request"] --> CI["CI: lint · test · build"]
     PUSH["push to main"] --> CI
     PUSH --> PAGES["Pages: build site → deploy"]
-    TAG["tag vX.Y.Z"] --> REL["Release: PDFs → attest → GitHub release"]
+    TAG["tag vX.Y.Z"] --> REL["Release: jobs of CI → PDFs → attest → GitHub release"]
     REL -. starts .-> PAGES
-    CRON["weekly"] --> LINKS["Links: lychee"]
-    CRON --> DEP["Dependabot: actions · uv · pre-commit"]
+    WEEK["weekly"] --> LINKS["Links: lychee"]
+    MONTH["1st and 15th"] --> DEP["Dependabot: actions · uv · pre-commit"]
 ```
 
 | Workflow | Trigger | Does |
 | --- | --- | --- |
-| `ci.yml` | push to `main`, pull requests | pre-commit, pytest, builds the PDFs and site and uploads them as an artifact |
+| `ci.yml` | push to `main`, pull requests, called by `release.yml` | the hooks, pytest, builds the PDFs and site and uploads them as an artifact; its last job, `CI`, is the check the ruleset of `main` requires |
 | `pages.yml` | content changes on `main`, started by each release | builds the website with the PDFs and deploys it to GitHub Pages |
-| `release.yml` | tag `vX.Y.Z` | builds the PDFs with the tag as version, attests provenance, publishes the release with the changelog section as notes |
+| `release.yml` | tag `vX.Y.Z` | runs the jobs of `ci.yml` on the tagged commit; when they pass, builds the PDFs with the tag as version, attests provenance, publishes the release with the changelog section as notes |
 | `links.yml` | weekly, Markdown pull requests | checks every link and anchor with lychee |
 
 **Supply-chain hardening:** every action is pinned to a full commit SHA (Dependabot keeps them current
-with a 7-day cooldown), `permissions` default to none and each job asks only for what it needs,
-checkouts do not persist credentials, publishing workflows do not use caches, and zizmor audits the
-workflows on every commit.
+with a 7-day cooldown, and GitHub refuses a run that calls an action by tag), `permissions` default to
+none and each job asks only for what it needs, checkouts do not persist credentials, the jobs that
+publish do not use caches, uv installs the versions of `uv.lock` only (`UV_LOCKED`), a `run` step fails
+when a command of a pipe fails, `release.yml` calls `ci.yml` as the file of the running commit (`$/`),
+and zizmor audits the workflows on every commit.
 
 ## 🏷️ Versioning and releases
 

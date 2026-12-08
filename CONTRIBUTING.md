@@ -33,7 +33,9 @@ Requirements: [uv](https://docs.astral.sh/uv/), Git, GNU Make and Google Chrome 
 
 ```bash
 make setup                                       # Python environment and Git hooks
-make check                                       # everything CI checks: hooks, tests, translations
+make check                                       # everything CI checks: make lint, then make test
+make lint                                        # every hook on every file, except the tests
+make test                                        # the tests
 make pdf                                         # dist/pdf/git-cheat-sheet-{en,fr,ru,uk}.pdf
 make site && make serve                          # the website on http://localhost:8000
 make help                                        # every target
@@ -95,6 +97,41 @@ right when it is saved and the hooks have nothing to repair:
 uvx editorconfig "$PWD/<file>"                   # the rules that apply to a file
 uvx --from editorconfig-checker ec -disable-indent-size -disable-max-line-length # every tracked file
 ```
+
+### Pre-commit hooks
+
+`make setup` installs the hooks of [`.pre-commit-config.yaml`](.pre-commit-config.yaml): git runs them before
+each commit, on the files of the commit, and the last one on its message. `make lint` and CI run them on
+every file.
+
+| Hook | What it checks | Repairs the file |
+| --- | --- | :---: |
+| `check-yaml`, `check-toml`, `check-json` | the syntax of the workflows, the issue forms, `dependabot.yml`, `pyproject.toml` and the rulesets | no |
+| `check-merge-conflict`, `check-case-conflict` | a conflict marker left in a file; two names that differ only by case | no |
+| `check-added-large-files` | a file over 500 KB: the PDFs are built by CI, never committed | no |
+| `detect-private-key` | a private key in a file | no |
+| `end-of-file-fixer`, `mixed-line-ending`, `trailing-whitespace` | one newline at the end of a file, `LF` line endings, no space at the end of a line (in Markdown two stay: a line break) | yes |
+| `markdownlint-cli2` | the Markdown rules of `.markdownlint-cli2.yaml` | no |
+| `check-github-workflows`, `check-dependabot` | the workflows and `dependabot.yml` against the schemas of GitHub | no |
+| `actionlint` | the syntax and the expressions of the workflows, and the shell of their `run` steps, read by shellcheck | no |
+| `ruff-check`, `ruff-format` | lint and formatting of the Python code | yes |
+| `ty` | the types, when the commit has Python code, `pyproject.toml` or `uv.lock` | no |
+| `pytest` | the tests, when the commit has a file they read: code, templates, theme, workflows, rulesets, Markdown | no |
+| `zizmor` | the security of the workflows, of `dependabot.yml` and of the hooks file | no |
+| `i18n` | the translations have the structure of the English files | no |
+| `changelog` | `CHANGELOG.md` follows Keep a Changelog | no |
+| `commit-msg` | the message of the commit ([convention](#-commit-messages)) | no |
+
+- A hook that repairs a file stops the commit: look at the change, `git add` it and commit again.
+- Ruff, ty, pytest and zizmor run with `uv run`: their versions are the ones of `uv.lock`, the same in the
+  editor, in `make` and in CI. actionlint starts through `uv run` too, and so reads the `run` steps with
+  the shellcheck of `uv.lock`.
+- The other hooks come from their own repositories, at the `rev` written in the file. pre-commit builds
+  each one in its own environment the first time, and downloads Node (markdownlint) and Go (actionlint)
+  when the machine has none.
+- `make lint` runs every hook on every file except `pytest`, which `make test` runs; `make check` runs
+  both, as CI does. In CI, zizmor also asks GitHub whether a pinned action has a known vulnerability.
+- `git commit --no-verify` skips the hooks; CI still runs them.
 
 ## 📝 Commit messages
 
@@ -247,6 +284,27 @@ gh api repos/DmytroPalahin/git-cheat-sheet/actions/permissions
 gh api repos/DmytroPalahin/git-cheat-sheet/actions/permissions/workflow
 ```
 
+## 📦 Dependencies
+
+Every dependency is pinned, and [Dependabot](.github/dependabot.yml) proposes the updates:
+
+| Kind | Pinned in | Updated by hand with |
+| --- | --- | --- |
+| Python packages: markdown-it-py and Pygments, and the `dev` tools (Ruff, ty, pytest, pre-commit, zizmor, shellcheck) | `pyproject.toml` (lowest versions) and `uv.lock` (exact versions and hashes) | `uv lock --upgrade` |
+| GitHub Actions | the workflows: a commit hash, with the version in a comment | the hash and the comment of each `uses:` line |
+| Hooks of other repositories: pre-commit-hooks, markdownlint-cli2, check-jsonschema, actionlint | the `rev` of `.pre-commit-config.yaml` | `uv run pre-commit autoupdate` |
+
+- Dependabot runs on the 1st and the 15th of each month and opens at most one pull request per kind. A
+  version is proposed once it is seven days old: a compromised release is usually withdrawn sooner.
+  Security updates do not wait for these dates.
+- Its commits read `👷 build(deps): …`. Merge a pull request of Dependabot once its checks are green; the
+  ruleset of `main` then asks to bring the next one up to date with `main` (the button "Update branch").
+- Add or remove a Python package with `uv add <package>` or `uv remove <package>` (`--dev` for a tool): uv
+  writes `pyproject.toml` and `uv.lock`. Never edit `uv.lock` by hand.
+- CI sets `UV_LOCKED=1`: uv installs exactly the versions of `uv.lock`, and fails when the file no longer
+  matches `pyproject.toml` (`uv lock --check` says the same locally).
+- `make update` runs the two commands of the table.
+
 ## 🚀 Releasing (maintainers)
 
 A release is a pull request like any other change, then a tag on its merge commit:
@@ -265,8 +323,11 @@ A release is a pull request like any other change, then a tag on its merge commi
    git push origin vX.Y.Z
    ```
 
-5. The *Release* workflow builds the PDFs, attests their provenance and publishes a GitHub release with
-   the changelog section as notes. The README download links always point to the latest release.
+5. The *Release* workflow first runs the jobs of *CI* on the tagged commit. When they pass, it builds the
+   PDFs, attests their provenance, publishes a GitHub release with the changelog section as notes, and
+   starts *Pages*, so that the website prints the new version. The README download links always point to
+   the latest release.
 
 A release tag cannot be moved or deleted afterwards ([ruleset](#-branch-and-tag-rules)): check `git log -1`
-before `git tag`. A tag on the wrong commit stays, and the fix gets the next patch version.
+before `git tag`. A tag on the wrong commit stays, and the fix gets the next patch version. The same
+holds when a check of the release run fails: nothing is published, and the next version carries the fix.

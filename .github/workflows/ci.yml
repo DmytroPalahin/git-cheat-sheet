@@ -1,14 +1,30 @@
 name: CI
 
+# The checks of the repository: the hooks on every file, the tests, and a build of the
+# PDFs and of the website. They run on every pull request and on main, and on the tagged
+# commit of a release, called by release.yml.
+
 on:
   push:
     branches: [main]
+  # every pull request, without path filters: the ruleset of main requires the CI job
+  # below, which must report on each one
   pull_request:
-  workflow_dispatch:
+  workflow_dispatch: # manual run from the Actions tab
+  workflow_call: # release.yml: no release when a check fails
 
-permissions: {}
+permissions: {} # each job asks for what it needs
+
+defaults:
+  run:
+    shell: bash # bash -eo pipefail: a command that fails inside a pipe fails its step
+
+env:
+  UV_LOCKED: "1" # uv uses the versions of uv.lock and fails if it is out of date
 
 concurrency:
+  # called by release.yml, this group reads "Release-<ref>": the group of release.yml
+  # must not be the same name, in any case of letters, or GitHub cancels the run
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
@@ -20,20 +36,31 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+          persist-credentials: false # the token of the run does not stay in .git/config
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
         with:
           enable-cache: true
+
       - name: Install the Python environment
-        run: uv sync --locked
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        run: uv sync
+
+      - name: Restore the environments of the hooks
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/pre-commit
           key: pre-commit-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml') }}
-      - name: Run the pre-commit hooks
-        run: uv run pre-commit run --all-files --show-diff-on-failure
+
+      - name: Pre-commit hooks, on every file
+        env:
+          # with a token, zizmor also asks GitHub: a known vulnerability in an action, a
+          # commit hash that is not of the repository of the action
+          GH_TOKEN: ${{ github.token }}
+        run: make lint # every hook but pytest: the Test job runs it
 
   test:
     name: Test
@@ -42,16 +69,21 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+          persist-credentials: false # the token of the run does not stay in .git/config
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
         with:
           enable-cache: true
+
       - name: Install the Python environment
-        run: uv sync --locked
-      - name: Run the tests
-        run: uv run pytest
+        run: uv sync
+
+      - name: Unit tests
+        run: make test
 
   build:
     name: Build PDFs and website
@@ -60,21 +92,29 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          persist-credentials: false
-      - name: Install fonts
+          persist-credentials: false # the token of the run does not stay in .git/config
+
+      - name: Install the fonts of the PDFs
         run: |
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends fonts-inter fonts-jetbrains-mono fonts-noto-color-emoji
-      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
         with:
           enable-cache: true
+
       - name: Install the Python environment
-        run: uv sync --locked
+        run: uv sync
+
       - name: Build the PDFs and the website
-        run: make site
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        run: make site # the PDFs are printed by the Chrome of the runner
+
+      - name: Upload the website and the PDFs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: git-cheat-sheet
           path: dist/site
