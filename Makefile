@@ -8,10 +8,12 @@ UV     ?= uv
 PYTHON := $(UV) run python
 PORT   ?= 8000
 VERSION ?=
+# social: one theme (dark or light), or both when empty
+THEME  ?=
 # the repository on GitHub: github-settings, rulesets and rulesets-check talk to it
 REPO   ?= DmytroPalahin/git-cheat-sheet
 
-.PHONY: help setup lint test i18n changelog check html pdf site build serve links notes update clean \
+.PHONY: help setup lint test i18n changelog check html pdf site build serve social links notes update clean \
 	github-settings rulesets rulesets-check
 
 help: ## Show this help
@@ -50,6 +52,9 @@ build: site ## Build everything (website and PDFs)
 
 serve: ## Serve dist/site on http://localhost:$(PORT)
 	$(PYTHON) -m http.server $(PORT) --directory dist/site
+
+social: ## Build the social preview into social-preview/, e.g. make social THEME=dark (needs Chrome or Chromium)
+	$(PYTHON) -m tools.social $(if $(THEME),--theme $(THEME))
 
 links: ## Check the links of every Markdown file (needs lychee)
 	lychee --config .lychee.toml --no-progress './**/*.md'
