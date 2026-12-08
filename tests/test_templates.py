@@ -71,6 +71,27 @@ IGNORED = [
     "paper.synctex(busy)",
     "debug.log",
     "/.claude/settings.local.json",
+    "db.sqlite3-journal",
+    "cache.db-journal",
+    "analysis/model.duckdb.wal",
+    ".Rhistory",
+    "project/.Renviron",
+    "id_ecdsa",
+    "server.ppk",
+    "client_secret_1234.apps.googleusercontent.com.json",
+    "token.json",
+    "kubeconfig",
+    "staging.kubeconfig",
+    "dump.rdb",
+    "appendonly.aof",
+    "mlartifacts/0/model/MLmodel",
+    "catboost_info/learn_error.tsv",
+    "notebooks/curve.sage.py",
+    ".pybuilder/plugins/requirements.txt",
+    "cython_debug/module.c",
+    "compose.override.yml",
+    "/.claude/worktrees/feature/README.md",
+    "/.claude/agent-memory/notes.md",
 ]
 
 KEPT = [
@@ -95,6 +116,11 @@ KEPT = [
     "Icon.png",
     "CLAUDE.md",
     ".claude/settings.json",
+    "notebooks/curve.sage",
+    "src/token.py",
+    "docs/kubeconfig.md",
+    "compose.yml",
+    "packages/app/.claude/agent-memory/notes.md",
 ]
 
 

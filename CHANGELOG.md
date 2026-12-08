@@ -21,11 +21,20 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
 - GitHub settings: secret scanning, push protection, Dependabot security updates, private vulnerability
   reporting (the form `SECURITY.md` points to), and the rule that refuses a run whose actions are not pinned
   to a commit hash. `make github-settings` applies them, and `CONTRIBUTING.md` lists them in a new section.
+- `templates/default.gitignore` follows the maintainer's new default: a *databases* block gathers the SQLite
+  and DuckDB rules and adds the rollback journals, an *r* block ignores the session files of R, and the
+  template also ignores Google OAuth client files and tokens, kubeconfig files, ECDSA and PuTTY keys, Redis
+  dumps, the artefacts of an MLflow server and of CatBoost, `cython_debug/`, `.pybuilder/`, and the worktrees
+  and agent memory of Claude Code. Its header lists three commands that explain why a path is ignored.
+- `templates/default.gitattributes` has two more optional lines, commented out: `working-tree-encoding` for
+  files kept in UTF-16 and `export-subst` for the version that setuptools-scm reads in a source archive.
 
 ### Changed
 
 - A change now starts with an issue and goes through a branch and a pull request, releases included:
   `CONTRIBUTING.md` gives the commands, and describes how commits are signed.
+- The `.gitignore` and `.gitattributes` of the repository are rebuilt from the new templates, and the guide
+  describes the new blocks in the four languages.
 - The Python tooling follows the maintainer's uv template: the same Ruff rules and formatting, type checking
   with ty in the hooks and CI, strict pytest settings and branch coverage of `tools/`.
 - The Python code passes arguments by keyword wherever a signature allows and annotates the variables that

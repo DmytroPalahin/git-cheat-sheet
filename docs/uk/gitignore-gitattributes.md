@@ -95,6 +95,7 @@ git rm -r --cached . && git add .                # заново застосув
 | github | нічого | `.github/` закоментовано: workflows треба комітити |
 | IDE settings, vim, emacs, pycharm, vscode | файли JetBrains, VS Code, Eclipse, Sublime Text, Vim і Emacs | видаліть рядок, якщо ваша команда спільно використовує ці налаштування |
 | macOS, windows, linux | метадані операційної системи, інсталяційні пакети Windows | `Icon[^[:alnum:]]` відповідає файлу `Icon\r` у macOS |
+| databases | бази даних SQLite з їхнім журналом, журналом випереджувального запису та файлом спільної пам’яті, бази даних DuckDB | `*.db` також відповідає файлу `Thumbs.db` з Windows |
 | c extensions, cmake build trees, coverage and fuzzing by-products, flex | об’єктні файли, бібліотеки, дерева збирання CMake, артефакти покриття й фазингу, згенеровані лексичні аналізатори | |
 | python / uv, packaging, pyinstaller, installer logs, unit test / coverage reports, mypy / pytest caches, pyre | байт-код, пакування, PyInstaller, покриття, засоби перевірки типів | `lib/` закоментовано навмисно |
 | translations, django, flask, scrapy, sphinx, pybuilder, jupyter notebook, ipython, celery, sageMath, mkdocs, kedro-viz | побічні файли фреймворків та інструментів Python | `notebooks/**` закоментовано: ноутбуки залишаються в репозиторії |
@@ -104,20 +105,21 @@ git rm -r --cached . && git add .                # заново застосув
 | temp, link checker cache, other, archives | тимчасові файли, резервні копії, журнали, залишки патчів, `tmp/`, архіви, журнали `screen`, кеш lychee | |
 | vendored dependencies (go, php, ruby) | `vendor/` | видаліть рядок, якщо проєкт комітить свої залежності |
 | private documents, generated documentation | `/references/`, `/docs/api/` | |
-| airflow, data / ml tooling | локальна конфігурація Airflow, експерименти, ваги моделей, бази даних DuckDB, W&B, Lightning, кеш DVC, Spark, dbt, Databricks | зберігайте великі артефакти в DVC, Git LFS або об’єктному сховищі; рядки Hydra закоментовані |
+| airflow, data / ml tooling | локальна конфігурація Airflow, експерименти, ваги моделей, W&B, Lightning, CatBoost, кеш DVC, Spark, dbt, Databricks | зберігайте великі артефакти в DVC, Git LFS або об’єктному сховищі; рядки Hydra закоментовані |
 | java | класи, архіви, побічні файли Gradle і Maven | |
 | julia | `Manifest.toml` | `Project.toml` залишається в репозиторії |
-| secrets and credentials | ключі, сертифікати, `.netrc`, `.pypirc`, хмарні облікові дані, секрети Streamlit, `.envrc` | `*.key` також відповідає файлам Keynote |
+| r | файли сесії R (`.Rhistory`, `.RData`, `.Rproj.user/`), `.Renviron`, `.httr-oauth` | у двох останніх можуть бути токени й паролі |
+| secrets and credentials | ключі, сертифікати, `.netrc`, `.pypirc`, хмарні облікові дані, клієнтські файли й токени Google OAuth, облікові дані кластерів Kubernetes, секрети Streamlit, `.envrc` | `*.key` також відповідає файлам Keynote |
 | terraform / IaC | конфігурація CLI, стан, плани, файли змінних, результати CDK, SAM і Serverless | `.terraform.lock.hcl` залишається в репозиторії |
-| docker / local services | перевизначення compose, томи локальних баз даних | |
-| ai assistants | локальний стан Claude Code і Aider | спільні `CLAUDE.md` і `.claude/settings.json` залишаються в репозиторії |
+| docker / local services | перевизначення compose, томи локальних баз даних, дампи Redis | |
+| ai assistants | локальний стан Claude Code і Aider, робочі дерева й пам’ять агентів Claude Code | спільні `CLAUDE.md` і `.claude/settings.json` залишаються в репозиторії |
 | lockfiles | нічого | нагадування, що lock-файли комітять |
 | .gitkeep | `!.gitkeep` | має залишатися останнім правилом |
 
-Блок містить правила того інструмента, з якого він походить, але деякі з них діють у будь-якому проєкті: `*.db`
-у *pycharm* ігнорує ще й бази даних SQLite та файл `Thumbs.db` з Windows, `*.sqlite` і `*.sqlite3` у *django* —
-будь-які файли SQLite, `*.gz` у *latex* і `*.tgz` у *temp* — будь-які архіви цього формату. Якщо файл
-ігнорується несподівано, `git check-ignore -v <path>` покаже рядок, який за це відповідає.
+Блок містить правила того інструмента, з якого він походить, але деякі з них діють у будь-якому проєкті:
+`*.db` у *databases* ігнорує ще й файл `Thumbs.db` з Windows, `*.gz` у *latex* і `*.tgz` у *temp* — будь-які
+архіви цього формату. Якщо файл ігнорується несподівано, `git check-ignore -v <path>` покаже рядок, який за це
+відповідає: цю команду і ще дві наведено в заголовку шаблону.
 
 ### 📁 Теки даних, журналів і облікових даних
 
@@ -260,7 +262,7 @@ git lfs migrate import --include="*.psd"         # перенести файли
 | minified files and source maps | `-diff`: один величезний рядок порівнювати немає сенсу |
 | binary files | зображення, документи, архіви, шрифти, аудіо та відео, дані та моделі, бази даних, скомпільовані файли |
 | github language bar | сторонній код, документацію і допоміжні скрипти виключено зі статистики; закоментовані рядки враховують Markdown і файли README |
-| optional | Git LFS, nbstripout, nbdime, злиття union, проєкти VBA, `export-ignore`: закоментовані, потребують додаткового налаштування або змінюють поведінку Git |
+| optional | Git LFS, nbstripout, nbdime, злиття union, проєкти VBA, файли в UTF-16, `export-ignore`, `export-subst`: закоментовані, потребують додаткового налаштування або змінюють поведінку Git |
 
 ## 🔄 Впровадження шаблонів у наявному репозиторії
 
