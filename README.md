@@ -900,8 +900,9 @@ git repo info --all                              # repository metadata: hash, re
 
 ## 🤝 Contributing
 
-Corrections, new commands and translations are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md): every change
-lands in every language, and `make check` runs the same checks as CI.
+Corrections, new commands and translations are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md): a change
+starts with an issue and arrives through a pull request, it lands in every language, and `make check` runs
+the same checks as CI.
 
 ## 📄 License
 
