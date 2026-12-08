@@ -95,6 +95,7 @@ git rm -r --cached . && git add .                # заново применит
 | github | ничего | `.github/` закомментирован: workflows нужно коммитить |
 | IDE settings, vim, emacs, pycharm, vscode | файлы JetBrains, VS Code, Eclipse, Sublime Text, Vim и Emacs | удалите строку, если ваша команда делится этими настройками |
 | macOS, windows, linux | метаданные операционных систем, установочные пакеты Windows | `Icon[^[:alnum:]]` совпадает с файлом `Icon\r` в macOS |
+| databases | базы SQLite с их журналом, журналом упреждающей записи и файлом разделяемой памяти, базы DuckDB | `*.db` также совпадает с `Thumbs.db` из Windows |
 | c extensions, cmake build trees, coverage and fuzzing by-products, flex | объектные файлы, библиотеки, деревья сборки CMake, артефакты покрытия и фаззинга, сгенерированные лексеры | |
 | python / uv, packaging, pyinstaller, installer logs, unit test / coverage reports, mypy / pytest caches, pyre | байт-код, упаковка, PyInstaller, покрытие, проверка типов | `lib/` закомментирован намеренно |
 | translations, django, flask, scrapy, sphinx, pybuilder, jupyter notebook, ipython, celery, sageMath, mkdocs, kedro-viz | побочные файлы фреймворков и инструментов Python | `notebooks/**` закомментирован: ноутбуки остаются в репозитории |
@@ -104,20 +105,21 @@ git rm -r --cached . && git add .                # заново применит
 | temp, link checker cache, other, archives | временные файлы, резервные копии, логи, остатки патчей, `tmp/`, архивы, логи `screen`, кеш lychee | |
 | vendored dependencies (go, php, ruby) | `vendor/` | удалите строку, если проект коммитит свои зависимости |
 | private documents, generated documentation | `/references/`, `/docs/api/` | |
-| airflow, data / ml tooling | локальная конфигурация Airflow, эксперименты, веса моделей, базы DuckDB, W&B, Lightning, кеш DVC, Spark, dbt, Databricks | храните крупные артефакты в DVC, Git LFS или объектном хранилище; строки Hydra закомментированы |
+| airflow, data / ml tooling | локальная конфигурация Airflow, эксперименты, веса моделей, W&B, Lightning, CatBoost, кеш DVC, Spark, dbt, Databricks | храните крупные артефакты в DVC, Git LFS или объектном хранилище; строки Hydra закомментированы |
 | java | классы, архивы, побочные файлы Gradle и Maven | |
 | julia | `Manifest.toml` | `Project.toml` остаётся в репозитории |
-| secrets and credentials | ключи, сертификаты, `.netrc`, `.pypirc`, облачные учётные данные, секреты Streamlit, `.envrc` | `*.key` также совпадает с файлами Keynote |
+| r | файлы сессии R (`.Rhistory`, `.RData`, `.Rproj.user/`), `.Renviron`, `.httr-oauth` | в двух последних могут быть токены и пароли |
+| secrets and credentials | ключи, сертификаты, `.netrc`, `.pypirc`, облачные учётные данные, клиентские файлы и токены Google OAuth, учётные данные кластеров Kubernetes, секреты Streamlit, `.envrc` | `*.key` также совпадает с файлами Keynote |
 | terraform / IaC | конфигурация CLI, состояние, планы, файлы переменных, результаты CDK, SAM и Serverless | `.terraform.lock.hcl` остаётся в репозитории |
-| docker / local services | переопределения compose, тома локальных баз данных | |
-| ai assistants | локальное состояние Claude Code и Aider | общие `CLAUDE.md` и `.claude/settings.json` остаются в репозитории |
+| docker / local services | переопределения compose, тома локальных баз данных, дампы Redis | |
+| ai assistants | локальное состояние Claude Code и Aider, рабочие деревья и память агентов Claude Code | общие `CLAUDE.md` и `.claude/settings.json` остаются в репозитории |
 | lockfiles | ничего | напоминание, что lock-файлы коммитятся |
 | .gitkeep | `!.gitkeep` | должно оставаться последним правилом |
 
 Блок хранит правила того инструмента, из которого он пришёл, но некоторые из них действуют в любом проекте:
-`*.db` в *pycharm* игнорирует ещё и базы SQLite и `Thumbs.db` из Windows, `*.sqlite` и `*.sqlite3` в *django* —
-любые файлы SQLite, `*.gz` в *latex* и `*.tgz` в *temp* — любые архивы этого формата. Если файл
-игнорируется неожиданно, `git check-ignore -v <path>` покажет строку, которая за это отвечает.
+`*.db` в *databases* игнорирует ещё и `Thumbs.db` из Windows, `*.gz` в *latex* и `*.tgz` в *temp* — любые
+архивы этого формата. Если файл игнорируется неожиданно, `git check-ignore -v <path>` покажет строку, которая
+за это отвечает: эта команда и ещё две приведены в заголовке шаблона.
 
 ### 📁 Папки данных, логов и учётных данных
 
@@ -260,7 +262,7 @@ git lfs migrate import --include="*.psd"         # перенести файлы
 | минифицированные файлы и source maps | `-diff`: одну огромную строку сравнивать бессмысленно |
 | бинарные файлы | изображения, документы, архивы, шрифты, аудио и видео, данные и модели, базы данных, скомпилированные файлы |
 | панель языков GitHub | сторонний код, документация и вспомогательные скрипты исключены из статистики; закомментированные строки учитывают Markdown и README |
-| необязательное | Git LFS, nbstripout, nbdime, слияние union, проекты VBA, `export-ignore`: закомментированы, требуют дополнительной настройки или меняют поведение Git |
+| необязательное | Git LFS, nbstripout, nbdime, слияние union, проекты VBA, файлы в UTF-16, `export-ignore`, `export-subst`: закомментированы, требуют дополнительной настройки или меняют поведение Git |
 
 ## 🔄 Внедрение шаблонов в существующий репозиторий
 

@@ -95,6 +95,7 @@ git rm -r --cached . && git add .                # re-apply the rules to tracked
 | github | nothing | `.github/` is commented out: workflows must be committed |
 | IDE settings, vim, emacs, pycharm, vscode | JetBrains, VS Code, Eclipse, Sublime Text, Vim and Emacs files | delete a line if your team shares those settings |
 | macOS, windows, linux | operating system metadata, Windows installer packages | `Icon[^[:alnum:]]` matches the macOS `Icon\r` file |
+| databases | SQLite databases with their journal, write-ahead log and shared-memory files, DuckDB databases | `*.db` also matches the Windows `Thumbs.db` |
 | c extensions, cmake build trees, coverage and fuzzing by-products, flex | objects, libraries, CMake build trees, coverage and fuzzing artefacts, generated scanners | |
 | python / uv, packaging, pyinstaller, installer logs, unit test / coverage reports, mypy / pytest caches, pyre | bytecode, packaging, PyInstaller, coverage, type checkers | `lib/` is commented out on purpose |
 | translations, django, flask, scrapy, sphinx, pybuilder, jupyter notebook, ipython, celery, sageMath, mkdocs, kedro-viz | by-products of Python frameworks and tools | `notebooks/**` is commented out: notebooks stay versioned |
@@ -104,20 +105,21 @@ git rm -r --cached . && git add .                # re-apply the rules to tracked
 | temp, link checker cache, other, archives | temporary files, backups, logs, patch leftovers, `tmp/`, archives, `screen` logs, the lychee cache | |
 | vendored dependencies (go, php, ruby) | `vendor/` | delete the line if the project commits its dependencies |
 | private documents, generated documentation | `/references/`, `/docs/api/` | |
-| airflow, data / ml tooling | Airflow's local configuration, experiments, model weights, DuckDB databases, W&B, Lightning, DVC cache, Spark, dbt, Databricks | keep large artefacts in DVC, Git LFS or object storage; the Hydra lines are commented out |
+| airflow, data / ml tooling | Airflow's local configuration, experiments, model weights, W&B, Lightning, CatBoost, DVC cache, Spark, dbt, Databricks | keep large artefacts in DVC, Git LFS or object storage; the Hydra lines are commented out |
 | java | classes, archives, Gradle and Maven by-products | |
 | julia | `Manifest.toml` | `Project.toml` stays versioned |
-| secrets and credentials | keys, certificates, `.netrc`, `.pypirc`, cloud credentials, Streamlit secrets, `.envrc` | `*.key` also matches Keynote files |
+| r | session files of R (`.Rhistory`, `.RData`, `.Rproj.user/`), `.Renviron`, `.httr-oauth` | the last two may hold tokens and passwords |
+| secrets and credentials | keys, certificates, `.netrc`, `.pypirc`, cloud credentials, Google OAuth client files and tokens, Kubernetes cluster credentials, Streamlit secrets, `.envrc` | `*.key` also matches Keynote files |
 | terraform / IaC | CLI configuration, state, plans, variable files, CDK, SAM and Serverless outputs | `.terraform.lock.hcl` stays versioned |
-| docker / local services | compose overrides, local database volumes | |
-| ai assistants | local state of Claude Code and Aider | shared `CLAUDE.md` and `.claude/settings.json` stay versioned |
+| docker / local services | compose overrides, local database volumes, Redis dumps | |
+| ai assistants | local state of Claude Code and Aider, the worktrees and the agent memory of Claude Code | shared `CLAUDE.md` and `.claude/settings.json` stay versioned |
 | lockfiles | nothing | a reminder that lockfiles are committed |
 | .gitkeep | `!.gitkeep` | must stay the last rule |
 
 A block keeps the rules of the tool it comes from, but some of them apply to every project: `*.db` in
-*pycharm* also ignores SQLite databases and the Windows `Thumbs.db`, `*.sqlite` and `*.sqlite3` in *django*
-every SQLite file, `*.gz` in *latex* and `*.tgz` in *temp* every archive of that format. When a
-file is ignored unexpectedly, `git check-ignore -v <path>` shows the line responsible.
+*databases* also ignores the Windows `Thumbs.db`, `*.gz` in *latex* and `*.tgz` in *temp* every archive of
+that format. When a file is ignored unexpectedly, `git check-ignore -v <path>` shows the line responsible:
+the header of the template lists this command and two more.
 
 ### 📁 Data, logs and credentials folders
 
@@ -257,7 +259,7 @@ git lfs migrate import --include="*.psd"         # move files already in the his
 | minified files and source maps | `-diff`: a single huge line is not worth diffing |
 | binary files | images, documents, archives, fonts, audio and video, data and models, databases, compiled files |
 | github language bar | vendored code, documentation and helper scripts left out of the statistics; commented lines count Markdown and the README files |
-| optional | Git LFS, nbstripout, nbdime, union merge, VBA projects, `export-ignore`: commented out, they need extra setup or change how Git behaves |
+| optional | Git LFS, nbstripout, nbdime, union merge, VBA projects, files kept in UTF-16, `export-ignore`, `export-subst`: commented out, they need extra setup or change how Git behaves |
 
 ## 🔄 Adopt the templates in an existing repository
 
