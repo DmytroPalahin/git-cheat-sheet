@@ -338,29 +338,48 @@ Every dependency is pinned, and [Dependabot](.github/dependabot.yml) proposes th
 
 ## 📝 Commit messages
 
-Commits follow [Conventional Commits](https://www.conventionalcommits.org), optionally preceded by one emoji
-of [gitmoji](https://gitmoji.dev); the `commit-msg` hook installed by `make setup` checks it.
+A commit subject is one emoji for the type of the change, then the type with its scope in brackets, then a
+short summary in English, in the imperative. The form is that of
+[Conventional Commits](https://www.conventionalcommits.org); the `commit-msg` hook checks it.
 
 ```text
-📝 docs(ru): translate the stash chapter
-🐛 fix(pdf): keep code blocks on one page
-✨ feat: add the worktree chapter
+🐛 fix(en): correct the tag rename example
 ```
 
-| Emoji | Type | Use it for |
-| --- | --- | --- |
-| ✨ | `feat` | new content: commands, chapters, languages |
-| 🐛 | `fix` | wrong commands or explanations, broken builds |
-| 📝 | `docs` | project documentation (this file, the architecture) |
-| ♻️ | `refactor` | tooling restructured, same output |
-| ⚡ | `perf` | faster or lighter builds |
-| ✅ | `test` | tests only |
-| 🎨 | `style` | formatting, no change of meaning |
-| 👷 | `ci`, `build` | workflows, Makefile, dependencies |
-| 🔧 | `chore` | configuration and housekeeping |
-| 🚀 | `chore(release)` | a release commit |
+| Emoji | Type | Use it for | Example |
+| :---: | --- | --- | --- |
+| ✨ | `feat` | new content (commands, chapters, languages), a new rule of a template, a new command or check | `✨ feat(templates): follow the new default .gitignore` |
+| 🐛 | `fix` | a wrong command or explanation, a bug in a tool, a broken build | `🐛 fix(pdf): keep code blocks on one page` |
+| ⚡ | `perf` | faster or lighter, same result | `⚡ perf(site): build each page once` |
+| ♻️ | `refactor` | restructured code, same output | `♻️ refactor(markdown): type the signatures of the lexer` |
+| ✅ | `test` | tests only | `✅ test(templates): cover the new rules of the .gitignore template` |
+| 📝 | `docs` | the documents of the project, and the guide when it follows a change of the templates | `📝 docs(contributing): list the hooks` |
+| 🎨 | `style` | formatting, no change of meaning | `🎨 style(theme): align the custom properties` |
+| 👷 | `build`, `ci` | the `Makefile` and the dependencies; the workflows, the hooks and Dependabot | `👷 ci(release): publish a release only after the checks of CI` |
+| 🔧 | `chore` | configuration and housekeeping | `🔧 chore(editorconfig): take the template` |
+| 🚀 | `chore(release)` | a release commit | `🚀 chore(release): 1.1.1` |
+| ⏪ | `revert` | a revert | `⏪ revert(en): restore the former stash example` |
 
-Scopes: `en`, `fr`, `ru`, `uk`, `pdf`, `site`, `templates`, `tools`, `ci`, `deps`.
+| Scope | What it covers |
+| --- | --- |
+| `en`, `fr`, `ru`, `uk` | the cheat sheet and the guide in one language; no scope for the same change in the four |
+| `guide`, `templates` | `docs/<lang>/gitignore-gitattributes.md`; the two files of `templates/` |
+| `pdf`, `site`, `theme`, `social` | the PDFs, the website, their style sheets and script, the social preview |
+| `tools`, `markdown`, `i18n`, `tests` | the tools of `tools/`, or one of them by its name; the tests |
+| `contributing`, `architecture`, `changelog`, `readme`, `security` | the documents of the project |
+| `make`, `pre-commit`, `deps`, `pyproject` | the `Makefile`, the hooks, `uv.lock` with the `dev` tools, the settings of `pyproject.toml` |
+| `git`, `editorconfig` | the `.gitignore` and `.gitattributes` of the repository; `.editorconfig` |
+| `workflows`, `release`, `dependabot`, `rulesets` | the workflows, or one of them by its name; `dependabot.yml`; the rulesets |
+| `github` | the issue forms, the template of a pull request, `CODEOWNERS` |
+
+- One topic per commit: several small commits rather than one large one. The same change in the four
+  languages is one topic, and goes in one commit.
+- One emoji per commit, the same emoji for the same type every time. A breaking change, such as a renamed
+  chapter that links point to, adds 💥 after the emoji and `!` after the type: `✨💥 feat(site)!: …`.
+- The hook checks the type, the form and the length of the subject (100 characters at most), and that
+  the second line is empty. The emoji and the scope are not required by it: `fix: …` from a contributor
+  passes. The messages Git writes itself (`Merge …`, `Revert "…"`, `fixup! …`) pass too.
+- Published history is never rewritten to change a message.
 
 ## 🚀 Releasing (maintainers)
 
