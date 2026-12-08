@@ -23,3 +23,23 @@ Please do **not** open a public issue. Use GitHub's private reporting instead:
 
 You will get an answer within a week. Once the fix is released, you will be credited in the advisory and in
 the changelog, unless you prefer otherwise.
+
+## Verifying a release
+
+The PDFs of a release are built by the *Release* workflow from the tagged commit, and each one carries a
+signed build-provenance attestation. For a downloaded file:
+
+```bash
+gh attestation verify git-cheat-sheet-en.pdf --repo DmytroPalahin/git-cheat-sheet
+```
+
+## How the repository is protected
+
+- `main` only changes through a pull request whose checks passed, with signed commits; a release tag is
+  never moved or deleted.
+- Every GitHub Action is pinned to a commit hash, the token of a workflow run is read-only unless a job
+  asks for more, and a release is published only after the checks passed on the tagged commit.
+- Secret scanning and push protection are on, and Dependabot proposes the security updates.
+
+[CONTRIBUTING.md](CONTRIBUTING.md#-branch-and-tag-rules) describes the rules and the
+[settings](CONTRIBUTING.md#-security-settings).

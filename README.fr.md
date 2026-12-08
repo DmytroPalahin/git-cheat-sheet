@@ -911,8 +911,8 @@ git repo info --all                              # métadonnées du dépôt : ha
 ## 🤝 Contribuer
 
 Les corrections, les nouvelles commandes et les traductions sont les bienvenues. Lisez
-[CONTRIBUTING.md](CONTRIBUTING.md) : chaque modification est faite dans toutes les langues, et `make check`
-lance les mêmes vérifications que la CI.
+[CONTRIBUTING.md](CONTRIBUTING.md) : une modification commence par une issue et arrive par une pull request,
+elle est faite dans toutes les langues, et `make check` lance les mêmes vérifications que la CI.
 
 ## 📄 Licence
 
