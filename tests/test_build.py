@@ -1,11 +1,14 @@
 import datetime as dt
 from pathlib import Path
 import re
+from xml.etree import ElementTree as ET
 
 import pytest
 
 from tools import SITE_URL, build
 from tools.build import (
+    SITEMAP_NAME,
+    SITEMAP_NAMESPACE,
     build_date,
     build_site,
     main,
@@ -21,6 +24,9 @@ META: re.Pattern[str] = re.compile(
 )
 # the width the networks ask for the large card of a shared link
 CARD_WIDTH = 1200
+CANONICAL: re.Pattern[str] = re.compile(
+    pattern=r'<link rel="canonical" href="(?P<address>[^"]+)">'
+)
 
 
 def git_answers(
@@ -149,6 +155,37 @@ def test_a_shared_link_shows_an_image_that_the_site_serves(tmp_path: Path) -> No
             str(object=width),
             str(object=height),
         )
+
+
+def test_the_sitemap_lists_the_page_of_each_language(tmp_path: Path) -> None:
+    site: Path = build_site(
+        out=tmp_path, release="v9.9.9", date="2026-01-01", with_pdf=False
+    )
+    # the file the build wrote a line above, not one received from elsewhere
+    root: ET.Element = ET.fromstring(  # noqa: S314
+        text=(site / SITEMAP_NAME).read_text(encoding="utf-8")
+    )
+    space: dict[str, str] = {"s": SITEMAP_NAMESPACE}
+    assert root.tag == f"{{{SITEMAP_NAMESPACE}}}urlset"
+    listed: list[tuple[str | None, str | None]] = [
+        (
+            url.findtext(path="s:loc", namespaces=space),
+            url.findtext(path="s:lastmod", namespaces=space),
+        )
+        for url in root.findall(path="s:url", namespaces=space)
+    ]
+    # the address a page gives for itself, and the date it prints
+    canonical: list[str] = []
+    for language in LANGUAGES:
+        page: str = (site / site_path(language=language) / "index.html").read_text(
+            encoding="utf-8"
+        )
+        found: re.Match[str] | None = CANONICAL.search(string=page)
+        assert found is not None
+        canonical.append(found["address"])
+    assert listed == [(address, "2026-01-01") for address in canonical]
+    assert len(set(canonical)) == len(LANGUAGES)
+    assert all(address.startswith(SITE_URL) for address in canonical)
 
 
 def test_a_site_is_built_again_from_nothing(tmp_path: Path) -> None:

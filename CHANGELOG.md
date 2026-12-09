@@ -8,6 +8,11 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
 
 ## [Unreleased]
 
+### Added
+
+- The website has a `sitemap.xml`: the page of each language and the day it last changed, for the search
+  engines. `CONTRIBUTING.md` says how it is given to Google and to Bing.
+
 ## [1.2.0] - 2026-12-09
 
 ### Added
