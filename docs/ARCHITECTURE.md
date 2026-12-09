@@ -134,8 +134,8 @@ the same versions of the tools, those of `uv.lock`:
 | Editor | `.editorconfig`, the maintainer's template with a section for this repository: encoding, line endings and indentation of each kind of file |
 | Templates | pytest runs real `git check-ignore` and `git check-attr` against both templates |
 | Workflows | actionlint (with shellcheck on the `run` steps), zizmor, check-jsonschema (workflows and Dependabot); pytest reads what no run of CI reaches: the rulesets, the pins of the actions, the path of a release |
-| Repository | large files, merge conflicts, private keys, line endings, trailing whitespace |
-| History | `CHANGELOG.md` format, commit messages (Conventional Commits, optional leading emoji) |
+| Repository | a file over 1 MB among the tracked files, merge conflicts, private keys, line endings, trailing whitespace |
+| History | `CHANGELOG.md` format; commit messages (Conventional Commits, optional leading emoji), by a hook on each commit and by CI on the commits of a pull request; the version of `pyproject.toml` is the newest release of `CHANGELOG.md` |
 
 ## 🚀 CI/CD
 
@@ -152,9 +152,9 @@ flowchart LR
 
 | Workflow | Trigger | Does |
 | --- | --- | --- |
-| `ci.yml` | push to `main`, pull requests, called by `release.yml` | the hooks, pytest, builds the PDFs and site and uploads them as an artifact; its last job, `CI`, is the check the ruleset of `main` requires |
+| `ci.yml` | push to `main`, pull requests, called by `release.yml` | the hooks, the commit messages of the branch, pytest with its coverage, builds the PDFs and site and uploads them as an artifact; its last job, `CI`, is the check the ruleset of `main` requires |
 | `pages.yml` | content changes on `main`, started by each release | builds the website with the PDFs and deploys it to GitHub Pages |
-| `release.yml` | tag `vX.Y.Z` | runs the jobs of `ci.yml` on the tagged commit; when they pass, builds the PDFs with the tag as version, attests provenance, publishes the release with the changelog section as notes |
+| `release.yml` | tag `vX.Y.Z` | runs the jobs of `ci.yml` on the tagged commit; when they pass, checks that the tag is the version of `pyproject.toml`, has its notes and is on `main`, then builds the PDFs with the tag as version, attests provenance, publishes the release with the changelog section as notes |
 | `links.yml` | weekly, Markdown pull requests | checks every link and anchor with lychee |
 
 **Supply-chain hardening:** every action is pinned to a full commit SHA (Dependabot keeps them current

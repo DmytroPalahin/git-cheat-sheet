@@ -44,6 +44,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0 # the whole history: the tag must be on a commit of main
           persist-credentials: false # the token of the run does not stay in .git/config
 
       - name: Install the fonts of the PDFs
@@ -58,6 +59,13 @@ jobs:
 
       - name: Install the Python environment
         run: uv sync
+
+      # A tag cannot be moved or deleted (ruleset "release tags"): one that names another
+      # version than pyproject.toml, has no notes or is not on main must publish nothing.
+      - name: The tag is the version of the project, has its notes and is on main
+        env:
+          TAG: ${{ github.ref_name }}
+        run: make release-check VERSION="${TAG#v}"
 
       - name: Release notes from CHANGELOG.md
         env:

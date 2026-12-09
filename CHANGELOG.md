@@ -36,6 +36,12 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
   `ci.yml` before it builds the PDFs. Three tests read this from the workflows.
 - Hooks: `check-json` reads the rulesets, and `pytest` runs when a commit has a file the tests read.
   `CONTRIBUTING.md` lists every hook, and how each dependency is pinned and updated.
+- CI reads the messages of the commits of a pull request (`make commits`): the `commit-msg` hook only runs
+  where a commit is made, and not for one made with `--no-verify` or in the web editor of GitHub.
+- `make release-check VERSION=X.Y.Z` says whether HEAD can be tagged: `pyproject.toml` at that version, its
+  notes in `CHANGELOG.md`, a commit of `main`. The release workflow runs it before it builds anything, and a
+  test keeps `pyproject.toml` and the newest release of `CHANGELOG.md` equal: a tag is never moved.
+- `make coverage`, and the coverage of `tools/` in the summary of each run of CI.
 - `tests/test_docs.py`: in every Markdown file, a link to a file of the repository opens a file that
   exists, and a link to a heading finds it. The test needs no network.
 - An issue form for the tooling, the workflows and the repository. The template of a pull request names
@@ -85,6 +91,10 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
   and only the merge messages Git and GitHub write; its message says that 100 characters pass.
 - A build is dated with its commit: the website said "Updated" on the day of each deployment, and a rebuilt
   tag did not give the date of its release. `python -m tools.build` refuses an option its target ignores.
+- The hook of large files reads every tracked file: it read the files a commit adds, so none in CI, where
+  a file uploaded through the web interface of GitHub passed.
+- `make help` lists `i18n` (its pattern had no digit), and the link check requests the website and the page
+  of the latest release again: they were excluded "until they exist".
 - Tests that could not fail now assert what they are named for (the language of a page, the order of the
   releases, the version of a build), and the exit codes of the three commands of the hooks have tests.
 

@@ -39,6 +39,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0 # the whole history: the commits of the branch are read below
           persist-credentials: false # the token of the run does not stay in .git/config
 
       - name: Install uv
@@ -62,6 +63,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: make lint # every hook but pytest: the Test job runs it
 
+      # The commit-msg hook only runs on the machine that commits, and not at all for a
+      # commit made with --no-verify or in the web editor. On a pull request, HEAD is the
+      # merge GitHub prepares: the range holds the commits of the branch. On main it is empty.
+      - name: Commit messages of the branch
+        run: make commits
+
   test:
     name: Test
     runs-on: ubuntu-latest
@@ -82,8 +89,8 @@ jobs:
       - name: Install the Python environment
         run: uv sync
 
-      - name: Unit tests
-        run: make test
+      - name: Unit tests, with their coverage in the summary of the run
+        run: make coverage COVERAGE_ARGS="--cov-report=term --cov-report=markdown-append:$GITHUB_STEP_SUMMARY"
 
   build:
     name: Build PDFs and website

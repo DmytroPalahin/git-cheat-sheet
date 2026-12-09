@@ -23,7 +23,9 @@ repos:
       - id: check-merge-conflict           # <<<<<<< left in a file
       - id: check-case-conflict            # README.md and readme.md: one file on macOS
       - id: check-added-large-files
-        args: [--maxkb=1024]               # the social previews weigh about 0.6 MB each
+        # the social previews weigh about 0.6 MB each; --enforce-all: every file, not only
+        # those a commit adds, or the hook would read nothing in CI, where nothing is staged
+        args: [--maxkb=1024, --enforce-all]
       - id: detect-private-key
       - id: end-of-file-fixer
       - id: mixed-line-ending

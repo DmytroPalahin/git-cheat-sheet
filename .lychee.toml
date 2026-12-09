@@ -8,9 +8,10 @@ accept = ["100..=103", "200..=299", "429"]
 include_fragments = "anchor-only" # check #section anchors (lychee 0.24+ takes a mode, not a boolean)
 
 exclude = [
-  # Valid once a release exists and GitHub Pages is enabled.
-  '^https://github\.com/DmytroPalahin/git-cheat-sheet/releases/latest',
-  '^https://dmytropalahin\.github\.io/git-cheat-sheet',
+  # The PDF and the page of a new language exist once it is released and deployed, after the pull
+  # request that links them. tests/test_docs.py checks the names of the PDFs without the network.
+  '^https://github\.com/DmytroPalahin/git-cheat-sheet/releases/latest/download/',
+  '^https://dmytropalahin\.github\.io/git-cheat-sheet/.+',
   # CHANGELOG compare links name the tag of the release being prepared; tools/changelog.py checks them.
   '^https://github\.com/DmytroPalahin/git-cheat-sheet/compare/',
   # Badges and pages that block automated clients.

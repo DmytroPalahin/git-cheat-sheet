@@ -119,3 +119,49 @@ def test_the_called_workflow_does_not_take_the_group_of_its_caller() -> None:
         "${{ github.workflow }}", caller["name"]
     )
     assert group_of(name="release.yml").lower() != as_called.lower()
+
+
+def steps_of(name: str) -> list[str]:
+    """Text of each step of a workflow, in the order of the file."""
+    return re.split(pattern=r"\n(?= {6}- (?:name|uses): )", string=text_of(name=name))
+
+
+def position(steps: list[str], pattern: str) -> int:
+    """Index of the only step whose text matches a pattern."""
+    found: list[int] = [
+        index for index, step in enumerate(steps) if re.search(pattern, step)
+    ]
+    assert len(found) == 1, f"{len(found)} steps match {pattern!r}"
+    return found[0]
+
+
+def test_a_tag_is_checked_before_anything_is_built_or_published() -> None:
+    """A tag is never moved: a wrong one must stop the run before it leaves a release."""
+    steps: list[str] = steps_of(name="release.yml")
+    check: int = position(steps=steps, pattern=r"run: make release-check VERSION=")
+    assert check < position(steps=steps, pattern=r"run: \|\n(?: +.*\n)* +make pdf")
+    assert check < position(
+        steps=steps, pattern=r"uses: actions/attest-build-provenance@"
+    )
+    assert check < position(steps=steps, pattern=r"gh release create")
+    # `git merge-base --is-ancestor HEAD origin/main` needs the history of main
+    checkout: int = position(steps=steps, pattern=r"uses: actions/checkout@")
+    assert "fetch-depth: 0" in steps[checkout]
+
+
+def test_the_commit_messages_of_a_pull_request_are_checked() -> None:
+    """The commit-msg hook only runs where a commit is made, when it is installed."""
+    lint: str = text_of(name="ci.yml").split(sep="\n  test:\n")[0]
+    assert "run: make commits" in lint
+    assert "fetch-depth: 0" in lint, (
+        "a shallow checkout has no origin/main to compare with"
+    )
+
+
+def test_the_size_of_every_tracked_file_is_checked() -> None:
+    """Without --enforce-all the hook reads the files a commit adds: none in CI."""
+    hooks: str = (ROOT / ".pre-commit-config.yaml").read_text(encoding="utf-8")
+    assert re.search(
+        pattern=r"- id: check-added-large-files\n(?: +#.*\n)* +args: \[.*--enforce-all.*\]",
+        string=hooks,
+    )

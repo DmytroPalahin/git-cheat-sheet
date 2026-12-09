@@ -4,7 +4,8 @@ from typing import LiteralString
 import pytest
 
 from tools import changelog
-from tools.changelog import CHANGELOG, main, notes, problems
+from tools.build import project_version
+from tools.changelog import CHANGELOG, main, notes, problems, sections
 
 SAMPLE = """# Changelog
 
@@ -101,6 +102,16 @@ def test_an_empty_unreleased_section_is_valid() -> None:
     assert (
         problems(text=SAMPLE.replace("### Added\n\n- Something new.\n\n", "", 1)) == []
     )
+
+
+def test_the_version_of_the_project_is_the_newest_release() -> None:
+    """A tag must find its notes: the pull request of a release changes both files."""
+    released: list[str] = [
+        version
+        for version, _, _ in sections(text=CHANGELOG.read_text(encoding="utf-8"))
+        if version != "Unreleased"
+    ]
+    assert project_version() == released[0]
 
 
 def test_the_repository_changelog_is_valid() -> None:
