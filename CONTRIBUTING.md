@@ -173,6 +173,22 @@ make social THEME=dark                           # one theme
 - The website serves the same dark image as `social-preview.png`, and every page names it (`og:image`): a
   shared link to the website shows it too. The build copies it, nothing is uploaded.
 
+### Search engines
+
+The build writes `sitemap.xml` at the root of the website: the page of each language, with the day it last
+changed, the date the page prints.
+
+- No `robots.txt` announces it. A search engine reads that file at the root of the host,
+  `dmytropalahin.github.io/robots.txt`, and this website is a folder of that host: a `robots.txt` of this
+  repository would never be read.
+- The address of the sitemap is given by hand, once for each search engine:
+  `https://dmytropalahin.github.io/git-cheat-sheet/sitemap.xml`. For Google, in
+  [Search Console](https://search.google.com/search-console/about): **Add property > URL prefix**, with the
+  address of the website, then **Sitemaps > Add a new sitemap**. [Bing Webmaster
+  Tools](https://www.bing.com/webmasters/about) takes the same file, and can import the property of Google.
+- Both first ask for a proof that the website is yours: a file, or a `<meta>` tag, that the website must
+  serve. The build writes neither yet: open an issue with the name of the file or the content of the tag.
+
 ## 🔀 Issues and pull requests
 
 Every change starts with an [issue](https://github.com/DmytroPalahin/git-cheat-sheet/issues) and reaches
