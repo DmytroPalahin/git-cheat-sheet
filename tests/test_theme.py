@@ -115,6 +115,32 @@ def test_the_top_bar_takes_two_rows_on_a_phone() -> None:
     assert (languages["flex-wrap"], languages["width"]) == ("wrap", "100%")
 
 
+def test_a_chapter_opens_at_the_top_of_a_phone() -> None:
+    """It opened 72 px lower, under the end of the chapter before: the room of a bar that is not there."""
+    # the last selector of the rule of the three levels of heading
+    last = ".content h3"
+    assert ".content h1,\n.content h2,\n.content h3 {" in SCREEN
+    # where the top bar stays at the top of the window, a heading the page scrolls to stops under it
+    assert rule(css=SCREEN, selector=".topbar")["position"] == "sticky"
+    under_the_bar: float = pixels(
+        length=rule(css=SCREEN, selector=last)["scroll-margin-top"]
+    )
+    # on a phone the bar leaves with the page: a heading stops a line from the top of the screen
+    phone: str = media(css=SCREEN, query=PHONE)
+    assert rule(css=phone, selector=".topbar")["position"] == "static"
+    assert "  .content h1,\n  .content h2,\n  .content h3 {" in phone
+    at_the_top: float = pixels(
+        length=rule(css=phone, selector=last)["scroll-margin-top"]
+    )
+    assert at_the_top <= REM < under_the_bar
+    # site.js marks the chapter whose heading is above its line: in both cases, the one just opened
+    line: re.Match[str] | None = re.search(
+        pattern=r"const LINE = (\d+);", string=SCRIPT
+    )
+    assert line is not None
+    assert under_the_bar < int(line[1])
+
+
 def test_a_command_takes_the_width_of_a_phone() -> None:
     """Beside its description a command had 17 characters a line at 375 px, and broke inside its words."""
     phone: str = media(css=SCREEN, query=PHONE)

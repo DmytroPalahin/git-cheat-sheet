@@ -13,6 +13,12 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
 - The website has a `sitemap.xml`: the page of each language and the day it last changed, for the search
   engines. `CONTRIBUTING.md` says how it is given to Google and to Bing.
 
+### Fixed
+
+- Website, on a phone: a chapter opened from the contents starts at the top of the screen. It started
+  72 px lower, under the last lines of the chapter before: a heading kept the room of the top bar, which
+  does not stay at the top of a phone.
+
 ## [1.2.0] - 2026-12-09
 
 ### Added

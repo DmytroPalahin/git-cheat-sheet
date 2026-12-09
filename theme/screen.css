@@ -254,14 +254,15 @@ main {
 
 /* ---- content ---- */
 
-.content h2 {
-  margin-top: 3.2rem;
+/* a heading the page scrolls to stops under the top bar, not behind it */
+.content h1,
+.content h2,
+.content h3 {
   scroll-margin-top: 4.5rem;
 }
 
-.content h3,
-.content h1 {
-  scroll-margin-top: 4.5rem;
+.content h2 {
+  margin-top: 3.2rem;
 }
 
 .part-title {
@@ -410,6 +411,13 @@ table.commands tr:hover .copy,
     flex-wrap: wrap;
     width: 100%;
     margin-left: 0;
+  }
+
+  /* the top bar left with the page: the room a heading kept for it showed the end of the chapter before */
+  .content h1,
+  .content h2,
+  .content h3 {
+    scroll-margin-top: 1rem;
   }
 
   .hero {
