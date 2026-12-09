@@ -11,6 +11,7 @@ on:
       - "docs/**"
       - "templates/**"
       - "theme/**"
+      - "social-preview/**"
       - "tools/**"
       - "pyproject.toml"
       - "uv.lock"
