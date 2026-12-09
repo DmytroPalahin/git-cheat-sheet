@@ -113,6 +113,7 @@ Switchers name each language in that language, without a flag: a language is not
 | Code blocks | language and the code itself, with comments removed (comments are translated) |
 | Tables | shape and every inline code span |
 | Callouts and lists | kind, position and item count |
+| Prose (paragraphs, lists, callouts) | the inline code spans of each section, in any order: a sentence may reorder them |
 | External links | the multiset of URLs |
 
 So a translator is free to rephrase prose, but cannot lose a command, a row or a link. The check runs as
