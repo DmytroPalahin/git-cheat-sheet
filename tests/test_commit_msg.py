@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import pytest
+
 from tools.commit_msg import MAX_HEADER, main, validate
 
 

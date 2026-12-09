@@ -2,6 +2,7 @@ from pathlib import Path
 from typing import LiteralString
 
 import pytest
+
 from tools import changelog
 from tools.changelog import CHANGELOG, main, notes, problems
 

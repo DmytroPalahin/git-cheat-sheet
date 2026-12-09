@@ -7,6 +7,7 @@ import shutil
 import subprocess
 
 import pytest
+
 from tools import ROOT
 
 GIT: str | None = shutil.which(cmd="git")

@@ -10,6 +10,7 @@ import re
 from typing import Any
 
 import pytest
+
 from tools import ROOT
 
 RULESETS: Path = ROOT / ".github" / "rulesets"

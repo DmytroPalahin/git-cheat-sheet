@@ -54,12 +54,13 @@ line-length = 88
 # skip excluded files even when a tool passes them by name (editor, pre-commit)
 force-exclude = true
 
-# roots of first-party code, for import sorting (relative to the project root)
+# roots of first-party code, for import sorting (relative to the project root);
+# ".": the package of this project, tools/, is a folder of the root
 src = [
+    ".",
     "scripts",
     "src",
     "tests",
-    "tools",
 ]
 
 # ruff already excludes .git, .venv, caches, dist and .ipynb_checkpoints

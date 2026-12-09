@@ -3,6 +3,7 @@ from pathlib import Path
 import re
 
 import pytest
+
 from tools import build
 from tools.build import build_date, build_site, main, project_version, version
 from tools.languages import LANGUAGES

@@ -2,6 +2,7 @@ from pathlib import Path
 from typing import LiteralString
 
 import pytest
+
 from tools import i18n
 from tools.i18n import check, compare, main, normalize_code, skeleton
 
