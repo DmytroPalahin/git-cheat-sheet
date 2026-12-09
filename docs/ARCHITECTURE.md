@@ -98,7 +98,11 @@ flowchart LR
 5. **Highlighting.** A shell block where most lines end with `# comment` is rendered as a two-column
    table, command and description, which is what makes the PDF read like a cheat sheet instead of a code
    dump. A custom Pygments lexer colors programs, options and `<placeholders>` differently; another one
-   handles `.gitignore` and `.gitattributes` patterns.
+   handles `.gitignore` and `.gitattributes` patterns. In a command, a code block and the code of a
+   sentence, the renderer marks each word a browser could cut: what stands between two spaces and has
+   more than letters and digits, `--no-edit` or `origin/<branch>`. The website keeps a marked word on one
+   line; one of more than 24 characters is marked as long, and may be cut. The mark adds no character:
+   what a reader copies, or searches for, is the command.
 6. **Output.** The print page has a cover, a two-column table of contents and CSS paged-media margin boxes
    for running footers and page numbers. Headless Chrome prints it with a PDF outline (bookmarks). The
    screen page adds the contents beside the text (a block that opens above it below 960 px), dark mode,
