@@ -1,4 +1,7 @@
-"""commit-msg hook: Conventional Commits, optionally preceded by one emoji.
+"""Commit messages: Conventional Commits, optionally preceded by one emoji.
+
+    python -m tools.commit_msg <file>                    the commit-msg hook: one message, in a file
+    python -m tools.commit_msg --range origin/main..HEAD  the commits a branch adds, as CI checks them
 
     ✨ feat(pdf): add a cover page
     fix: correct the tag rename example
@@ -12,7 +15,11 @@ from __future__ import annotations
 
 from pathlib import Path
 import re
+import shutil
+import subprocess
 import sys
+
+from tools import ROOT
 
 TYPES = (
     "feat",
@@ -66,18 +73,72 @@ def validate(message: str) -> str | None:
     return None
 
 
+def messages_of(revisions: str, cwd: Path) -> list[tuple[str, str]]:
+    """(short hash, message) of each commit of a range of revisions, oldest first."""
+    git: str | None = shutil.which(cmd="git")
+    if git is None:
+        raise ValueError("git is not installed")
+    # git by its full path; "--end-of-options": a range is never read as an option
+    result: subprocess.CompletedProcess[str] = subprocess.run(
+        args=[
+            git,
+            "log",
+            "-z",
+            "--reverse",
+            "--format=%h%n%B",
+            "--end-of-options",
+            revisions,
+        ],
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        raise ValueError(result.stderr.strip() or f"git log {revisions} failed")
+    commits: list[tuple[str, str]] = []
+    for entry in filter(None, result.stdout.split(sep="\0")):
+        commit, _, message = entry.partition("\n")
+        commits.append((commit, message))
+    return commits
+
+
+def check_range(revisions: str, cwd: Path = ROOT) -> int:
+    try:
+        commits: list[tuple[str, str]] = messages_of(revisions=revisions, cwd=cwd)
+    except ValueError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
+    refused: list[str] = [
+        f"✗ {commit}: {error}"
+        for commit, message in commits
+        if (error := validate(message=message))
+    ]
+    if refused:
+        print("\n".join(refused), file=sys.stderr)
+        return 1
+    print(f"✓ {len(commits)} commit message(s) of {revisions} follow the convention")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     args: list[str] = sys.argv[1:] if argv is None else argv
-    if len(args) != 1:
-        print(
-            "usage: python -m tools.commit_msg <commit-message-file>", file=sys.stderr
-        )
-        return 2
-    error: str | None = validate(message=Path(args[0]).read_text(encoding="utf-8"))
-    if error:
-        print(f"✗ {error}", file=sys.stderr)
-        return 1
-    return 0
+    match args:
+        case ["--range", revisions]:
+            return check_range(revisions=revisions)
+        case [path] if not path.startswith("-"):
+            error: str | None = validate(message=Path(path).read_text(encoding="utf-8"))
+            if error:
+                print(f"✗ {error}", file=sys.stderr)
+                return 1
+            return 0
+        case _:
+            print(
+                "usage: python -m tools.commit_msg <commit-message-file>\n"
+                "       python -m tools.commit_msg --range <revisions>",
+                file=sys.stderr,
+            )
+            return 2
 
 
 if __name__ == "__main__":
