@@ -35,6 +35,9 @@ THEME: Path = ROOT / "theme"
 # the image a shared link to the website shows: the social preview of the repository, as the site serves it
 SHARED_IMAGE: Path = image_of(theme=THEMES[0])
 SHARED_IMAGE_NAME = "social-preview.png"
+# the list of the pages, for a search engine: it is given this address once, by hand (see CONTRIBUTING.md)
+SITEMAP_NAME = "sitemap.xml"
+SITEMAP_NAMESPACE = "http://www.sitemaps.org/schemas/sitemap/0.9"
 # the anchor of the text of a page, where its first link leads past the top bar and the contents
 MAIN_ID = "main"
 # a smaller file is an empty or broken PDF, not the cheat sheet
@@ -366,6 +369,24 @@ def screen_html(meta: Meta) -> str:
     )
 
 
+def sitemap(date: str) -> str:
+    """The page of each language and the day it last changed, the date the page prints.
+
+    A page names its translations itself (hreflang), so the sitemap does not repeat them.
+    """
+    urls: str = "\n".join(
+        f"  <url>\n"
+        f"    <loc>{esc(text=SITE_URL + site_path(language=language))}</loc>\n"
+        f"    <lastmod>{esc(text=date)}</lastmod>\n"
+        f"  </url>"
+        for language in LANGUAGES
+    )
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        f'<urlset xmlns="{SITEMAP_NAMESPACE}">\n{urls}\n</urlset>\n'
+    )
+
+
 # --------------------------------------------------------------------------- PDF printing
 
 
@@ -458,6 +479,7 @@ def build_site(out: Path, release: str, date: str, *, with_pdf: bool) -> Path:
             ),
         )
     shutil.copy2(src=SHARED_IMAGE, dst=site / SHARED_IMAGE_NAME)
+    write(path=site / SITEMAP_NAME, text=sitemap(date=date))
     if with_pdf:
         for pdf in build_pdf(
             languages=list(LANGUAGES), out=out, release=release, date=date
