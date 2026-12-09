@@ -26,19 +26,11 @@ import tempfile
 import tomllib
 
 from tools import GIT_VERSION, REPO_URL, ROOT, SITE_URL
+from tools.chrome import find_chrome
 from tools.languages import LANGUAGES, Language, by_code
 from tools.markdown import Document, extract_tagline, extract_title, read_source
 
 THEME: Path = ROOT / "theme"
-CHROME_CANDIDATES = (
-    "google-chrome",
-    "google-chrome-stable",
-    "chromium",
-    "chromium-browser",
-    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-    "/Applications/Chromium.app/Contents/MacOS/Chromium",
-    "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
-)
 # a smaller file is an empty or broken PDF, not the cheat sheet
 MIN_PDF_BYTES = 10_000
 MARGIN_FONT = (
@@ -337,19 +329,6 @@ def screen_html(meta: Meta) -> str:
 
 
 # --------------------------------------------------------------------------- PDF printing
-
-
-def find_chrome() -> str:
-    if from_env := os.environ.get("CHROME"):
-        return from_env
-    for candidate in CHROME_CANDIDATES:
-        if found := shutil.which(cmd=candidate):
-            return found
-        if Path(candidate).is_file():
-            return candidate
-    raise SystemExit(
-        "error: Chrome or Chromium is needed to print PDFs; set CHROME=/path/to/chrome"
-    )
 
 
 def print_pdf(chrome: str, source: Path, target: Path) -> None:
