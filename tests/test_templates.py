@@ -124,16 +124,28 @@ KEPT = [
 ]
 
 
-@pytest.fixture(scope="module")
-def isolated_env(tmp_path_factory: pytest.TempPathFactory) -> dict[str, str]:
-    """No user or system configuration: a global ignore file must not change the results."""
-    home: Path = tmp_path_factory.mktemp(basename="home")
+def isolated(home: Path) -> dict[str, str]:
+    """Environment of the git of the tests: no configuration and no repository of the caller.
+
+    A global ignore file must not change the results. And a hook inherits GIT_INDEX_FILE,
+    and in a linked worktree GIT_DIR, from the commit in progress: with them, the `git add`
+    of a test would write into that commit.
+    """
+    inherited: dict[str, str] = {
+        name: value for name, value in os.environ.items() if not name.startswith("GIT_")
+    }
     return {
-        **os.environ,
+        **inherited,
         "HOME": str(object=home),
         "XDG_CONFIG_HOME": str(object=home),
         "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_CONFIG_GLOBAL": os.devnull,
     }
+
+
+@pytest.fixture(scope="module")
+def isolated_env(tmp_path_factory: pytest.TempPathFactory) -> dict[str, str]:
+    return isolated(home=tmp_path_factory.mktemp(basename="home"))
 
 
 @pytest.fixture(scope="module")
@@ -322,3 +334,32 @@ def test_the_language_bar_counts_the_readme_files_at_the_root_only(
         )
         == documentation
     )
+
+
+def test_git_of_the_tests_leaves_the_repository_of_the_caller_alone(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """What `git commit -a` or a commit in a linked worktree exports to its hooks."""
+    home: Path = tmp_path / "home"
+    home.mkdir()
+    caller: Path = tmp_path / "caller"
+    git("init", "-q", str(object=caller), env=isolated(home=home))
+    config: str = (caller / ".git" / "config").read_text(encoding="utf-8")
+    monkeypatch.setenv(name="GIT_DIR", value=str(object=caller / ".git"))
+    monkeypatch.setenv(name="GIT_WORK_TREE", value=str(object=caller))
+    monkeypatch.setenv(
+        name="GIT_INDEX_FILE", value=str(object=caller / ".git" / "index")
+    )
+
+    env: dict[str, str] = isolated(home=home)
+    scratch: Path = tmp_path / "scratch"
+    git("init", "-q", str(object=scratch), env=env)
+    (scratch / "analysis.R").write_text(data="x <- 1\n", encoding="utf-8")
+    git("add", "--", "analysis.R", cwd=scratch, env=env)
+
+    assert not any(
+        name.startswith("GIT_DIR") or name == "GIT_INDEX_FILE" for name in env
+    )
+    assert git("ls-files", cwd=scratch, env=env).stdout.split() == ["analysis.R"]
+    assert git("ls-files", cwd=caller, env=env).stdout == ""
+    assert (caller / ".git" / "config").read_text(encoding="utf-8") == config
