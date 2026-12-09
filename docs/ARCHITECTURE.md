@@ -1,4 +1,4 @@
-# 🏗️ Architecture
+# 🧱 Architecture
 
 How the cheat sheet is written, checked, built and published, and why it is built this way.
 For day-to-day contribution steps, see [CONTRIBUTING.md](../CONTRIBUTING.md).
@@ -24,7 +24,7 @@ For day-to-day contribution steps, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 - Covering every Git option. The reference manual does that; the cheat sheet picks what people need.
 - Supporting Git versions older than a few years. Minimum versions are mentioned when a command is recent.
 
-## 🗺️ Repository layout
+## 📁 Repository layout
 
 ```text
 .
@@ -126,7 +126,7 @@ a pre-commit hook and therefore in CI.
 **Adding a language:** add a `Language` entry with its labels, create `README.<code>.md` and
 `docs/<code>/gitignore-gitattributes.md`, add the switcher entry to every source, then `make check site`.
 
-## 🛡️ Quality gates
+## 🚦 Quality gates
 
 Everything CI checks runs locally with `make check`, through the same pre-commit configuration and with
 the same versions of the tools, those of `uv.lock`:
@@ -175,7 +175,7 @@ rulesets are files of `.github/rulesets/`, sent to GitHub with `make rulesets` a
 pinned actions, a read-only token) are applied by `make github-settings`.
 [CONTRIBUTING.md](../CONTRIBUTING.md#-branch-and-tag-rules) lists both.
 
-## 🏷️ Versioning and releases
+## 🔖 Versioning and releases
 
 - [Semantic Versioning](https://semver.org/) applied to content: **major** for a restructuring that
   breaks links or chapter numbers, **minor** for new chapters or commands, **patch** for fixes.
