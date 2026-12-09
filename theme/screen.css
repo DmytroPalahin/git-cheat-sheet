@@ -246,6 +246,13 @@ main {
   margin-top: 1rem;
 }
 
+/* a diagram keeps its lines: on a screen narrower than it, it scrolls inside its block */
+pre.code[data-lang="text"] {
+  overflow-x: auto;
+  white-space: pre;
+  overflow-wrap: normal;
+}
+
 table.commands td.cmd {
   position: relative;
   padding-right: 2.4rem;
