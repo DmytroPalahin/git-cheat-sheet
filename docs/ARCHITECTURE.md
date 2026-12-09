@@ -125,11 +125,11 @@ So a translator is free to rephrase prose, but cannot lose a command, a row or a
 a pre-commit hook and therefore in CI.
 
 **Adding a language:** add a `Language` entry with its locale and its labels, create `README.<code>.md`
-and `docs/<code>/gitignore-gitattributes.md`, then `make check site`. Five places name the languages by
+and `docs/<code>/gitignore-gitattributes.md`, then `make check site`. Six places name the languages by
 hand, outside the registry, and take the new one too: the switcher at the top of every source, the links
-to the PDFs in the READMEs, the two issue forms that list the languages (`content-error.yml` and
-`translation.yml`), the description of the repository in `make github-settings`, and the page of the
-social preview.
+to the PDFs in the READMEs, the first ground rule of `CONTRIBUTING.md`, the two issue forms that list the
+languages (`content-error.yml` and `translation.yml`), the description and the topics of the repository
+in `make github-settings`, and the page of the social preview.
 
 ## 🚦 Quality gates
 
