@@ -1,3 +1,5 @@
+from html import unescape
+from html.parser import HTMLParser
 import re
 from typing import TYPE_CHECKING
 
@@ -7,17 +9,66 @@ from tools import REPO_URL, ROOT
 from tools.build import meta_for, print_html, screen_html
 from tools.languages import LANGUAGES, Language
 from tools.markdown import (
+    LONG_WORD,
+    MARKS,
+    WORD_OPEN,
     Document,
     extract_content,
     extract_tagline,
     extract_title,
     highlight,
+    new_parser,
     split_commands,
 )
 
 if TYPE_CHECKING:
     from tools.build import Meta
     from tools.markdown import Heading
+
+TAG: re.Pattern[str] = re.compile(pattern=r"<[^>]+>")
+# commands with what a renderer could spoil: a quoted space, a character HTML escapes, two programs
+COMMANDS: tuple[str, ...] = (
+    "git switch -c <branch> origin/<branch>",
+    'git log --format="%h %s" -- <path>',
+    'git commit -m "fix: a < b & c > d"',
+    "git switch main && git pull --ff-only",
+    "git log --oneline | head -n 3",
+    "git clone https://github.com/<user>/<repo>.git",
+    'git config --global alias.lg "log --graph --oneline --decorate"',
+)
+
+
+def text_of(markup: str) -> str:
+    """What a reader selects and copies: the markup without its tags."""
+    return unescape(s=TAG.sub(repl="", string=markup))
+
+
+class Words(HTMLParser):
+    """The marked words of a page, each with whether it is marked as long."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.words: list[tuple[str, bool]] = []
+        # one entry for each span that is open: whether it is a word
+        self.spans: list[bool] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag != "span":
+            return
+        classes: str = dict(attrs).get("class") or ""
+        if "word" in classes.split():
+            assert not any(self.spans), "a word inside a word"
+            self.words.append(("", "long" in classes.split()))
+        self.spans.append("word" in classes.split())
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "span":
+            self.spans.pop()
+
+    def handle_data(self, data: str) -> None:
+        if any(self.spans):
+            word, long = self.words[-1]
+            self.words[-1] = (word + data, long)
 
 
 def test_commented_shell_block_becomes_rows() -> None:
@@ -49,6 +100,86 @@ def test_highlighting_marks_programs_options_and_placeholders() -> None:
     assert '<span class="na">-c</span>' in html
     assert '<span class="vm">&lt;branch&gt;</span>' in html
     assert '<td class="desc">create a branch</td>' in html
+
+
+def test_a_word_of_a_command_is_marked_whole() -> None:
+    """origin/<branch> is one word of two tokens: a line of the website ended between them."""
+    html: str = highlight(
+        code="git switch -c <branch> origin/<branch>   # track it\n",
+        language="bash",
+        _attrs="",
+    )
+    assert (
+        '<span class="word">origin/<span class="vm">&lt;branch&gt;</span></span>'
+        in html
+    )
+    assert '<span class="word"><span class="na">-c</span></span>' in html
+    # no browser ends a line inside a word of letters: it needs no mark
+    assert '<span class="w"> </span>switch<span class="w"> </span>' in html
+
+
+def test_the_words_of_inline_code_are_marked() -> None:
+    """In a table of a phone, git commit --amend --no-edit read "--amend -" then "-no-edit"."""
+    page: str = new_parser().render(src="Run `git commit --amend --no-edit`.\n")
+    assert (
+        '<code>git commit <span class="word">--amend</span> '
+        '<span class="word">--no-edit</span></code>'
+    ) in page
+
+
+def test_a_word_too_long_for_a_line_of_a_phone_is_marked_as_long() -> None:
+    fits: str = "--" + "a" * (LONG_WORD - 2)
+    page: str = new_parser().render(src=f"`{fits}` and `{fits}a`\n")
+    assert f'<span class="word">{fits}</span>' in page
+    assert f'<span class="word long">{fits}a</span>' in page
+
+
+@pytest.mark.parametrize(argnames="command", argvalues=COMMANDS)
+def test_the_marks_leave_a_command_as_it_is(command: str) -> None:
+    """What a reader selects is the command: no character added, none changed."""
+    row: str = highlight(code=f"{command}   # described\n", language="bash", _attrs="")
+    cell: str = row.partition('<td class="cmd">')[2].partition("</td>")[0]
+    assert text_of(markup=cell) == command
+    block: str = highlight(code=f"{command}\n", language="bash", _attrs="")
+    assert text_of(markup=block) == f"{command}\n"
+    assert text_of(markup=new_parser().render(src=f"`{command}`\n")) == f"{command}\n"
+
+
+def test_a_character_kept_for_the_marks_is_refused_in_the_code() -> None:
+    """Left in the code, it would be written as a tag: a word marked where the source marks none."""
+    with pytest.raises(expected_exception=ValueError, match="kept for the marks"):
+        highlight(code=f"git status {MARKS[WORD_OPEN]}\n", language="bash", _attrs="")
+
+
+def test_a_comment_and_a_diagram_are_left_as_they_are() -> None:
+    """A comment is prose, and a diagram keeps its lines: no word of theirs is marked."""
+    block: str = highlight(
+        code="git init\ngit add .\ngit commit\n# a follow-up: see the co-authors\n",
+        language="bash",
+        _attrs="",
+    )
+    assert '<span class="c1"># a follow-up: see the co-authors</span>' in block
+    diagram: str = highlight(
+        code="work-tree ──git add──▶ index\n", language="text", _attrs=""
+    )
+    assert "<span" not in diagram
+
+
+@pytest.mark.parametrize(
+    argnames="language", argvalues=LANGUAGES, ids=lambda language: language.code
+)
+def test_a_page_marks_whole_words(language: Language) -> None:
+    page: str = screen_html(
+        meta=meta_for(language=language, release="v9.9.9", date="2026-01-01")
+    )
+    # the marks given to Pygments are all replaced by their tags
+    assert not set(MARKS.values()) & set(page)
+    found = Words()
+    found.feed(data=page)
+    assert found.words
+    for word, long in found.words:
+        assert not re.search(pattern=r"\s", string=word), word
+        assert long == (len(word) > LONG_WORD), word
 
 
 def test_bash_builtins_used_as_arguments_are_plain_text() -> None:
