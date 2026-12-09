@@ -2,7 +2,8 @@
 
 A relative link must open a file of the repository, and a link to a heading must find it:
 a renamed file or section breaks no link unnoticed. A link to this repository on GitHub
-(`.../blob/main/<path>`, a PDF of the latest release) must name a file that exists.
+(`.../blob/main/<path>`, a PDF of the latest release) must name a file that exists. The table at the
+top of each README must list every language, with its PDF and its page of the website.
 
 The *Links* workflow requests every address with lychee, on a pull request that changes a
 Markdown file; this test needs no network and runs with every commit.
@@ -17,7 +18,8 @@ from urllib.parse import SplitResult, unquote, urlsplit
 
 import pytest
 
-from tools import REPO_URL, ROOT
+from tools import REPO_URL, ROOT, SITE_URL
+from tools.build import site_path
 from tools.languages import LANGUAGES
 from tools.markdown import new_parser
 from tools.slug import Slugger
@@ -25,6 +27,8 @@ from tools.slug import Slugger
 if TYPE_CHECKING:
     from markdown_it import MarkdownIt
     from markdown_it.token import Token
+
+    from tools.languages import Language
 
 DOCS: list[Path] = sorted(
     [
@@ -74,6 +78,35 @@ def links(path: Path) -> list[str]:
             elif child.type == "html_inline":
                 found.extend(HTML_LINK.findall(string=child.content))
     return found
+
+
+def first_table(path: Path) -> list[tuple[str, list[str]]]:
+    """Each row of the first table of a file: the text of its first cell, the targets of its links."""
+    tokens: list[Token] = tokens_of(path=path)
+    start: int = next(i for i, token in enumerate(tokens) if token.type == "tbody_open")
+    end: int = next(
+        i for i in range(start, len(tokens)) if tokens[i].type == "tbody_close"
+    )
+    rows: list[tuple[str, list[str]]] = []
+    for index in range(start, end):
+        if tokens[index].type != "tr_open":
+            continue
+        close: int = next(i for i in range(index, end) if tokens[i].type == "tr_close")
+        cells: list[Token] = [
+            token for token in tokens[index:close] if token.type == "inline"
+        ]
+        rows.append(
+            (
+                cells[0].content,
+                [
+                    str(child.attrGet(name="href"))
+                    for cell in cells
+                    for child in cell.children or []
+                    if child.type == "link_open"
+                ],
+            )
+        )
+    return rows
 
 
 def target(link: str, source: Path) -> tuple[Path, str] | None:
@@ -137,3 +170,32 @@ def test_links_to_the_repository_open(doc: Path) -> None:
         elif fragment and file.suffix == ".md" and fragment not in anchors(path=file):
             broken.append(f"{link}: no heading of {file.name} has this anchor")
     assert not broken, "\n".join(broken)
+
+
+def test_the_first_table_of_a_file_is_read(tmp_path: Path) -> None:
+    page: Path = tmp_path / "page.md"
+    page.write_text(
+        data="| A | B |\n| --- | --- |\n| one | [x](1.md) [y][ref] |\n| two | none |\n\n"
+        "[ref]: 2.md\n\n| C |\n| --- |\n| [z](3.md) |\n",
+        encoding="utf-8",
+    )
+    assert first_table(path=page) == [("one", ["1.md", "2.md"]), ("two", [])]
+
+
+@pytest.mark.parametrize(
+    argnames="language", argvalues=LANGUAGES, ids=lambda language: language.code
+)
+def test_a_readme_lists_every_language_with_its_pdf_and_its_page(
+    language: Language,
+) -> None:
+    """A language added to the registry has no row until someone writes it: this says where."""
+    assert first_table(path=language.readme) == [
+        (
+            other.name,
+            [
+                f"{REPO_URL}/releases/latest/download/{other.pdf_name}",
+                f"{SITE_URL}{site_path(language=other)}",
+            ],
+        )
+        for other in LANGUAGES
+    ]
