@@ -4,7 +4,8 @@ from typing import LiteralString
 import pytest
 
 from tools import i18n
-from tools.i18n import check, compare, main, normalize_code, skeleton
+from tools.i18n import PARSER, check, compare, main, normalize_code, skeleton
+from tools.languages import LANGUAGES, Language
 
 SOURCE = """## 🔧 Setup
 
@@ -58,6 +59,27 @@ def test_text_blocks_compare_by_line_count() -> None:
     assert normalize_code(code="a\nb\n", language="text") != normalize_code(
         code="a\n", language="text"
     )
+
+
+# the widest diagram that the PDFs of a release print on one line (the French one, v1.1.1);
+# a longer line wraps, and the arrows of a diagram no longer stand under each other
+DIAGRAM_COLUMNS = 103
+
+
+@pytest.mark.parametrize(
+    argnames="language", argvalues=LANGUAGES, ids=lambda language: language.code
+)
+def test_a_diagram_fits_the_width_of_a_page(language: Language) -> None:
+    """Text blocks are compared by their number of lines: nothing else sees their width."""
+    too_wide: list[str] = [
+        f"{path.name}: {len(line)} columns: {line}"
+        for path in language.sources
+        for token in PARSER.parse(src=path.read_text(encoding="utf-8"))
+        if token.type == "fence" and token.info.strip() == "text"
+        for line in token.content.splitlines()
+        if len(line) > DIAGRAM_COLUMNS
+    ]
+    assert not too_wide, "\n".join(too_wide)
 
 
 def test_the_repository_translations_are_in_sync() -> None:

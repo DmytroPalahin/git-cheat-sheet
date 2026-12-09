@@ -19,7 +19,7 @@ import tempfile
 from typing import TYPE_CHECKING
 
 from tools import ROOT
-from tools.build import find_chrome
+from tools.chrome import find_chrome
 
 if TYPE_CHECKING:
     from pathlib import Path

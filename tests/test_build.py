@@ -4,9 +4,23 @@ import re
 
 import pytest
 
-from tools import build
-from tools.build import build_date, build_site, main, project_version, version
+from tools import SITE_URL, build
+from tools.build import (
+    build_date,
+    build_site,
+    main,
+    project_version,
+    site_path,
+    version,
+)
 from tools.languages import LANGUAGES
+from tools.social import png_size
+
+META: re.Pattern[str] = re.compile(
+    pattern=r'<meta (?:property|name)="(?P<name>[^"]+)" content="(?P<content>[^"]*)">'
+)
+# the width the networks ask for the large card of a shared link
+CARD_WIDTH = 1200
 
 
 def git_answers(
@@ -103,6 +117,38 @@ def test_the_site_has_one_page_per_language(tmp_path: Path) -> None:
         assert "v9.9.9" in text
         assert "2026-01-01" in text
     assert not (site / "downloads").exists()
+
+
+def test_a_shared_link_shows_an_image_that_the_site_serves(tmp_path: Path) -> None:
+    site: Path = build_site(
+        out=tmp_path, release="v9.9.9", date="2026-01-01", with_pdf=False
+    )
+    for language in LANGUAGES:
+        address: str = SITE_URL + site_path(language=language)
+        page: str = (site / site_path(language=language) / "index.html").read_text(
+            encoding="utf-8"
+        )
+        found: list[tuple[str, str]] = META.findall(string=page)
+        properties: dict[str, str] = dict(found)
+        assert properties["og:url"] == address
+        assert properties["og:locale"] == language.locale
+        assert re.fullmatch(
+            pattern=rf"{language.code}_[A-Z]{{2}}", string=language.locale
+        )
+        assert sorted(
+            content for name, content in found if name == "og:locale:alternate"
+        ) == sorted(other.locale for other in LANGUAGES if other is not language)
+        assert properties["twitter:card"] == "summary_large_image"
+        assert properties["og:image:alt"]
+        # the address of the image is one of the site, and the site has that file
+        assert properties["og:image"].startswith(SITE_URL)
+        image: Path = site / properties["og:image"].removeprefix(SITE_URL)
+        width, height = png_size(path=image)
+        assert width >= CARD_WIDTH
+        assert (properties["og:image:width"], properties["og:image:height"]) == (
+            str(object=width),
+            str(object=height),
+        )
 
 
 def test_a_site_is_built_again_from_nothing(tmp_path: Path) -> None:

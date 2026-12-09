@@ -63,8 +63,8 @@ Git — **розподілена система керування версія�
 Зміна проходить через чотири місця:
 
 ```text
- робоче дерево ──git add──▶ індекс (staging) ──git commit──▶ локальний репозиторій ──git push──▶ віддалений репозиторій
-       ◀──git restore──          ◀──git restore --staged──          ◀───────────────git fetch / git pull───────────────
+ робоче дерево ─git add─▶ індекс (staging) ─git commit─▶ локальний репозиторій ─git push─▶ віддалений
+             ◀─git restore─           ◀─git restore --staged─      ◀──────git fetch / git pull───────
 ```
 
 | Термін | Значення |

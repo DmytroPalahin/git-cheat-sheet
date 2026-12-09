@@ -40,6 +40,7 @@ For day-to-day contribution steps, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 │   ├── markdown.py                         Markdown → HTML: anchors, links, callouts, highlighting
 │   ├── slug.py                             GitHub-compatible heading anchors
 │   ├── build.py                            HTML, PDF (headless Chrome) and website
+│   ├── chrome.py                           the browser of the PDFs and of the social preview
 │   ├── i18n.py                             structural comparison of translations
 │   ├── changelog.py                        Keep a Changelog validation and release notes
 │   ├── social.py                           the social preview: a screenshot of its page per theme

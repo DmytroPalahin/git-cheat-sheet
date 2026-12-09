@@ -15,6 +15,8 @@ if TYPE_CHECKING:
 class Language:
     code: str
     name: str
+    # language_TERRITORY, as the Open Graph protocol writes it for a shared link
+    locale: str
     readme: Path
     guide: Path
     labels: dict[str, str] = field(default_factory=dict)
@@ -32,6 +34,7 @@ LANGUAGES: tuple[Language, ...] = (
     Language(
         code="en",
         name="English",
+        locale="en_US",
         readme=ROOT / "README.md",
         guide=ROOT / "docs" / "en" / "gitignore-gitattributes.md",
         labels={
@@ -54,6 +57,7 @@ LANGUAGES: tuple[Language, ...] = (
     Language(
         code="fr",
         name="Français",
+        locale="fr_FR",
         readme=ROOT / "README.fr.md",
         guide=ROOT / "docs" / "fr" / "gitignore-gitattributes.md",
         labels={
@@ -76,6 +80,7 @@ LANGUAGES: tuple[Language, ...] = (
     Language(
         code="ru",
         name="Русский",
+        locale="ru_RU",
         readme=ROOT / "README.ru.md",
         guide=ROOT / "docs" / "ru" / "gitignore-gitattributes.md",
         labels={
@@ -98,6 +103,7 @@ LANGUAGES: tuple[Language, ...] = (
     Language(
         code="uk",
         name="Українська",
+        locale="uk_UA",
         readme=ROOT / "README.uk.md",
         guide=ROOT / "docs" / "uk" / "gitignore-gitattributes.md",
         labels={

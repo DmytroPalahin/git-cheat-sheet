@@ -42,6 +42,8 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
   notes in `CHANGELOG.md`, a commit of `main`. The release workflow runs it before it builds anything, and a
   test keeps `pyproject.toml` and the newest release of `CHANGELOG.md` equal: a tag is never moved.
 - `make coverage`, and the coverage of `tools/` in the summary of each run of CI.
+- A shared link to the website shows the social preview: the build copies the image into the site and
+  each page names it, with its size, a text alternative, the language of the page and those of the others.
 - `tests/test_docs.py`: in every Markdown file, a link to a file of the repository opens a file that
   exists, and a link to a heading finds it. The test needs no network.
 - An issue form for the tooling, the workflows and the repository. The template of a pull request names
@@ -95,6 +97,11 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
   a file uploaded through the web interface of GitHub passed.
 - `make help` lists `i18n` (its pattern had no digit), and the link check requests the website and the page
   of the latest release again: they were excluded "until they exist".
+- Website: on a phone the page no longer scrolls sideways. The top bar takes two rows, the title then
+  the languages, and an address in a sentence breaks at the end of the line.
+- The diagram of chapter 01 was cut in four lines in the Russian and Ukrainian PDFs: its two lines are
+  shorter, and a test keeps every diagram within the width of a page. On the website a diagram keeps its
+  lines and scrolls inside its block on a narrow screen.
 - Tests that could not fail now assert what they are named for (the language of a page, the order of the
   releases, the version of a build), and the exit codes of the three commands of the hooks have tests.
 

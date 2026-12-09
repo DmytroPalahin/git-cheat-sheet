@@ -246,6 +246,18 @@ main {
   margin-top: 1rem;
 }
 
+/* an address or a path in a sentence breaks where the line ends: it never widens the page */
+.content :not(pre) > code {
+  overflow-wrap: break-word;
+}
+
+/* a diagram keeps its lines: on a screen narrower than it, it scrolls inside its block */
+pre.code[data-lang="text"] {
+  overflow-x: auto;
+  white-space: pre;
+  overflow-wrap: normal;
+}
+
 table.commands td.cmd {
   position: relative;
   padding-right: 2.4rem;
@@ -294,6 +306,25 @@ table.commands tr:hover .copy,
 
   .topbar .button {
     display: none;
+  }
+}
+
+/* a phone: the bar takes two rows, the title then the languages, and scrolls away with the page */
+@media (max-width: 640px) {
+  .topbar {
+    position: static;
+    flex-wrap: wrap;
+    gap: 0.4rem 1rem;
+  }
+
+  .topbar nav {
+    flex-wrap: wrap;
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .hero {
+    padding: 1.6rem 1.3rem 1.5rem;
   }
 }
 
