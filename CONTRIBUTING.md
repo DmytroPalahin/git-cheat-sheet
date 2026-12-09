@@ -167,6 +167,8 @@ make social THEME=dark                           # one theme
   the system fonts otherwise. Build both themes on the same machine.
 - The image is uploaded by hand, GitHub has no API for it: **Settings > General > Social preview > Edit >
   Upload an image**. The dark theme is the one in use.
+- The website serves the same dark image as `social-preview.png`, and every page names it (`og:image`): a
+  shared link to the website shows it too. The build copies it, nothing is uploaded.
 
 ## 🔀 Issues and pull requests
 
