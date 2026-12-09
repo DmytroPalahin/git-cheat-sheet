@@ -902,7 +902,7 @@ git repo info --all                              # repository metadata: hash, re
 
 Corrections, new commands and translations are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md): a change
 starts with an issue and arrives through a pull request, it lands in every language, and `make check` runs
-the same checks as CI.
+the hooks and the tests, as CI does.
 
 ## 📄 License
 
