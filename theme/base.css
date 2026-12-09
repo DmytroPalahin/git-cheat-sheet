@@ -1,7 +1,9 @@
 /* Shared design system of the PDFs and the website: colors, typography and content blocks. */
 
 :root {
-  --accent: #f05032;          /* Git orange */
+  --accent: #f05032;          /* Git orange: lines and decoration */
+  --accent-strong: #d43f24;   /* under white text, 4.6:1 (the orange itself gives 3.6:1) */
+  --accent-text: #c93a20;     /* as text on a surface, 4.5:1 or more on each of them */
   --accent-soft: #fde8e3;
   --ink: #0f172a;
   --text: #1f2937;
@@ -86,7 +88,7 @@ strong {
   height: 2.1em;
   padding: 0 0.35em;
   color: #fff;
-  background: var(--accent);
+  background: var(--accent-strong);
   border-radius: 0.45em;
   font-size: 0.55em;
   font-weight: 700;
@@ -338,7 +340,7 @@ pre.code code {
 .part-label {
   display: block;
   margin-bottom: 0.4em;
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 0.42em;
   font-weight: 700;
   letter-spacing: 0.14em;

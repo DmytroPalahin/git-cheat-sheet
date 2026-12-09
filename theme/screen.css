@@ -2,6 +2,7 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
+    --accent-text: #f9603f;
     --accent-soft: #3b1d17;
     --ink: #f1f5f9;
     --text: #cbd5e1;
@@ -79,7 +80,7 @@ body.screen {
   gap: 0.4rem;
   padding: 0.42rem 0.85rem;
   color: #fff;
-  background: var(--accent);
+  background: var(--accent-strong);
   border-radius: 7px;
   font-size: 0.9rem;
   font-weight: 650;
@@ -153,7 +154,7 @@ body.screen {
 
 .sidebar .num {
   min-width: 1.6rem;
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -167,7 +168,7 @@ body.screen {
 
 .toc-part span {
   display: block;
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 0.7rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
