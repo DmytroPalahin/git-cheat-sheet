@@ -31,6 +31,7 @@ For day-to-day contribution steps, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 ├── README.md, README.<lang>.md             content: the cheat sheet, one file per language
 ├── docs/
 │   ├── <lang>/gitignore-gitattributes.md   content: the guide, printed as appendix A
+│   ├── screenshot/                         the picture of the READMEs: its page and one PNG per theme
 │   └── ARCHITECTURE.md                     this document
 ├── templates/
 │   ├── default.gitignore                   copy-ready templates, documented by the guide
@@ -40,10 +41,11 @@ For day-to-day contribution steps, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 │   ├── markdown.py                         Markdown → HTML: anchors, links, callouts, highlighting
 │   ├── slug.py                             GitHub-compatible heading anchors
 │   ├── build.py                            HTML, PDF (headless Chrome) and website
-│   ├── chrome.py                           the browser of the PDFs and of the social preview
+│   ├── chrome.py                           the browser of the PDFs and of the two pictures
 │   ├── i18n.py                             structural comparison of translations
 │   ├── changelog.py                        Keep a Changelog validation and release notes
 │   ├── social.py                           the social preview: a screenshot of its page per theme
+│   ├── screenshot.py                       the picture of the READMEs: the built website, in two windows
 │   └── commit_msg.py                       commit-msg hook: Conventional Commits with optional emoji
 ├── theme/                                  base.css (shared), print.css, screen.css, site.js, page.html
 ├── social-preview/                         the image of a shared link: its page and one PNG per theme
@@ -81,8 +83,9 @@ flowchart LR
 ```
 
 1. **Extraction.** Each source has `<!-- start:content -->` and `<!-- end:content -->` markers. Only what
-   is between them is printed, so the GitHub-only header (badges, language switcher, table of the PDFs
-   and of the pages of the website, table of contents) and footer stay out of the PDF.
+   is between them is printed, so the GitHub-only header (badges, language switcher, picture of the
+   website, table of the PDFs and of the pages of the website, table of contents) and footer stay out of
+   the PDF.
 2. **Parsing.** `markdown-it-py` in CommonMark mode with tables and strikethrough, the same dialect GitHub
    uses for these files.
 3. **Anchors (pass 1).** Headings get GitHub's slugs, made unique across the whole document, because the
@@ -132,7 +135,8 @@ hand, outside the registry, and take the new one too: the switcher at the top of
 of the PDFs and of the pages of the website in the READMEs (a test names a missing row), the first ground
 rule of `CONTRIBUTING.md`, the two issue forms that list the languages (`content-error.yml` and
 `translation.yml`), the description and the topics of the repository in `make github-settings`, and the
-page of the social preview.
+page of the social preview. The new README also shows the picture of the website, described in its
+language: a test names a README without it.
 
 ## 🚦 Quality gates
 
