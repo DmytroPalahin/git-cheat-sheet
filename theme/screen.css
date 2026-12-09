@@ -120,6 +120,7 @@ body.screen {
 
 .sidebar .toc-title {
   margin: 0 0 0.6rem;
+  cursor: pointer;
   color: var(--muted);
   font-size: 0.75rem;
   font-weight: 700;
@@ -301,8 +302,24 @@ table.commands tr:hover .copy,
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .layout {
+    gap: 0;
+  }
+
+  /* the contents are a block above the page; site.js closes it until it is asked for */
   .sidebar {
-    display: none;
+    position: static;
+    max-height: none;
+    margin-top: 1rem;
+    padding: 0.7rem 1rem;
+    overflow: visible;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+
+  .sidebar details:not([open]) .toc-title {
+    margin: 0;
   }
 
   .topbar .button {

@@ -318,9 +318,12 @@ def screen_html(meta: Meta) -> str:
   <a class="button" href="{pdf}">📄 {esc(text=labels["download"])}</a>
 </header>
 <div class="layout">
-  <aside class="sidebar"><div class="toc-title">{esc(text=labels["contents"])}</div>
+  <nav class="sidebar" aria-label="{esc(text=labels["contents"])}">
+    <details open>
+      <summary class="toc-title">{esc(text=labels["contents"])}</summary>
 {toc_items(document=document)}
-  </aside>
+    </details>
+  </nav>
   <main>
     <section class="hero">
       <h1>{esc(text=meta.title)}</h1>

@@ -1,4 +1,5 @@
-// Website behaviour: copy buttons on commands and the current chapter highlighted in the sidebar.
+// Website behaviour: a copy button on each command, the contents closed on a narrow screen, and the
+// current chapter marked in the contents.
 (() => {
     const labels = document.body.dataset;
 
@@ -25,9 +26,24 @@
         cell.append(button);
     }
 
+    const sidebar = document.querySelector(".sidebar");
+    const contents = sidebar?.querySelector("details");
+    if (!sidebar || !contents) return;
+
+    // below this width the contents are a block above the page (screen.css): closed until asked for
+    const narrow = window.matchMedia("(max-width: 960px)");
+    const fold = () => {
+        contents.open = !narrow.matches;
+    };
+    fold();
+    narrow.addEventListener("change", fold);
+
     const links = new Map();
-    for (const link of document.querySelectorAll(".sidebar a[href^='#']")) {
+    for (const link of sidebar.querySelectorAll("a[href^='#']")) {
         links.set(decodeURIComponent(link.hash.slice(1)), link);
+        link.addEventListener("click", () => {
+            if (narrow.matches) contents.open = false;
+        });
     }
     const observer = new IntersectionObserver(
         (entries) => {
