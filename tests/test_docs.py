@@ -2,8 +2,9 @@
 
 A relative link must open a file of the repository, and a link to a heading must find it:
 a renamed file or section breaks no link unnoticed. A link to this repository on GitHub
-(`.../blob/main/<path>`, a PDF of the latest release) must name a file that exists. The table at the
-top of each README must list every language, with its PDF and its page of the website.
+(`.../blob/main/<path>`, a PDF of the latest release) must name a file that exists. The top of each
+README must show the picture of the website, and list every language with its PDF and its page of the
+website.
 
 The *Links* workflow requests every address with lychee, on a pull request that changes a
 Markdown file; this test needs no network and runs with every commit.
@@ -22,6 +23,7 @@ from tools import REPO_URL, ROOT, SITE_URL
 from tools.build import site_path
 from tools.languages import LANGUAGES
 from tools.markdown import new_parser
+from tools.screenshot import image_of
 from tools.slug import Slugger
 
 if TYPE_CHECKING:
@@ -40,7 +42,15 @@ DOCS: list[Path] = sorted(
 # the path of this repository in an address of GitHub: /<owner>/<name>/
 REPOSITORY: str = urlsplit(url=REPO_URL).path + "/"
 PDFS: set[str] = {language.pdf_name for language in LANGUAGES}
-HTML_LINK: re.Pattern[str] = re.compile(pattern=r"(?:href|src)=\"(?P<link>[^\"]+)\"")
+HTML_LINK: re.Pattern[str] = re.compile(
+    pattern=r"(?:href|src|srcset)=\"(?P<link>[^\"]+)\""
+)
+# the picture of the website: a link to it, around the image of the dark theme and the one of the light
+PICTURE: re.Pattern[str] = re.compile(
+    pattern=r'<a href="(?P<link>[^"]+)">\s*<picture>\s*'
+    r'<source media="\(prefers-color-scheme: dark\)" srcset="(?P<dark>[^"]+)">\s*'
+    r'<img src="(?P<light>[^"]+)" alt="(?P<alt>[^"]+)">\s*</picture>\s*</a>'
+)
 PARSER: MarkdownIt = new_parser()
 
 
@@ -155,6 +165,16 @@ def test_a_link_inside_a_code_block_is_not_a_link(tmp_path: Path) -> None:
     assert links(path=page) == ["one.md", "two.md"]
 
 
+def test_the_two_images_of_a_picture_are_links(tmp_path: Path) -> None:
+    """GitHub shows the first to a dark theme and the second to a light one: a reader sees one of them."""
+    page: Path = tmp_path / "page.md"
+    page.write_text(
+        data='<picture>\n  <source srcset="dark.png">\n  <img src="light.png" alt="a">\n</picture>\n',
+        encoding="utf-8",
+    )
+    assert links(path=page) == ["dark.png", "light.png"]
+
+
 @pytest.mark.parametrize(
     argnames="doc", argvalues=DOCS, ids=lambda doc: doc.relative_to(ROOT).as_posix()
 )
@@ -170,6 +190,41 @@ def test_links_to_the_repository_open(doc: Path) -> None:
         elif fragment and file.suffix == ".md" and fragment not in anchors(path=file):
             broken.append(f"{link}: no heading of {file.name} has this anchor")
     assert not broken, "\n".join(broken)
+
+
+def pictures() -> dict[str, re.Match[str] | None]:
+    return {
+        language.code: PICTURE.search(
+            string=language.readme.read_text(encoding="utf-8")
+        )
+        for language in LANGUAGES
+    }
+
+
+@pytest.mark.parametrize(
+    argnames="language", argvalues=LANGUAGES, ids=lambda language: language.code
+)
+def test_a_readme_shows_the_website(language: Language) -> None:
+    """A language added to the registry has no picture until someone writes it: this says where."""
+    picture: re.Match[str] | None = pictures()[language.code]
+    assert picture is not None, f"{language.readme.name} has no picture of the website"
+    assert picture["link"] == SITE_URL
+    # the images `make screenshot` writes, from the folder of the README
+    assert [picture["dark"], picture["light"]] == [
+        image_of(theme=theme).relative_to(language.readme.parent).as_posix()
+        for theme in ("dark", "light")
+    ]
+    # before the table of the downloads: a reader sees the picture without scrolling
+    text: str = language.readme.read_text(encoding="utf-8")
+    assert picture.start() < text.index("\n| ")
+
+
+def test_the_picture_is_described_in_each_language() -> None:
+    """A text alternative copied from the English README reads as English in a French page."""
+    described: list[str] = [
+        picture["alt"] for picture in pictures().values() if picture is not None
+    ]
+    assert len(set(described)) == len(LANGUAGES)
 
 
 def test_the_first_table_of_a_file_is_read(tmp_path: Path) -> None:

@@ -18,6 +18,15 @@
 [![PDF](https://img.shields.io/badge/PDF-download-B30B00?logo=adobeacrobatreader&logoColor=white)](https://github.com/DmytroPalahin/git-cheat-sheet/releases/latest)
 [![Website](https://img.shields.io/badge/website-GitHub%20Pages-222?logo=github&logoColor=white)](https://dmytropalahin.github.io/git-cheat-sheet/)
 
+<p>
+  <a href="https://dmytropalahin.github.io/git-cheat-sheet/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot/website-dark.png">
+      <img src="docs/screenshot/website-light.png" alt="Le site de l'aide-mémoire dans une fenêtre large et dans une fenêtre étroite : le sommaire, un chapitre et ses commandes, chacune avec sa description">
+    </picture>
+  </a>
+</p>
+
 📥 **Télécharger un PDF, ou lire sur le site :**
 
 | Langue | 📄 PDF | 🌐 Site web |

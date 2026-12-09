@@ -11,15 +11,12 @@ uploaded by hand, in the settings of the repository (see CONTRIBUTING.md).
 from __future__ import annotations
 
 import argparse
-import os
 import struct
-import subprocess
 import sys
-import tempfile
 from typing import TYPE_CHECKING
 
 from tools import ROOT
-from tools.chrome import find_chrome
+from tools.chrome import capture, find_chrome
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -62,50 +59,33 @@ def png_size(path: Path) -> tuple[int, int]:
     return width, height
 
 
-def problems(image: Path) -> list[str]:
-    """What makes an image unfit for GitHub: its size in pixels, its weight."""
+def problems(
+    image: Path, width: int = WIDTH, height: int = HEIGHT, limit: int = MAX_BYTES
+) -> list[str]:
+    """What makes an image unfit: its size in pixels, its weight. Without more, for the social preview."""
     found: list[str] = []
-    expected: tuple[int, int] = (WIDTH * SCALE, HEIGHT * SCALE)
+    expected: tuple[int, int] = (width * SCALE, height * SCALE)
     size: tuple[int, int] = png_size(path=image)
     if size != expected:
         found.append(
             f"{image.name} is {size[0]} x {size[1]} px, not {expected[0]} x {expected[1]}"
         )
     weight: int = image.stat().st_size
-    if weight >= MAX_BYTES:
-        found.append(
-            f"{image.name} weighs {weight} bytes, GitHub accepts less than {MAX_BYTES}"
-        )
+    if weight >= limit:
+        found.append(f"{image.name} weighs {weight} bytes, the limit is {limit}")
     return found
 
 
 def screenshot(chrome: str, theme: str) -> Path:
     image: Path = image_of(theme=theme)
-    image.unlink(missing_ok=True)
-    with tempfile.TemporaryDirectory(prefix="cheatsheet-chrome-") as profile:
-        command: list[str] = [
-            chrome,
-            "--headless",
-            "--disable-gpu",
-            "--no-first-run",
-            "--no-default-browser-check",
-            "--disable-extensions",
-            "--hide-scrollbars",
-            f"--user-data-dir={profile}",
-            f"--window-size={WIDTH},{HEIGHT}",
-            f"--force-device-scale-factor={SCALE}",
-            f"--screenshot={image}",
-            address_of(theme=theme),
-        ]
-        if os.environ.get("CI"):
-            command.insert(1, "--no-sandbox")
-        # the browser found by find_chrome, with arguments built here
-        result: subprocess.CompletedProcess[str] = subprocess.run(
-            args=command, capture_output=True, text=True, timeout=120, check=False
-        )
-    if result.returncode != 0 or not image.is_file():
-        sys.stderr.write(result.stderr[-4000:])
-        raise SystemExit(f"error: the screenshot of the {theme} theme failed")
+    capture(
+        chrome=chrome,
+        address=address_of(theme=theme),
+        image=image,
+        width=WIDTH,
+        height=HEIGHT,
+        scale=SCALE,
+    )
     return image
 
 

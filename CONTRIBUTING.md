@@ -49,6 +49,7 @@ make test                                        # the tests; make coverage adds
 make pdf                                         # dist/pdf/git-cheat-sheet-{en,fr,ru,uk}.pdf
 make site && make serve                          # the website on http://localhost:8000
 make social                                      # social-preview/social-preview-{dark,light}.png
+make screenshot                                  # docs/screenshot/website-{dark,light}.png
 make help                                        # every target
 ```
 
@@ -127,7 +128,7 @@ every file.
 | `actionlint` | the syntax and the expressions of the workflows, and the shell of their `run` steps, read by shellcheck | no |
 | `ruff-check`, `ruff-format` | lint and formatting of the Python code | yes |
 | `ty` | the types, when the commit has Python code, `pyproject.toml` or `uv.lock` | no |
-| `pytest` | the tests, when the commit has a file they read: code, templates, theme, social preview, workflows, rulesets, Markdown | no |
+| `pytest` | the tests, when the commit has a file they read: code, templates, theme, social preview, picture of the READMEs, workflows, rulesets, Markdown | no |
 | `zizmor` | the security of the workflows, of `dependabot.yml` and of the hooks file | no |
 | `i18n` | the translations have the structure of the English files | no |
 | `changelog` | `CHANGELOG.md` follows Keep a Changelog | no |
@@ -172,6 +173,30 @@ make social THEME=dark                           # one theme
   Upload an image**. The dark theme is the one in use.
 - The website serves the same dark image as `social-preview.png`, and every page names it (`og:image`): a
   shared link to the website shows it too. The build copies it, nothing is uploaded.
+
+### Picture of the READMEs
+
+The picture at the top of each README: the website in a wide window and in a narrow one. One page,
+[`docs/screenshot/website.html`](docs/screenshot/website.html), frames the website itself and gives one PNG
+per theme:
+
+```bash
+make screenshot                                  # dark and light
+make screenshot THEME=dark                       # one theme
+```
+
+- Output: `docs/screenshot/website-dark.png` and `website-light.png`, 2400 × 1360 px, under 1 MB each.
+  GitHub shows the dark one to a reader whose theme is dark (`<picture>` in the READMEs), and a README
+  about 850 px wide.
+- The page draws nothing of the website: its two frames open a build of it, which `make screenshot` makes
+  first, in a temporary folder. To look at the page in a browser, run `make site`: the frames then find
+  `dist/site/`.
+- Each frame opens a chapter, by its anchor. A chapter renamed in `README.md` has another anchor: a test
+  fails, and `make screenshot` refuses to draw a frame that would show the top of the page.
+- Build the picture again when the theme or the two chapters it shows change, on the machine that builds
+  the social preview: the fonts are the ones of the machine. Two runs on one commit give the same files.
+- The picture shows the English website in the four READMEs. Each README describes it in its language
+  (`alt`), and a test fails when one of them has no picture or the description of another.
 
 ### Search engines
 
@@ -400,7 +425,7 @@ short summary in English, in the imperative. The form is that of
 | --- | --- |
 | `en`, `fr`, `ru`, `uk` | the cheat sheet and the guide in one language; no scope for the same change in the four |
 | `guide`, `templates` | `docs/<lang>/gitignore-gitattributes.md`; the two files of `templates/` |
-| `pdf`, `site`, `theme`, `social` | the PDFs, the website, their style sheets and script, the social preview |
+| `pdf`, `site`, `theme`, `social`, `screenshot` | the PDFs, the website, their style sheets and script, the social preview, the picture of the READMEs |
 | `tools`, `markdown`, `i18n`, `tests` | the tools of `tools/`, or one of them by its name; the tests |
 | `contributing`, `architecture`, `changelog`, `readme`, `security` | the documents of the project |
 | `make`, `pre-commit`, `deps`, `pyproject` | the `Makefile`, the hooks, `uv.lock` with the `dev` tools, the settings of `pyproject.toml` |

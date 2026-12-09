@@ -12,13 +12,13 @@ VERSION ?=
 RANGE  ?= origin/main..HEAD
 # coverage: more options for pytest-cov, as CI gives for the summary of a run
 COVERAGE_ARGS ?=
-# social: one theme (dark or light), or both when empty
+# social, screenshot: one theme (dark or light), or both when empty
 THEME  ?=
 # the repository on GitHub: github-settings, rulesets and rulesets-check talk to it
 REPO   ?= DmytroPalahin/git-cheat-sheet
 
-.PHONY: help setup lint commits test coverage i18n changelog check html pdf site build serve social links \
-	notes release-check update clean github-settings rulesets rulesets-check
+.PHONY: help setup lint commits test coverage i18n changelog check html pdf site build serve social screenshot \
+	links notes release-check update clean github-settings rulesets rulesets-check
 
 help: ## Show this help
 	@printf "\033[1mGit Cheat Sheet\033[0m: make <target>\n\n"
@@ -65,6 +65,9 @@ serve: ## Serve dist/site on http://localhost:8000, or on another port: make ser
 
 social: ## Build the social preview into social-preview/, e.g. make social THEME=dark (needs Chrome or Chromium)
 	$(PYTHON) -m tools.social $(if $(THEME),--theme $(THEME))
+
+screenshot: ## Build the picture of the READMEs into docs/screenshot/, e.g. make screenshot THEME=dark (needs Chrome or Chromium)
+	$(PYTHON) -m tools.screenshot $(if $(THEME),--theme $(THEME))
 
 links: ## Check the links of every Markdown file (needs lychee)
 	lychee --config .lychee.toml --no-progress './**/*.md'
