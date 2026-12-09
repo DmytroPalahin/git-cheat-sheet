@@ -29,8 +29,12 @@ from tools import GIT_VERSION, REPO_URL, ROOT, SITE_URL
 from tools.chrome import find_chrome
 from tools.languages import LANGUAGES, Language, by_code
 from tools.markdown import Document, extract_tagline, extract_title, read_source
+from tools.social import THEMES, image_of, png_size
 
 THEME: Path = ROOT / "theme"
+# the image a shared link to the website shows: the social preview of the repository, as the site serves it
+SHARED_IMAGE: Path = image_of(theme=THEMES[0])
+SHARED_IMAGE_NAME = "social-preview.png"
 # a smaller file is an empty or broken PDF, not the cheat sheet
 MIN_PDF_BYTES = 10_000
 MARGIN_FONT = (
@@ -265,6 +269,37 @@ def site_path(language: Language) -> str:
     return "" if language is LANGUAGES[0] else f"{language.code}/"
 
 
+def shared_link(meta: Meta) -> str:
+    """What a chat or a social network shows for a link to the page: Open Graph, and the card of X."""
+    language: Language = meta.language
+    width, height = png_size(path=SHARED_IMAGE)
+    site_name: str = extract_title(text=read_source(path=LANGUAGES[0].readme))
+    properties: list[tuple[str, str]] = [
+        ("og:type", "website"),
+        ("og:site_name", site_name),
+        ("og:title", meta.title),
+        ("og:description", meta.tagline),
+        ("og:url", f"{SITE_URL}{site_path(language=language)}"),
+        ("og:locale", language.locale),
+        *(
+            ("og:locale:alternate", other.locale)
+            for other in LANGUAGES
+            if other is not language
+        ),
+        ("og:image", f"{SITE_URL}{SHARED_IMAGE_NAME}"),
+        ("og:image:type", "image/png"),
+        ("og:image:width", str(object=width)),
+        ("og:image:height", str(object=height)),
+        ("og:image:alt", f"{meta.title}: {meta.tagline}"),
+    ]
+    lines: list[str] = [
+        f'    <meta property="{name}" content="{esc(text=content)}">'
+        for name, content in properties
+    ]
+    lines.append('    <meta name="twitter:card" content="summary_large_image">')
+    return "\n".join(lines)
+
+
 def screen_html(meta: Meta) -> str:
     language: Language = meta.language
     labels: dict[str, str] = language.labels
@@ -311,10 +346,7 @@ def screen_html(meta: Meta) -> str:
     head: str = f"""<link rel="canonical" href="{SITE_URL}{site_path(language=language)}">
 {alternates}
     <link rel="alternate" hreflang="x-default" href="{SITE_URL}">
-    <meta property="og:type" content="website">
-    <meta property="og:title" content="{esc(text=meta.title)}">
-    <meta property="og:description" content="{esc(text=meta.tagline)}">
-    <meta property="og:url" content="{SITE_URL}{site_path(language=language)}">"""
+{shared_link(meta=meta)}"""
     script: str = f"<script>\n{read_theme('site.js')}\n</script>"
     attrs: str = f'data-copy="{esc(text=labels["copy"])}" data-copied="{esc(text=labels["copied"])}"'
     return page(
@@ -419,6 +451,7 @@ def build_site(out: Path, release: str, date: str, *, with_pdf: bool) -> Path:
                 meta=meta_for(language=language, release=release, date=date)
             ),
         )
+    shutil.copy2(src=SHARED_IMAGE, dst=site / SHARED_IMAGE_NAME)
     if with_pdf:
         for pdf in build_pdf(
             languages=list(LANGUAGES), out=out, release=release, date=date
