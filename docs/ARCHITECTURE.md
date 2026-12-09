@@ -99,7 +99,8 @@ flowchart LR
 6. **Output.** The print page has a cover, a two-column table of contents and CSS paged-media margin boxes
    for running footers and page numbers. Headless Chrome prints it with a PDF outline (bookmarks). The
    screen page adds the contents beside the text (a block that opens above it below 960 px), dark mode,
-   copy buttons, `hreflang` alternates and the image of a shared link. It is read without the script too:
+   copy buttons, `hreflang` alternates and the image of a shared link. Below 640 px a command takes the
+   width of the page and its description goes under it. It is read without the script too:
    `theme/site.js` only adds the copy buttons, folds the contents on a narrow screen and marks the
    current chapter.
 
