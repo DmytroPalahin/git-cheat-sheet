@@ -63,8 +63,8 @@ Git — **распределённая система контроля верс�
 Изменение проходит через четыре области:
 
 ```text
- рабочее дерево ──git add──▶ индекс (staging) ──git commit──▶ локальный репозиторий ──git push──▶ удалённый репозиторий
-       ◀──git restore──          ◀──git restore --staged──          ◀───────────────git fetch / git pull───────────────
+ рабочее дерево ─git add─▶ индекс (staging) ─git commit─▶ локальный репозиторий ─git push─▶ удалённый
+              ◀─git restore─           ◀─git restore --staged─      ◀──────git fetch / git pull──────
 ```
 
 | Термин | Значение |
