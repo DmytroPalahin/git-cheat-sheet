@@ -284,12 +284,14 @@ main {
   overflow-wrap: break-word;
 }
 
-/* an option or a placeholder goes to the next line whole: a line that ends on the hyphens of
-   --no-edit reads as two words. One wider than its line still breaks, inside its own box */
-.content .na,
-.content .vm {
-  display: inline-block;
-  max-width: 100%;
+/* a word of code goes to the next line whole: a line that ends after the hyphens of --no-edit, or
+   after the slash of origin/<branch>, reads as two words. The renderer marks each such word. A
+   long one, an address, is wider than a line of a phone: there a line may end inside it. In a
+   table it stays whole too: its column grows, and a table too wide scrolls in its block.
+   A word is not a box of its own (inline-block): the search of a browser stops at a box */
+.content .word:not(.long),
+.table-wrap .word {
+  white-space: nowrap;
 }
 
 /* a diagram keeps its lines: on a screen narrower than it, it scrolls inside its block */

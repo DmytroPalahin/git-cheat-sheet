@@ -15,8 +15,9 @@ from typing import TYPE_CHECKING, cast
 from urllib.parse import urlsplit
 
 from markdown_it import MarkdownIt
+from markdown_it.common.utils import escapeHtml
 from markdown_it.token import Token
-from pygments import highlight as pygments_highlight
+from pygments import format as pygments_format
 from pygments.formatters.html import HtmlFormatter
 from pygments.lexer import RegexLexer, bygroups, inherit
 from pygments.lexers import get_lexer_by_name
@@ -29,7 +30,7 @@ from tools import REPO_URL, ROOT
 from tools.slug import Slugger
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Iterable, Iterator
     from pathlib import Path
     from urllib.parse import SplitResult
 
@@ -55,6 +56,24 @@ TRAILING_COMMENT: re.Pattern[str] = re.compile(
 )
 FULL_LINE_COMMENT: re.Pattern[str] = re.compile(pattern=r"^\s*#(?:\s(?P<comment>.*))?$")
 SHELL_LANGUAGES = {"bash", "sh", "shell", "zsh", "console"}
+# A word of code is what stands between two spaces. A browser may end a line inside one that has
+# anything but letters and digits: after the hyphens of --no-edit, after the slash of origin/<branch>.
+SPACES: re.Pattern[str] = re.compile(pattern=r"(\s+)")
+CUT: re.Pattern[str] = re.compile(pattern=r"\W.|.\W")
+# The theme keeps a marked word on one line. A line of a command holds 27 characters on a phone
+# 320 px wide: a word longer than this, an address or a path, is marked as long, and the theme
+# lets a line end inside it.
+LONG_WORD = 24
+WORD_OPEN = '<span class="word">'
+LONG_OPEN = '<span class="word long">'
+WORD_CLOSE = "</span>"
+# Where a word starts and ends in the tokens given to Pygments, which writes the HTML: characters
+# kept for private use, which no source has, replaced by their tags once the HTML is written.
+MARKS: dict[str, str] = {
+    WORD_OPEN: "\ue000",
+    LONG_OPEN: "\ue001",
+    WORD_CLOSE: "\ue002",
+}
 # the `## ` headings are the numbered chapters
 CHAPTER_LEVEL = 2
 CALLOUT_ICONS = {
@@ -123,6 +142,54 @@ class GitPatternLexer(RegexLexer):
 FORMATTER = HtmlFormatter(nowrap=True)
 
 
+def word_open(word: str) -> str:
+    """The tag that opens a word a browser could cut, or nothing: no line ends inside the others."""
+    if CUT.search(string=word) is None:
+        return ""
+    return LONG_OPEN if len(word) > LONG_WORD else WORD_OPEN
+
+
+def tag_words(text: str) -> str:
+    """Escaped text, with a tag around each word a browser could cut."""
+    pieces: list[str] = []
+    for piece in SPACES.split(string=text):
+        opening: str = word_open(word=piece)
+        escaped: str = escapeHtml(raw=piece)
+        pieces.append(f"{opening}{escaped}{WORD_CLOSE}" if opening else escaped)
+    return "".join(pieces)
+
+
+def mark_words(
+    tokens: Iterable[tuple[_TokenType, str]],
+) -> Iterator[tuple[_TokenType, str]]:
+    """The tokens of a piece of code, with a mark around each word a browser could cut.
+
+    A word is made of every token between two spaces: origin/<branch> is one word, of two tokens. A
+    token with spaces, such as a quoted string, is as many words. A comment is prose, left as it is.
+    """
+    word: list[tuple[_TokenType, str]] = []
+
+    def closed() -> list[tuple[_TokenType, str]]:
+        whole: list[tuple[_TokenType, str]] = list(word)
+        if opening := word_open(word="".join(value for _, value in word)):
+            whole = [(Text, MARKS[opening]), *word, (Text, MARKS[WORD_CLOSE])]
+        word.clear()
+        return whole
+
+    for token, value in tokens:
+        if token in Comment:
+            yield from closed()
+            yield token, value
+            continue
+        for piece in SPACES.split(string=value):
+            if piece.isspace():
+                yield from closed()
+                yield token, piece
+            elif piece:
+                word.append((token, piece))
+    yield from closed()
+
+
 def _lexer(language: str) -> Lexer:
     if language in SHELL_LANGUAGES:
         return CommandLexer()
@@ -136,10 +203,23 @@ def _lexer(language: str) -> Lexer:
         return TextLexer()
 
 
+def _highlight(code: str, language: str) -> str:
+    """The HTML of Pygments for a piece of code, with a tag around each word a browser could cut."""
+    if any(mark in code for mark in MARKS.values()):
+        raise ValueError("the code has a character kept for the marks of its words")
+    lexer: Lexer = _lexer(language=language)
+    tokens: Iterable[tuple[_TokenType, str]] = lexer.get_tokens(text=code)
+    # plain text is a diagram or an output: it keeps its lines, and no line ends inside a word
+    if not isinstance(lexer, TextLexer):
+        tokens = mark_words(tokens=tokens)
+    written: str = pygments_format(tokens=tokens, formatter=FORMATTER)
+    for tag, mark in MARKS.items():
+        written = written.replace(mark, tag)
+    return written
+
+
 def _highlight_inline(code: str, language: str) -> str:
-    return pygments_highlight(
-        code=code, lexer=_lexer(language=language), formatter=FORMATTER
-    ).rstrip("\n")
+    return _highlight(code=code, language=language).rstrip("\n")
 
 
 def split_commands(code: str) -> list[tuple[str, str]] | None:
@@ -180,7 +260,7 @@ def highlight(code: str, language: str, _attrs: str) -> str:
         return f'<table class="commands"><tbody>{"".join(body)}</tbody></table>'
     return (
         f'<pre class="code" data-lang="{html.escape(s=language or "text")}"><code>'
-        f"{pygments_highlight(code=code, lexer=_lexer(language=language), formatter=FORMATTER)}</code></pre>"
+        f"{_highlight(code=code, language=language)}</code></pre>"
     )
 
 
@@ -233,11 +313,24 @@ def _render_fence(
     return highlight(code=token.content, language=language, _attrs="") + "\n"
 
 
+def _render_code_inline(
+    renderer: RendererHTML,
+    tokens: list[Token],
+    index: int,
+    _options: OptionsDict,
+    _env: EnvType,
+) -> str:
+    """The code of a sentence, as markdown-it writes it, with the tags of its words."""
+    token: Token = tokens[index]
+    return f"<code{renderer.renderAttrs(token=token)}>{tag_words(text=token.content)}</code>"
+
+
 def new_parser() -> MarkdownIt:
     parser: MarkdownIt = MarkdownIt(
         config="commonmark", options_update={"html": True}
     ).enable(names=["table", "strikethrough"])
     parser.add_render_rule(name="fence", function=_render_fence)
+    parser.add_render_rule(name="code_inline", function=_render_code_inline)
     parser.add_render_rule(
         name="table_open", function=lambda *_: '<div class="table-wrap"><table>\n'
     )
