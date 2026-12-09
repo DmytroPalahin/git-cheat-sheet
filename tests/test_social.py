@@ -9,6 +9,7 @@ import re
 import struct
 
 import pytest
+
 from tools import ROOT
 from tools.social import (
     HEIGHT,

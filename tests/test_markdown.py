@@ -2,6 +2,7 @@ import re
 from typing import TYPE_CHECKING
 
 import pytest
+
 from tools import REPO_URL, ROOT
 from tools.build import meta_for, print_html, screen_html
 from tools.languages import LANGUAGES, Language
@@ -127,10 +128,12 @@ def test_print_and_screen_pages(language: Language) -> None:
     assert 'class="cover"' in printed
     assert "@page" in printed
     assert "v9.9.9" in printed
+    assert f'<html lang="{language.code}">' in printed
     screen: str = screen_html(meta=meta)
     assert 'hreflang="x-default"' in screen
     assert "downloads/" + language.pdf_name in screen
-    assert f'lang="{language.code}"' in screen
+    # the language switcher names every language: only the root element says which one this is
+    assert f'<html lang="{language.code}">' in screen
 
 
 def test_languages_are_named_without_flags(language: Language) -> None:

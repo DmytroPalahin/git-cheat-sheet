@@ -3,8 +3,9 @@
     python -m tools.i18n
 
 Compared, in order: headings (level and leading emoji), fenced code blocks (commands without their
-comments; text blocks by line count), tables (shape and inline code), callouts, lists (item counts) and
-external links. Only prose and comments may differ between languages.
+comments; text blocks by line count), tables (shape and inline code), callouts, lists (item counts), the
+inline code of the prose of each section (paragraphs, lists and callouts, in any order) and external
+links. Only prose and comments may differ between languages.
 """
 
 from __future__ import annotations
@@ -78,13 +79,33 @@ def skeleton(content: str) -> list[Item]:
     tokens: list[Token] = PARSER.parse(src=content)
     items: list[Item] = []
     context = "(start)"
+    section_line = 0
+    prose_code: list[str] = []
+
+    def close_section() -> None:
+        """One item for the inline code of the prose of a section: a sentence may reorder it."""
+        if prose_code:
+            items.append(
+                Item(
+                    kind="inline code",
+                    value=" | ".join(sorted(prose_code)),
+                    line=section_line,
+                    context=context,
+                )
+            )
+            prose_code.clear()
+
     index = 0
     while index < len(tokens):
         token: Token = tokens[index]
         line: int = (token.map[0] + 1) if token.map else 0
-        if token.type == "heading_open":
+        if token.type == "inline":  # the inline code of a table is part of its own item
+            prose_code.extend(inline_code(tokens=[token]))
+        elif token.type == "heading_open":
+            close_section()
             text: str = tokens[index + 1].content
             context = text
+            section_line = line
             items.append(
                 Item(
                     kind="heading",
@@ -161,6 +182,7 @@ def skeleton(content: str) -> list[Item]:
                 )
             )
         index += 1
+    close_section()
     return items
 
 

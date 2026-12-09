@@ -66,12 +66,27 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
   one prefix, `👷 build(deps)`.
 - Workflows: a `run` step fails when a command of a pipe fails, uv installs the versions of `uv.lock`
   only (`UV_LOCKED`), every step has a name, and zizmor asks GitHub about the pinned actions in CI.
+- `make i18n` also compares the inline code of the prose of each section (paragraphs, lists, callouts):
+  a translation can no longer drop a command from a sentence. It compared the code of tables only.
 - The Python code passes arguments by keyword wherever a signature allows and annotates the variables that
   hold a computed value.
 - `.editorconfig` is the maintainer's template with a section for this repository: it now says that TOML
   takes four spaces and that Markdown keeps its trailing spaces, and it keeps the 4-space indents of the
   JavaScript, the 88 columns of Ruff and the 110 columns of the prose. `CONTRIBUTING.md` describes the
   Python tooling and the editor settings.
+
+### Fixed
+
+- The tests no longer hand the `GIT_*` variables of a hook to their own git: with `git commit -a`, or in a
+  linked worktree, the `pytest` hook added two files of the tests to the commit in progress.
+- `make changelog` refuses a release heading that misses the format, a date that does not exist and a
+  release without any entry; the first was read as text of the section above.
+- The `commit-msg` hook takes only symbols for the emoji of a subject (a word in another alphabet passed),
+  and only the merge messages Git and GitHub write; its message says that 100 characters pass.
+- A build is dated with its commit: the website said "Updated" on the day of each deployment, and a rebuilt
+  tag did not give the date of its release. `python -m tools.build` refuses an option its target ignores.
+- Tests that could not fail now assert what they are named for (the language of a page, the order of the
+  releases, the version of a build), and the exit codes of the three commands of the hooks have tests.
 
 ## [1.1.1] - 2026-12-04
 

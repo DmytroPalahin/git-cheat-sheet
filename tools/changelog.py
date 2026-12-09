@@ -6,6 +6,7 @@ python -m tools.changelog notes v1.2.0    print the notes of a release (used by 
 
 from __future__ import annotations
 
+import datetime as dt
 from itertools import pairwise
 from pathlib import Path
 import re
@@ -18,6 +19,8 @@ SECTION: re.Pattern[str] = re.compile(
     pattern=r"^## \[(?P<version>[^\]]+)\](?: - (?P<date>\d{4}-\d{2}-\d{2}))?\s*$",
     flags=re.MULTILINE,
 )
+HEADING: re.Pattern[str] = re.compile(pattern=r"^## .*$", flags=re.MULTILINE)
+ENTRY: re.Pattern[str] = re.compile(pattern=r"^- \S", flags=re.MULTILINE)
 LINK: re.Pattern[str] = re.compile(
     pattern=r"^\[(?P<version>[^\]]+)\]: (?P<url>\S+)\s*$", flags=re.MULTILINE
 )
@@ -67,21 +70,38 @@ def expected_link_suffixes(versions: list[str]) -> dict[str, str]:
     return expected
 
 
+def is_a_date(text: str) -> bool:
+    try:
+        dt.date.fromisoformat(text)
+    except ValueError:
+        return False
+    return True
+
+
 def problems(text: str) -> list[str]:
     found: list[tuple[str, str | None, str]] = sections(text=text)
-    issues: list[str] = []
+    # a heading that misses the format would be read as text of the section above it
+    issues: list[str] = [
+        f"'{heading.strip()}' is not the heading of a section: ## [X.Y.Z] - YYYY-MM-DD"
+        for heading in HEADING.findall(string=text)
+        if not SECTION.match(string=heading)
+    ]
     if not found or found[0][0] != "Unreleased":
         issues.append("the first section must be '## [Unreleased]'")
-    releases: list[tuple[str, str | None]] = [
-        (version, date) for version, date, _ in found if version != "Unreleased"
+    releases: list[tuple[str, str | None, str]] = [
+        section for section in found if section[0] != "Unreleased"
     ]
-    for version, date in releases:
+    for version, date, body in releases:
         if not SEMVER.match(string=version):
             issues.append(f"[{version}] is not a semantic version")
         if date is None:
             issues.append(f"[{version}] has no date (## [{version}] - YYYY-MM-DD)")
+        elif not is_a_date(text=date):
+            issues.append(f"[{version}] has a date that does not exist: {date}")
+        if not ENTRY.search(string=body):
+            issues.append(f"[{version}] has no entry: a release lists what it changes")
     versions: list[str] = [
-        version for version, _ in releases if SEMVER.match(string=version)
+        version for version, _, _ in releases if SEMVER.match(string=version)
     ]
     if versions != sorted(versions, key=_semver_key, reverse=True):
         issues.append("releases must be listed from the newest to the oldest")

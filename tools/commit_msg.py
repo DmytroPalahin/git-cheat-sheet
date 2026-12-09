@@ -5,6 +5,7 @@
     ✨💥 feat(site)!: move the website to a new address
 
 Merge, revert, fixup!, squash! and amend! messages written by Git itself are accepted.
+An emoji is made of symbols: a word in another alphabet is not one.
 """
 
 from __future__ import annotations
@@ -27,12 +28,13 @@ TYPES = (
     "revert",
 )
 HEADER: re.Pattern[str] = re.compile(
-    pattern=r"^(?:(?:[^\x00-\x7F]+|:[a-z0-9_+-]+:) )*"
+    pattern=r"^(?:(?:(?:(?!\w)[^\x00-\x7F])+|:[a-z0-9_+-]+:) )*"
     rf"(?P<type>{'|'.join(TYPES)})"
     r"(?:\((?P<scope>[\w./-]+)\))?(?P<breaking>!)?: (?P<subject>\S.*)$"
 )
 GENERATED: re.Pattern[str] = re.compile(
-    pattern=r"^(?:Merge |Revert \"|(?:fixup|squash|amend)! )"
+    pattern=r"^(?:Merge (?:branch|branches|commit|pull request|remote-tracking branch|tag) "
+    r"|Merge [0-9a-f]{7,40} into |Revert \"|(?:fixup|squash|amend)! )"
 )
 MAX_HEADER = 100
 
@@ -42,15 +44,17 @@ def validate(message: str) -> str | None:
     lines: list[str] = [
         line for line in message.splitlines() if not line.startswith("#")
     ]
+    while (
+        lines and not lines[0].strip()
+    ):  # git drops the empty lines before the subject
+        del lines[0]
     header: str = lines[0].strip() if lines else ""
     if not header:
         return "the commit message is empty"
     if GENERATED.match(string=header):
         return None
     if len(header) > MAX_HEADER:
-        return (
-            f"the first line has {len(header)} characters; keep it under {MAX_HEADER}"
-        )
+        return f"the first line has {len(header)} characters; {MAX_HEADER} at most"
     if not HEADER.match(string=header):
         return (
             f"'{header}' does not follow Conventional Commits.\n"

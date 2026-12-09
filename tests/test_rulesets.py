@@ -9,6 +9,8 @@ from pathlib import Path
 import re
 from typing import Any
 
+import pytest
+
 from tools import ROOT
 
 RULESETS: Path = ROOT / ".github" / "rulesets"
@@ -63,6 +65,12 @@ def test_the_workflow_runs_on_every_pull_request() -> None:
     trigger: str = pull_request_trigger()
     assert "paths" not in trigger, "a path filter leaves the required check waiting"
     assert "branches" not in trigger or "main" in trigger
+
+
+@pytest.mark.parametrize(argnames="name", argvalues=["main.json", "release-tags.json"])
+def test_a_ruleset_is_enforced(name: str) -> None:
+    """A ruleset that is "disabled" or in "evaluate" mode keeps its rules and applies none."""
+    assert ruleset(name=name)["enforcement"] == "active"
 
 
 def test_the_branch_is_up_to_date_before_the_merge() -> None:

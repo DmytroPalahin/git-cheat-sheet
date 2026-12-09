@@ -2,11 +2,12 @@
 
     python -m tools.build html [--lang en ...]   print-ready HTML only (no browser needed)
     python -m tools.build pdf  [--lang en ...]   HTML, then PDF with headless Chrome or Chromium
-    python -m tools.build site                   the website, PDFs included
+    python -m tools.build site [--no-pdf]        the website, PDFs included
 
 Outputs go to dist/ (or --out). The version comes from $CHEATSHEET_VERSION, else from a clean checkout of a
-release tag, else it is the pyproject.toml version marked -dev. The date comes from $SOURCE_DATE_EPOCH, else
-today. Set $CHROME to use a specific browser binary.
+release tag, else it is the pyproject.toml version, the last release, marked -dev. The date comes from
+$SOURCE_DATE_EPOCH, else from the commit that is built, else it is today: the same commit always gives the
+same date. Set $CHROME to use a specific browser binary.
 """
 
 from __future__ import annotations
@@ -53,9 +54,14 @@ def _git(*args: str) -> str | None:
     if git is None:
         return None
     try:
-        # git by its full path, with arguments written in this module
+        # git by its full path, with arguments written in this module; it only reads, and
+        # takes no lock: a build may run inside a hook, while git holds the index
         result: subprocess.CompletedProcess[str] = subprocess.run(
-            args=[git, *args], cwd=ROOT, capture_output=True, text=True, check=False
+            args=[git, "--no-optional-locks", *args],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
         )
     except OSError:
         return None
@@ -73,7 +79,7 @@ def project_version() -> str:
 
 
 def version() -> str:
-    """The tag for a release build, otherwise the upcoming version marked as a development build."""
+    """The tag for a release build, otherwise the last release marked as a development build."""
     if from_env := os.environ.get("CHEATSHEET_VERSION"):
         return from_env
     if (
@@ -85,13 +91,16 @@ def version() -> str:
 
 
 def build_date() -> str:
-    if epoch := os.environ.get("SOURCE_DATE_EPOCH"):
-        return (
-            dt.datetime.fromtimestamp(timestamp=int(epoch), tz=dt.UTC)
-            .date()
-            .isoformat()
-        )
-    return dt.datetime.now(tz=dt.UTC).date().isoformat()
+    """Day (UTC) of $SOURCE_DATE_EPOCH, else of the commit that is built, else today."""
+    epoch: str | None = os.environ.get("SOURCE_DATE_EPOCH") or _git(
+        "log", "-1", "--format=%ct"
+    )
+    moment: dt.datetime = (
+        dt.datetime.fromtimestamp(timestamp=int(epoch), tz=dt.UTC)
+        if epoch
+        else dt.datetime.now(tz=dt.UTC)
+    )
+    return moment.date().isoformat()
 
 
 @dataclass(frozen=True)
@@ -460,8 +469,16 @@ def main(argv: list[str] | None = None) -> int:
         default=ROOT / "dist",
         help="output directory (default: dist)",
     )
-    parser.add_argument("--no-pdf", action="store_true", help="site: skip the PDFs")
+    parser.add_argument(
+        "--no-pdf",
+        action="store_true",
+        help="site: the pages only, for a quick look; their PDF links then lead nowhere",
+    )
     args: argparse.Namespace = parser.parse_args(args=argv)
+    if args.target == "site" and args.lang:
+        parser.error(message="--lang goes with html or pdf: a site has every language")
+    if args.target != "site" and args.no_pdf:
+        parser.error(message="--no-pdf goes with site")
     release: str = version()
     date: str = build_date()
     if args.target == "html":

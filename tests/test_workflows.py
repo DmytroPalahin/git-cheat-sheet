@@ -13,6 +13,7 @@ from pathlib import Path
 import re
 
 import pytest
+
 from tools import ROOT
 
 FOLDER: Path = ROOT / ".github" / "workflows"

@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING
 from urllib.parse import SplitResult, unquote, urlsplit
 
 import pytest
+
 from tools import REPO_URL, ROOT
 from tools.languages import LANGUAGES
 from tools.markdown import new_parser
