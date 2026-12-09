@@ -12,6 +12,11 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
 
 - The website has a `sitemap.xml`: the page of each language and the day it last changed, for the search
   engines. `CONTRIBUTING.md` says how it is given to Google and to Bing.
+- Each README shows a picture of the website above its downloads: a chapter in a wide window, another in
+  a narrow one, in the dark or the light theme of the reader. `make screenshot` draws it from a build of
+  the website, and refuses a page whose frames no longer open a chapter. Tests check the size of the
+  images, the chapters the frames open, and that each README shows the picture with a description in its
+  language.
 
 ### Fixed
 
