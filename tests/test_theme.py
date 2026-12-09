@@ -12,7 +12,7 @@ import pytest
 from tools import ROOT
 from tools.build import MAIN_ID, document_for, meta_for, screen_html
 from tools.languages import LANGUAGES, SOURCE, Language
-from tools.markdown import LONG_OPEN, WORD_OPEN
+from tools.markdown import LONG_OPEN, LONG_WORD, WORD_OPEN
 
 BASE: str = (ROOT / "theme" / "base.css").read_text(encoding="utf-8")
 SCREEN: str = (ROOT / "theme" / "screen.css").read_text(encoding="utf-8")
@@ -32,6 +32,9 @@ WHITE = "#ffffff"
 TARGET = 24
 # the size of the text of a page, which a rem is
 REM = 16
+# the characters a line of a command holds on a phone 320 px wide, the narrowest line of code of
+# the website: measured in a browser, see the pull request of the rule
+PHONE_LINE = 27
 SURFACES: tuple[str, ...] = ("--surface", "--surface-2", "--surface-3")
 RULE: re.Pattern[str] = re.compile(
     pattern=r"(?m)^[ ]*(?P<selector>[^{}@/]+?) \{(?P<body>[^}]*)\}"
@@ -163,6 +166,25 @@ def test_a_word_of_code_goes_to_the_next_line_whole() -> None:
         '<span class="word">',
         '<span class="word long">',
     )
+
+
+def test_a_word_kept_whole_fits_a_line_of_a_phone() -> None:
+    """Kept on one line and wider than it, a word would run under the copy button, or widen the page."""
+    assert LONG_WORD < PHONE_LINE
+
+
+@pytest.mark.parametrize(
+    argnames="css", argvalues=[BASE, SCREEN], ids=["base", "screen"]
+)
+def test_a_search_reads_a_command_across_its_words(css: str) -> None:
+    """An option was a box of its own (inline-block): a browser searching "git switch -c" found nothing."""
+    boxes: list[str] = [
+        found["selector"]
+        for found in RULE.finditer(string=css)
+        if re.search(pattern=r"\.(?:word|long|na|vm|nf)\b", string=found["selector"])
+        and re.search(pattern=r"(?m)^\s*display:", string=found["body"])
+    ]
+    assert not boxes
 
 
 def test_a_diagram_keeps_its_lines_on_the_website() -> None:
