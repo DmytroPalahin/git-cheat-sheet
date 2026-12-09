@@ -374,6 +374,21 @@ table.commands tr:hover .copy,
   .hero {
     padding: 1.6rem 1.3rem 1.5rem;
   }
+
+  /* beside its description a command had 17 characters a line at 375 px, and broke inside its words:
+     it takes the width of the page, and the description goes under it */
+  table.commands,
+  table.commands tbody,
+  table.commands tr,
+  table.commands td {
+    display: block;
+  }
+
+  table.commands td.cmd {
+    width: auto;
+    border-right: 0;
+    border-bottom: 0;
+  }
 }
 
 @media print {
