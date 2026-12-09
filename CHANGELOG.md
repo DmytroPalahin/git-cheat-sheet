@@ -23,6 +23,16 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
 - Website, on a phone: a chapter opened from the contents starts at the top of the screen. It started
   72 px lower, under the last lines of the chapter before: a heading kept the room of the top bar, which
   does not stay at the top of a phone.
+- Website: a word of a command goes to the next line whole, in a command, in a code block and in the
+  code of a sentence or of a table. A line ended after the hyphens of `--staged` in a table of a phone,
+  or between `origin/` and `<branch>`: on a phone 375 px wide, 29 pieces of code of the English page had
+  a word cut in two, and none has now. The renderer marks each word a browser could cut, and the website
+  keeps it on one line. A word of more than 24 characters, an address or a path, is still cut where its
+  line ends, being wider than a line of a narrow phone; in a table it stays whole, and a table wider
+  than the screen scrolls in its block. The PDFs keep their pages and their lines.
+- Website: the search of a browser finds a command across its options again, `git switch -c <branch>`
+  for instance. Since 1.2.0 an option and a placeholder were boxes of their own, and the search of
+  Chrome does not read a phrase across a box.
 
 ## [1.2.0] - 2026-12-09
 
