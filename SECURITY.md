@@ -36,7 +36,8 @@ gh attestation verify git-cheat-sheet-en.pdf --repo DmytroPalahin/git-cheat-shee
 ## How the repository is protected
 
 - `main` only changes through a pull request whose checks passed, with signed commits; a release tag is
-  never moved or deleted.
+  never moved or deleted. Nobody pushes to `main` directly; the owner alone can merge a pull request
+  before its checks pass.
 - Every GitHub Action is pinned to a commit hash, the token of a workflow run is read-only unless a job
   asks for more, and a release is published only after the checks passed on the tagged commit.
 - Secret scanning and push protection are on, and Dependabot proposes the security updates.
