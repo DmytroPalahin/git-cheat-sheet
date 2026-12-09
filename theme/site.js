@@ -51,23 +51,46 @@
 
     const links = new Map();
     for (const link of sidebar.querySelectorAll("a[href^='#']")) {
-        links.set(decodeURIComponent(link.hash.slice(1)), link);
+        const heading = document.getElementById(decodeURIComponent(link.hash.slice(1)));
+        if (!heading) continue;
+        links.set(heading, link);
         link.addEventListener("click", () => {
             if (narrow.matches) contents.open = false;
         });
     }
-    const observer = new IntersectionObserver(
-        (entries) => {
-            for (const entry of entries) {
-                if (!entry.isIntersecting) continue;
-                for (const link of links.values()) link.classList.remove("active");
-                links.get(entry.target.id)?.classList.add("active");
-            }
-        },
-        { rootMargin: "-15% 0px -75% 0px" },
-    );
-    for (const id of links.keys()) {
-        const heading = document.getElementById(id);
-        if (heading) observer.observe(heading);
-    }
+    const headings = [...links.keys()];
+
+    // The current chapter is the last heading that passed under the top bar. A band of the window, as
+    // before, missed a short chapter on a tall window: its heading never entered the band.
+    const LINE = 96;
+    let current = null;
+    const mark = () => {
+        let heading = null;
+        for (const candidate of headings) {
+            if (candidate.getBoundingClientRect().top > LINE) break;
+            heading = candidate;
+        }
+        // at the end of the page the last headings never reach the line
+        const page = document.documentElement;
+        if (window.innerHeight + window.scrollY >= page.scrollHeight - 2) heading = headings.at(-1);
+        if (heading === current) return;
+        links.get(current)?.classList.remove("active");
+        links.get(current)?.removeAttribute("aria-current");
+        current = heading;
+        const link = links.get(current);
+        if (!link) return;
+        link.classList.add("active");
+        link.setAttribute("aria-current", "location");
+        if (narrow.matches) return;
+        // the contents scroll on their own beside the page: keep the marked chapter in sight
+        const frame = sidebar.getBoundingClientRect();
+        const box = link.getBoundingClientRect();
+        if (box.top < frame.top || box.bottom > frame.bottom) {
+            sidebar.scrollTop += box.top - frame.top - frame.height / 2;
+        }
+    };
+    // a browser sends one scroll event per frame at most: nothing to slow down here
+    window.addEventListener("scroll", mark, { passive: true });
+    window.addEventListener("resize", mark);
+    mark();
 })();
