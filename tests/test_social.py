@@ -72,7 +72,7 @@ def test_an_image_github_refuses_is_a_problem(tmp_path: Path) -> None:
     )
     found: list[str] = problems(image=image)
     assert len(found) == 1
-    assert "GitHub accepts less" in found[0]
+    assert f"the limit is {MAX_BYTES}" in found[0]
 
 
 def test_the_light_theme_is_the_page_with_a_fragment() -> None:

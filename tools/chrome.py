@@ -1,4 +1,4 @@
-"""The browser that prints the PDFs and draws the social preview: Chrome, Chromium or Edge.
+"""The browser that prints the PDFs and draws the pictures: Chrome, Chromium or Edge.
 
 Set $CHROME to use a specific binary.
 """
@@ -8,6 +8,9 @@ from __future__ import annotations
 import os
 from pathlib import Path
 import shutil
+import subprocess
+import sys
+import tempfile
 
 CANDIDATES: tuple[str, ...] = (
     "google-chrome",
@@ -31,3 +34,34 @@ def find_chrome() -> str:
     raise SystemExit(
         "error: Chrome or Chromium is needed to print PDFs; set CHROME=/path/to/chrome"
     )
+
+
+def capture(
+    chrome: str, address: str, image: Path, width: int, height: int, scale: int
+) -> None:
+    """Draw a page into a PNG: width x height CSS pixels, each one on scale x scale pixels of the image."""
+    image.unlink(missing_ok=True)
+    with tempfile.TemporaryDirectory(prefix="cheatsheet-chrome-") as profile:
+        command: list[str] = [
+            chrome,
+            "--headless",
+            "--disable-gpu",
+            "--no-first-run",
+            "--no-default-browser-check",
+            "--disable-extensions",
+            "--hide-scrollbars",
+            f"--user-data-dir={profile}",
+            f"--window-size={width},{height}",
+            f"--force-device-scale-factor={scale}",
+            f"--screenshot={image}",
+            address,
+        ]
+        if os.environ.get("CI"):
+            command.insert(1, "--no-sandbox")
+        # the browser found by find_chrome, with arguments built here
+        result: subprocess.CompletedProcess[str] = subprocess.run(
+            args=command, capture_output=True, text=True, timeout=120, check=False
+        )
+    if result.returncode != 0 or not image.is_file():
+        sys.stderr.write(result.stderr[-4000:])
+        raise SystemExit(f"error: Chrome drew no {image.name}")
