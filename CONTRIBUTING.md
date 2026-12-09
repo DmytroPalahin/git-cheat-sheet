@@ -42,9 +42,10 @@ Requirements: [uv](https://docs.astral.sh/uv/), Git, GNU Make and Google Chrome 
 
 ```bash
 make setup                                       # Python environment and Git hooks
-make check                                       # everything CI checks: make lint, then make test
+make check                                       # the Lint and Test jobs of CI: the three lines below
 make lint                                        # every hook on every file, except the tests
-make test                                        # the tests
+make commits                                     # the messages of the commits the branch adds to main
+make test                                        # the tests; make coverage adds what they do not reach
 make pdf                                         # dist/pdf/git-cheat-sheet-{en,fr,ru,uk}.pdf
 make site && make serve                          # the website on http://localhost:8000
 make social                                      # social-preview/social-preview-{dark,light}.png
@@ -118,7 +119,7 @@ every file.
 | --- | --- | :---: |
 | `check-yaml`, `check-toml`, `check-json` | the syntax of the workflows, the issue forms, `dependabot.yml`, `pyproject.toml` and the rulesets | no |
 | `check-merge-conflict`, `check-case-conflict` | a conflict marker left in a file; two names that differ only by case | no |
-| `check-added-large-files` | a file over 1 MB: the PDFs are built by CI, never committed | no |
+| `check-added-large-files` | a file over 1 MB, among all the tracked files: the PDFs are built by CI, never committed | no |
 | `detect-private-key` | a private key in a file | no |
 | `end-of-file-fixer`, `mixed-line-ending`, `trailing-whitespace` | one newline at the end of a file, `LF` line endings, no space at the end of a line (in Markdown two stay: a line break) | yes |
 | `markdownlint-cli2` | the Markdown rules of `.markdownlint-cli2.yaml` | no |
@@ -130,7 +131,7 @@ every file.
 | `zizmor` | the security of the workflows, of `dependabot.yml` and of the hooks file | no |
 | `i18n` | the translations have the structure of the English files | no |
 | `changelog` | `CHANGELOG.md` follows Keep a Changelog | no |
-| `commit-msg` | the message of the commit ([convention](#-commit-messages)) | no |
+| `commit-msg` | the message of the commit ([convention](#-commit-messages)); `make commits` reads the commits of a whole branch | no |
 
 - A hook that repairs a file stops the commit: look at the change, `git add` it and commit again.
 - Ruff, ty, pytest and zizmor run with `uv run`: their versions are the ones of `uv.lock`, the same in the
@@ -139,9 +140,12 @@ every file.
 - The other hooks come from their own repositories, at the `rev` written in the file. pre-commit builds
   each one in its own environment the first time, and downloads Node (markdownlint) and Go (actionlint)
   when the machine has none.
-- `make lint` runs every hook on every file except `pytest`, which `make test` runs; `make check` runs
-  both, as CI does. In CI, zizmor also asks GitHub whether a pinned action has a known vulnerability.
-- `git commit --no-verify` skips the hooks; CI still runs them.
+- `make lint` runs every hook on every file except `pytest`, which `make test` runs, and `commit-msg`,
+  which reads one message: `make commits` reads those of the commits the branch adds to `main`.
+  `make check` runs the three, as the Lint and Test jobs of CI do. In CI, zizmor also asks GitHub whether
+  a pinned action has a known vulnerability.
+- `git commit --no-verify` skips the hooks, and a commit made in the web editor of GitHub never meets
+  them: CI runs them on the pull request, the messages of its commits included.
 
 ### Social preview
 
@@ -199,14 +203,15 @@ before a commit, CI on a pull request, and the same jobs again before a release.
 | When | What runs | Configured in |
 | --- | --- | --- |
 | Before each commit, on the files of the commit | the [pre-commit hooks](#pre-commit-hooks), once `make setup` has installed them | [`.pre-commit-config.yaml`](.pre-commit-config.yaml) |
-| On every pull request, and on each push to `main` | **Lint**: the hooks on every file; **Test**: the tests; **Build PDFs and website**: the four PDFs and the site, kept 14 days with the run; **CI**: one result for the whole run, [required to merge](#-branch-and-tag-rules) | [`ci.yml`](.github/workflows/ci.yml) |
+| On every pull request, and on each push to `main` | **Lint**: the hooks on every file, and the messages of the commits of the pull request; **Test**: the tests, with the coverage of `tools/` in the summary of the run; **Build PDFs and website**: the four PDFs and the site, kept 14 days with the run; **CI**: one result for the whole run, [required to merge](#-branch-and-tag-rules) | [`ci.yml`](.github/workflows/ci.yml) |
 | On a pull request that changes a Markdown file, and every Monday | every link and every anchor of the Markdown files, with lychee | [`links.yml`](.github/workflows/links.yml) |
 | On a push to `main` that changes the content, the theme or the tools, and after a release | the website and its PDFs, published on GitHub Pages | [`pages.yml`](.github/workflows/pages.yml) |
-| On a version tag (`vX.Y.Z`) | the jobs of `ci.yml` and, once they all passed, **Publish the release**: the PDFs, their provenance attestation and the notes of `CHANGELOG.md` | [`release.yml`](.github/workflows/release.yml) |
+| On a version tag (`vX.Y.Z`) | the jobs of `ci.yml` and, once they all passed, **Publish the release**: `make release-check` on the tag, then the PDFs, their provenance attestation and the notes of `CHANGELOG.md` | [`release.yml`](.github/workflows/release.yml) |
 | On the 1st and the 15th of the month | Dependabot: pull requests for the GitHub Actions, the Python packages and the hooks | [`dependabot.yml`](.github/dependabot.yml) |
 
-- The local commands repeat CI: `make lint` is the Lint job, `make test` the Test job, `make site` the build,
-  and `make links` the link check (it needs [lychee](https://lychee.cli.rs/)).
+- The local commands repeat CI: `make lint` and `make commits` are the Lint job, `make test` the Test job
+  (`make coverage` prints what CI adds to the summary), `make site` the build, and `make links` the link
+  check (it needs [lychee](https://lychee.cli.rs/)).
 - A link between two files of the repository, or to one of their headings, is also read by a test,
   without the network: `make test` fails on a renamed file or section before lychee requests anything.
 - Every action of the workflows is pinned to a commit hash, with its version in a comment
@@ -428,6 +433,7 @@ A release is a pull request like any other change, then a tag on its merge commi
    ```bash
    git switch main && git pull
    git log -1                                    # the merge commit of the release, and nothing after it
+   make release-check VERSION=X.Y.Z              # the version, its notes, a commit of main
    git tag -s vX.Y.Z -m "Git Cheat Sheet X.Y.Z"
    git push origin vX.Y.Z
    ```
@@ -437,9 +443,12 @@ A release is a pull request like any other change, then a tag on its merge commi
    starts *Pages*, so that the website prints the new version. The README download links always point to
    the latest release.
 
-A release tag cannot be moved or deleted afterwards ([ruleset](#-branch-and-tag-rules)): check `git log -1`
-before `git tag`. A tag on the wrong commit stays, and the fix gets the next patch version. The same
-holds when a check of the release run fails: nothing is published, and the next version carries the fix.
+A release tag cannot be moved or deleted afterwards ([ruleset](#-branch-and-tag-rules)): run
+`make release-check` before `git tag`. It says whether `pyproject.toml` is at that version, whether
+`CHANGELOG.md` has its notes, and whether HEAD is a commit of `main`; the *Release* workflow runs it again
+before it builds anything. A tag on the wrong commit stays, and the fix gets the next patch version. The
+same holds when a check of the release run fails: nothing is published, and the next version carries the
+fix.
 
 ## 🩹 Troubleshooting
 
@@ -466,6 +475,7 @@ A check that fails prints a line that starts with `✗` or `error:`, and `make` 
 | The first `git commit` after `make setup` takes minutes | pre-commit builds the environment of each hook, and downloads Node and Go for two of them: once per machine |
 | `Failed` and `files were modified by this hook`, on `git commit` | a hook repaired the file: look at the change (`git diff`), `git add` the file and commit again |
 | `✗ '…' does not follow Conventional Commits.`, on `git commit` | the subject has another form than `<type>(<scope>): <subject>` ([Commit messages](#-commit-messages)). Git kept the text: `git commit --edit --file=.git/COMMIT_EDITMSG` opens it again |
+| `✗ abc1234: '…' does not follow Conventional Commits.`, in the Lint job or from `make commits` | a commit of the branch has a subject out of the convention: correct it with `git commit --amend` (the last one) or `git rebase -i origin/main` (an older one), then `git push --force-with-lease` |
 | Ruff lists a problem | `uv run ruff check --fix` repairs what is safe, `uv run ruff format` the formatting; the rest is corrected by hand |
 | `actionlint … Failed`, on `git commit` | a mistake in a workflow: each message gives the file, the line and the column, and ends with its rule in brackets (`[expression]`, `[job-needs]`, `[shellcheck]`). A code such as `SC2086` is a rule of shellcheck: `https://www.shellcheck.net/wiki/SC2086` explains it |
 | `zizmor … Failed`, on `git commit` | a security finding in a workflow, `dependabot.yml` or `.pre-commit-config.yaml`: the message gives the rule in brackets, the line, and a link to the page of the rule. Fix it, or accept it with `# zizmor: ignore[<rule>]` and the reason, on the line it points to |
