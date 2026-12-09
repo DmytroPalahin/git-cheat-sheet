@@ -283,6 +283,14 @@ main {
   overflow-wrap: break-word;
 }
 
+/* an option or a placeholder goes to the next line whole: a line that ends on the hyphens of
+   --no-edit reads as two words. One wider than its line still breaks, inside its own box */
+.content .na,
+.content .vm {
+  display: inline-block;
+  max-width: 100%;
+}
+
 /* a diagram keeps its lines: on a screen narrower than it, it scrolls inside its block */
 pre.code[data-lang="text"] {
   overflow-x: auto;
