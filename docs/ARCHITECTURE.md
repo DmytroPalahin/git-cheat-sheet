@@ -81,8 +81,8 @@ flowchart LR
 ```
 
 1. **Extraction.** Each source has `<!-- start:content -->` and `<!-- end:content -->` markers. Only what
-   is between them is printed, so the GitHub-only header (badges, language switcher, table of contents)
-   and footer stay out of the PDF.
+   is between them is printed, so the GitHub-only header (badges, language switcher, table of the PDFs
+   and of the pages of the website, table of contents) and footer stay out of the PDF.
 2. **Parsing.** `markdown-it-py` in CommonMark mode with tables and strikethrough, the same dialect GitHub
    uses for these files.
 3. **Anchors (pass 1).** Headings get GitHub's slugs, made unique across the whole document, because the
@@ -126,10 +126,11 @@ a pre-commit hook and therefore in CI.
 
 **Adding a language:** add a `Language` entry with its locale and its labels, create `README.<code>.md`
 and `docs/<code>/gitignore-gitattributes.md`, then `make check site`. Six places name the languages by
-hand, outside the registry, and take the new one too: the switcher at the top of every source, the links
-to the PDFs in the READMEs, the first ground rule of `CONTRIBUTING.md`, the two issue forms that list the
-languages (`content-error.yml` and `translation.yml`), the description and the topics of the repository
-in `make github-settings`, and the page of the social preview.
+hand, outside the registry, and take the new one too: the switcher at the top of every source, the table
+of the PDFs and of the pages of the website in the READMEs (a test names a missing row), the first ground
+rule of `CONTRIBUTING.md`, the two issue forms that list the languages (`content-error.yml` and
+`translation.yml`), the description and the topics of the repository in `make github-settings`, and the
+page of the social preview.
 
 ## 🚦 Quality gates
 
