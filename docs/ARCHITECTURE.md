@@ -102,7 +102,8 @@ flowchart LR
    copy buttons, `hreflang` alternates and the image of a shared link. Below 640 px a command takes the
    width of the page and its description goes under it. It is read without the script too:
    `theme/site.js` only adds the copy buttons, folds the contents on a narrow screen and marks the
-   current chapter.
+   current chapter. Next to the pages the build writes `sitemap.xml`, their addresses and the date they
+   print, for the search engines.
 
 ## 🌍 Languages and translation checks
 
