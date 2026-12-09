@@ -291,8 +291,9 @@ git log --format='%h %G? %s' -5                  # 5. check: G is a valid signat
   same: otherwise GitHub shows **Unverified**, and the pull request cannot be merged.
 - GitHub signs the commits it makes itself: the merge commit of a pull request, a "Squash and merge", the
   commits of Dependabot. Step 5 shows `E` for them, since the key of GitHub is not on the machine.
-- A contributor without a key can still open a pull request: the maintainer merges it with "Squash and
-  merge", which GitHub signs.
+- A contributor without a key can still open a pull request. GitHub then refuses to merge it, "Squash
+  and merge" included: the rule reads the commits of the branch, not only the one the merge makes. The
+  maintainer signs them again on the branch, or merges with the bypass of the owner.
 
 ## 🔐 Security settings
 
@@ -494,7 +495,7 @@ A check that fails prints a line that starts with `✗` or `error:`, and `make` 
 | A pull request waits on `CI`: "Expected — Waiting for status to be reported" | no job named `CI` reported: `ci.yml` did not run on the pull request (a `paths` filter under `pull_request`), or the job was renamed. `uv run pytest -k rulesets` names the problem |
 | `make test` fails: `… is pinned to 'v8', not to a commit hash` | an action was added or updated by tag: write its commit hash and keep the version in a comment. `gh api repos/<owner>/<action>/commits/<tag> --jq .sha` gives the hash |
 | A pull request cannot be merged: "This branch is out-of-date with the base branch" | `main` received a commit after the branch was created: `gh pr update-branch`, or the button **Update branch**, then wait for `CI` again. With several pull requests of Dependabot open, merge one, update the next, and so on |
-| A pull request cannot be merged: "Commits must have verified signatures" | a commit of the branch is not signed, or GitHub does not know its key ([Signed commits](#signed-commits)): sign the commits again (`git rebase --exec 'git commit --amend --no-edit -S' main`, then `git push --force-with-lease`), or use "Squash and merge", which GitHub signs |
+| A pull request cannot be merged: "Commits must have verified signatures" | a commit of the branch is not signed, or GitHub does not know its key ([Signed commits](#signed-commits)): sign the commits again (`git rebase --exec 'git commit --amend --no-edit -S' main`, then `git push --force-with-lease`). "Squash and merge" does not help, the rule reads the commits of the branch; the owner can merge with the bypass |
 | After a tag, **Publish the release** is skipped | a job of CI failed on the tagged commit, and nothing was published. The tag stays: correct `main` through a pull request and release the next patch version |
 | **Publish the release** failed: the tag is on GitHub, without a release | after a network error, **Re-run failed jobs** is enough. A mistake in the workflow cannot be corrected for that tag, whose run reads the workflow of its own commit: release the next patch version |
 | The website still prints the former version after a release | the *Pages* run that the release starts failed or is still running: see the **Actions** tab, or start it again with `gh workflow run pages.yml --ref main` |
