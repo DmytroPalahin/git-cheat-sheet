@@ -30,6 +30,36 @@ body.screen {
   font-size: 16px;
 }
 
+/* ---- for a keyboard and a screen reader ---- */
+
+/* the first link of a page: it shows when the keyboard reaches it */
+.skip {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 20;
+  padding: 0.5rem 0.9rem;
+  color: #fff;
+  background: var(--accent-strong);
+  border-radius: 7px;
+  font-weight: 650;
+  transform: translateY(-200%);
+}
+
+.skip:focus {
+  transform: none;
+}
+
+/* read, not shown: what site.js says after a copy */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* ---- top bar ---- */
 
 .topbar {

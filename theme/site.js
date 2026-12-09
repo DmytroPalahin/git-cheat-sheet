@@ -3,21 +3,32 @@
 (() => {
     const labels = document.body.dataset;
 
+    // what a screen reader hears after a copy: the text of a button changes without a word
+    const status = document.createElement("div");
+    status.className = "visually-hidden";
+    status.setAttribute("role", "status");
+    document.body.append(status);
+
     for (const cell of document.querySelectorAll("table.commands td.cmd")) {
+        const code = cell.querySelector("code");
+        if (!code) continue;
+        const command = code.textContent.trim();
         const button = document.createElement("button");
         button.type = "button";
         button.className = "copy";
         button.textContent = labels.copy;
+        // hundreds of buttons named "Copy" cannot be told apart: each one names its command
+        button.setAttribute("aria-label", `${labels.copy}: ${command}`);
         button.addEventListener("click", async () => {
-            const code = cell.querySelector("code");
-            if (!code) return;
             try {
-                await navigator.clipboard.writeText(code.textContent.trim());
+                await navigator.clipboard.writeText(command);
                 button.textContent = labels.copied;
                 button.classList.add("done");
+                status.textContent = `${labels.copied}: ${command}`;
                 setTimeout(() => {
                     button.textContent = labels.copy;
                     button.classList.remove("done");
+                    status.textContent = "";
                 }, 1500);
             } catch {
                 button.textContent = "×";
