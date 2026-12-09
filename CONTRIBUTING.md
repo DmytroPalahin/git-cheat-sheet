@@ -146,6 +146,9 @@ every file.
   a pinned action has a known vulnerability.
 - `git commit --no-verify` skips the hooks, and a commit made in the web editor of GitHub never meets
   them: CI runs them on the pull request, the messages of its commits included.
+- One hook finds nothing in CI: `check-merge-conflict` only reads the files of a merge or a rebase in
+  progress. Its option `--assume-in-merge` would make it read every file, and refuse the conflict markers
+  the cheat sheet shows as an example.
 
 ### Social preview
 
@@ -206,7 +209,7 @@ before a commit, CI on a pull request, and the same jobs again before a release.
 | --- | --- | --- |
 | Before each commit, on the files of the commit | the [pre-commit hooks](#pre-commit-hooks), once `make setup` has installed them | [`.pre-commit-config.yaml`](.pre-commit-config.yaml) |
 | On every pull request, and on each push to `main` | **Lint**: the hooks on every file, and the messages of the commits of the pull request; **Test**: the tests, with the coverage of `tools/` in the summary of the run; **Build PDFs and website**: the four PDFs and the site, kept 14 days with the run; **CI**: one result for the whole run, [required to merge](#-branch-and-tag-rules) | [`ci.yml`](.github/workflows/ci.yml) |
-| On a pull request that changes a Markdown file, and every Monday | every link and every anchor of the Markdown files, with lychee | [`links.yml`](.github/workflows/links.yml) |
+| On a pull request that changes a Markdown file, and every Monday | the links and the anchors of the Markdown files, with lychee; [`.lychee.toml`](.lychee.toml) lists the few addresses it leaves out | [`links.yml`](.github/workflows/links.yml) |
 | On a push to `main` that changes the content, the theme or the tools, and after a release | the website and its PDFs, published on GitHub Pages | [`pages.yml`](.github/workflows/pages.yml) |
 | On a version tag (`vX.Y.Z`) | the jobs of `ci.yml` and, once they all passed, **Publish the release**: `make release-check` on the tag, then the PDFs, their provenance attestation and the notes of `CHANGELOG.md` | [`release.yml`](.github/workflows/release.yml) |
 | On the 1st and the 15th of the month | Dependabot: pull requests for the GitHub Actions, the Python packages and the hooks | [`dependabot.yml`](.github/dependabot.yml) |
@@ -420,7 +423,7 @@ make notes VERSION=1.1.1                         # the section of a version: the
 
 A release writes its version in three places: the heading of `CHANGELOG.md`, `version` in `pyproject.toml`,
 and `uv.lock`, which repeats it. The documents print the tag of a release build; any other build is marked
-`v<next version>-dev+<commit>`, so a draft PDF is never mistaken for a release.
+`v<last release>-dev+<commit>`, so a draft PDF is never mistaken for a release.
 
 ### Make a release
 
@@ -465,7 +468,7 @@ A check that fails prints a line that starts with `✗` or `error:`, and `make` 
 | `✗ 1 translation problem(s)`, under `block 12 differs` | a translation no longer has the structure of the English file: the lines `expected` and `found` show the block. Make the same change in every language, then `make i18n` |
 | `links missing compared to the source`, in `make i18n` | a link of the English file is not in a translation: the links are the same in every language, only their text is translated |
 | a line such as `README.md:12 MD012/no-multiple-blanks`, from markdownlint | a rule of [`.markdownlint-cli2.yaml`](.markdownlint-cli2.yaml): the line gives the file, the line number and the rule |
-| `error: [1.2.0] has no date`, or another line of `make changelog` | `CHANGELOG.md` left the format: a heading is `## [X.Y.Z] - YYYY-MM-DD`, newest first, with its link at the bottom of the file |
+| `✗ CHANGELOG.md: [1.2.0] has no date (## [1.2.0] - YYYY-MM-DD)`, or another line of `make changelog` | `CHANGELOG.md` left the format: a heading is `## [X.Y.Z] - YYYY-MM-DD`, newest first, with its link at the bottom of the file |
 | `error: Chrome or Chromium is needed to print PDFs` | no browser was found: install one, or name its program: `CHROME=/path/to/chrome make pdf` |
 | The PDFs built locally do not look like the released ones | the fonts: CI installs Inter, JetBrains Mono and Noto Color Emoji; without them the browser takes the fonts of the system |
 | The cover prints `v1.1.1-dev+abc1234` | expected outside a release: the build is not on the commit of a tag. `CHEATSHEET_VERSION=v1.2.0 make pdf` prints another version |
