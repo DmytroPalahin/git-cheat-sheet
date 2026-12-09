@@ -1,7 +1,8 @@
-"""The style sheet of the website: the rules that keep a page readable on a phone.
+"""The theme of the website and of the PDFs: what keeps a page readable on a phone, with a keyboard, with
+a screen reader and for an eye that needs contrast.
 
 No test opens a browser: these read the rules, and the build of a page for what the rules select. The
-width of a page was measured by hand, see the pull request of each rule.
+width of a page and the behaviour of site.js were checked by hand, see the pull request of each rule.
 """
 
 import re
@@ -9,13 +10,51 @@ import re
 import pytest
 
 from tools import ROOT
-from tools.build import meta_for, screen_html
-from tools.languages import LANGUAGES, Language
+from tools.build import MAIN_ID, document_for, meta_for, screen_html
+from tools.languages import LANGUAGES, SOURCE, Language
 
+BASE: str = (ROOT / "theme" / "base.css").read_text(encoding="utf-8")
 SCREEN: str = (ROOT / "theme" / "screen.css").read_text(encoding="utf-8")
 PRINT: str = (ROOT / "theme" / "print.css").read_text(encoding="utf-8")
+SCRIPT: str = (ROOT / "theme" / "site.js").read_text(encoding="utf-8")
 PHONE = "(max-width: 640px)"
+# below this width the contents leave the side of the page
+NARROW = "(max-width: 960px)"
+DARK = "(prefers-color-scheme: dark)"
 DIAGRAM = 'pre.code[data-lang="text"]'
+# WCAG 2.2, level AA: the contrast of text with what is behind it
+READABLE = 4.5
+WHITE = "#ffffff"
+SURFACES: tuple[str, ...] = ("--surface", "--surface-2", "--surface-3")
+RULE: re.Pattern[str] = re.compile(
+    pattern=r"(?m)^[ ]*(?P<selector>[^{}@/]+?) \{(?P<body>[^}]*)\}"
+)
+VARIABLE: re.Pattern[str] = re.compile(
+    pattern=r"(?P<name>--[\w-]+): (?P<value>#[0-9a-f]{6});"
+)
+
+
+def luminance(colour: str) -> float:
+    """The relative luminance of WCAG for a colour written #rrggbb."""
+    channels: list[float] = [int(colour[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+    red, green, blue = (
+        c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels
+    )
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+
+
+def contrast(one: str, other: str) -> float:
+    lighter, darker = sorted(
+        (luminance(colour=one), luminance(colour=other)), reverse=True
+    )
+    return (lighter + 0.05) / (darker + 0.05)
+
+
+def colours(css: str) -> dict[str, str]:
+    return {found["name"]: found["value"] for found in VARIABLE.finditer(string=css)}
+
+
+LIGHT: dict[str, str] = colours(css=BASE)
 
 
 def media(css: str, query: str) -> str:
@@ -84,3 +123,96 @@ def test_a_long_word_of_code_breaks_at_the_end_of_a_line() -> None:
     """An address in a sentence, such as https://github.com/<user>/<repo>.git, widened the page."""
     code: dict[str, str] = rule(css=SCREEN, selector=".content :not(pre) > code")
     assert code["overflow-wrap"] == "break-word"
+
+
+def test_the_contrast_is_the_one_of_wcag() -> None:
+    assert contrast(one="#000000", other=WHITE) == pytest.approx(expected=21)
+    assert contrast(one="#777777", other=WHITE) == pytest.approx(
+        expected=4.48, abs=0.005
+    )
+    assert contrast(one=WHITE, other="#777777") == contrast(one="#777777", other=WHITE)
+
+
+def test_white_text_is_readable_on_the_accent() -> None:
+    """On the orange of Git white text has 3.6:1: buttons and chapter numbers take a darker one."""
+    assert contrast(one=WHITE, other=LIGHT["--accent"]) < READABLE
+    assert contrast(one=WHITE, other=LIGHT["--accent-strong"]) >= READABLE
+
+
+@pytest.mark.parametrize(argnames="surface", argvalues=SURFACES)
+def test_the_accent_is_readable_as_text(surface: str) -> None:
+    dark: dict[str, str] = LIGHT | colours(css=media(css=SCREEN, query=DARK))
+    assert contrast(one=LIGHT["--accent-text"], other=LIGHT[surface]) >= READABLE
+    assert contrast(one=dark["--accent-text"], other=dark[surface]) >= READABLE
+
+
+@pytest.mark.parametrize(
+    argnames="css", argvalues=[BASE, SCREEN, PRINT], ids=["base", "screen", "print"]
+)
+def test_no_text_takes_the_orange_of_the_lines(css: str) -> None:
+    """--accent draws lines; text on it or in it takes --accent-strong or --accent-text."""
+    unreadable: list[str] = []
+    for found in RULE.finditer(string=css):
+        body: str = found["body"]
+        white_on_accent: bool = (
+            "color: #fff;" in body and "background: var(--accent);" in body
+        )
+        if white_on_accent or re.search(
+            pattern=r"(?m)^\s*color: var\(--accent\);", string=body
+        ):
+            unreadable.append(found["selector"].strip())
+    assert not unreadable
+
+
+def test_the_contents_stay_on_a_narrow_screen() -> None:
+    """They were hidden below 960 px, and nothing replaced them."""
+    contents: dict[str, str] = rule(
+        css=media(css=SCREEN, query=NARROW), selector=".sidebar"
+    )
+    assert "display" not in contents
+    assert contents["position"] == "static"
+    # the script folds the contents at the width where the style sheet moves them
+    assert f'matchMedia("{NARROW}")' in SCRIPT
+
+
+@pytest.mark.parametrize(
+    argnames="language", argvalues=LANGUAGES, ids=lambda language: language.code
+)
+def test_a_page_can_be_read_with_a_keyboard_and_a_screen_reader(
+    language: Language,
+) -> None:
+    labels: dict[str, str] = language.labels
+    page: str = screen_html(
+        meta=meta_for(language=language, release="v9.9.9", date="2026-01-01")
+    )
+    body: str = page[page.index("<body") :]
+    # the first link leads past the top bar and the contents, to an anchor no chapter has
+    first: re.Match[str] | None = re.search(pattern=r"<a [^>]*>[^<]*</a>", string=body)
+    assert first
+    assert first[0] == f'<a class="skip" href="#{MAIN_ID}">{labels["skip"]}</a>'
+    assert f'<main id="{MAIN_ID}">' in body
+    assert MAIN_ID not in {
+        heading.anchor for heading in document_for(language=language).toc()
+    }
+    # each list of links says what it is, in the language of the page
+    assert re.findall(pattern=r'<nav [^>]*aria-label="([^"]*)"', string=body) == [
+        labels["languages"],
+        labels["contents"],
+    ]
+    # open without the script; the script closes it on a narrow screen
+    assert (
+        f'<details open>\n      <summary class="toc-title">{labels["contents"]}</summary>'
+        in body
+    )
+
+
+def test_every_language_has_every_label() -> None:
+    for language in LANGUAGES:
+        assert set(language.labels) == set(SOURCE.labels), language.code
+        assert all(language.labels.values()), language.code
+
+
+def test_a_copy_button_names_its_command() -> None:
+    """A button is made by the script: its name is the label of the page, then the command."""
+    assert 'button.setAttribute("aria-label", `${labels.copy}: ${command}`)' in SCRIPT
+    assert 'status.setAttribute("role", "status")' in SCRIPT

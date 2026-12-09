@@ -2,6 +2,7 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
+    --accent-text: #f9603f;
     --accent-soft: #3b1d17;
     --ink: #f1f5f9;
     --text: #cbd5e1;
@@ -27,6 +28,36 @@
 
 body.screen {
   font-size: 16px;
+}
+
+/* ---- for a keyboard and a screen reader ---- */
+
+/* the first link of a page: it shows when the keyboard reaches it */
+.skip {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 20;
+  padding: 0.5rem 0.9rem;
+  color: #fff;
+  background: var(--accent-strong);
+  border-radius: 7px;
+  font-weight: 650;
+  transform: translateY(-200%);
+}
+
+.skip:focus {
+  transform: none;
+}
+
+/* read, not shown: what site.js says after a copy */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* ---- top bar ---- */
@@ -79,7 +110,7 @@ body.screen {
   gap: 0.4rem;
   padding: 0.42rem 0.85rem;
   color: #fff;
-  background: var(--accent);
+  background: var(--accent-strong);
   border-radius: 7px;
   font-size: 0.9rem;
   font-weight: 650;
@@ -119,6 +150,7 @@ body.screen {
 
 .sidebar .toc-title {
   margin: 0 0 0.6rem;
+  cursor: pointer;
   color: var(--muted);
   font-size: 0.75rem;
   font-weight: 700;
@@ -153,7 +185,7 @@ body.screen {
 
 .sidebar .num {
   min-width: 1.6rem;
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -167,7 +199,7 @@ body.screen {
 
 .toc-part span {
   display: block;
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 0.7rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -300,8 +332,24 @@ table.commands tr:hover .copy,
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .layout {
+    gap: 0;
+  }
+
+  /* the contents are a block above the page; site.js closes it until it is asked for */
   .sidebar {
-    display: none;
+    position: static;
+    max-height: none;
+    margin-top: 1rem;
+    padding: 0.7rem 1rem;
+    overflow: visible;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+
+  .sidebar details:not([open]) .toc-title {
+    margin: 0;
   }
 
   .topbar .button {

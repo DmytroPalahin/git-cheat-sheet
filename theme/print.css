@@ -144,7 +144,7 @@ body.print {
 
 .toc .num {
   min-width: 7mm;
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 750;
   font-variant-numeric: tabular-nums;
 }
@@ -158,7 +158,7 @@ body.print {
 
 .toc-part span {
   margin-right: 2mm;
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 8pt;
   letter-spacing: 0.14em;
   text-transform: uppercase;

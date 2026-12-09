@@ -35,6 +35,8 @@ THEME: Path = ROOT / "theme"
 # the image a shared link to the website shows: the social preview of the repository, as the site serves it
 SHARED_IMAGE: Path = image_of(theme=THEMES[0])
 SHARED_IMAGE_NAME = "social-preview.png"
+# the anchor of the text of a page, where its first link leads past the top bar and the contents
+MAIN_ID = "main"
 # a smaller file is an empty or broken PDF, not the cheat sheet
 MIN_PDF_BYTES = 10_000
 MARGIN_FONT = (
@@ -312,16 +314,20 @@ def screen_html(meta: Meta) -> str:
         for other in LANGUAGES
     )
     pdf: str = f"{up}downloads/{language.pdf_name}"
-    body: str = f"""<header class="topbar">
+    body: str = f"""<a class="skip" href="#{MAIN_ID}">{esc(text=labels["skip"])}</a>
+<header class="topbar">
   <a class="brand" href="{up}{site_path(language=language)}">📋 {esc(text=meta.title)}</a>
-  <nav aria-label="Languages">{nav}</nav>
+  <nav aria-label="{esc(text=labels["languages"])}">{nav}</nav>
   <a class="button" href="{pdf}">📄 {esc(text=labels["download"])}</a>
 </header>
 <div class="layout">
-  <aside class="sidebar"><div class="toc-title">{esc(text=labels["contents"])}</div>
+  <nav class="sidebar" aria-label="{esc(text=labels["contents"])}">
+    <details open>
+      <summary class="toc-title">{esc(text=labels["contents"])}</summary>
 {toc_items(document=document)}
-  </aside>
-  <main>
+    </details>
+  </nav>
+  <main id="{MAIN_ID}">
     <section class="hero">
       <h1>{esc(text=meta.title)}</h1>
       <p>{esc(text=meta.tagline)}</p>

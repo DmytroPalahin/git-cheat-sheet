@@ -39,6 +39,8 @@ LANGUAGES: tuple[Language, ...] = (
         guide=ROOT / "docs" / "en" / "gitignore-gitattributes.md",
         labels={
             "contents": "Contents",
+            "languages": "Languages",
+            "skip": "Skip to the content",
             "appendix": "Appendix",
             "version": "Version",
             "updated": "Updated",
@@ -62,6 +64,8 @@ LANGUAGES: tuple[Language, ...] = (
         guide=ROOT / "docs" / "fr" / "gitignore-gitattributes.md",
         labels={
             "contents": "Sommaire",
+            "languages": "Langues",
+            "skip": "Aller au contenu",
             "appendix": "Annexe",
             "version": "Version",
             "updated": "Mis à jour",
@@ -85,6 +89,8 @@ LANGUAGES: tuple[Language, ...] = (
         guide=ROOT / "docs" / "ru" / "gitignore-gitattributes.md",
         labels={
             "contents": "Содержание",
+            "languages": "Языки",
+            "skip": "Перейти к содержимому",
             "appendix": "Приложение",
             "version": "Версия",
             "updated": "Обновлено",
@@ -108,6 +114,8 @@ LANGUAGES: tuple[Language, ...] = (
         guide=ROOT / "docs" / "uk" / "gitignore-gitattributes.md",
         labels={
             "contents": "Зміст",
+            "languages": "Мови",
+            "skip": "Перейти до вмісту",
             "appendix": "Додаток",
             "version": "Версія",
             "updated": "Оновлено",
