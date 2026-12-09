@@ -28,7 +28,7 @@ it is built, checked, protected and released.
 | Element | Convention |
 | --- | --- |
 | Placeholders | `<kebab-case>` in angle brackets: `<new-branch>`, `<commit>` |
-| Comments in code blocks | aligned on column 50 when the command is shorter, else one space before `#` |
+| Comments in code blocks | aligned on column 50 when the command is shorter, else two spaces before `#` |
 | Headings | one emoji that needs no U+FE0F variation selector, then the title |
 | Warnings | GitHub alerts: `> [!TIP]`, `> [!NOTE]`, `> [!IMPORTANT]`, `> [!WARNING]`, `> [!CAUTION]` |
 | Content | between `<!-- start:content -->` and `<!-- end:content -->`: that part goes into the PDF |
@@ -106,7 +106,7 @@ right when it is saved and the hooks have nothing to repair:
 
 ```bash
 uvx editorconfig "$PWD/<file>"                   # the rules that apply to a file
-uvx --from editorconfig-checker ec -disable-indent-size -disable-max-line-length # every tracked file
+uvx --from editorconfig-checker ec -disable-indent-size -disable-max-line-length  # every tracked file
 ```
 
 ### Pre-commit hooks
@@ -146,6 +146,9 @@ every file.
   a pinned action has a known vulnerability.
 - `git commit --no-verify` skips the hooks, and a commit made in the web editor of GitHub never meets
   them: CI runs them on the pull request, the messages of its commits included.
+- One hook finds nothing in CI: `check-merge-conflict` only reads the files of a merge or a rebase in
+  progress. Its option `--assume-in-merge` would make it read every file, and refuse the conflict markers
+  the cheat sheet shows as an example.
 
 ### Social preview
 
@@ -177,10 +180,10 @@ Every change starts with an [issue](https://github.com/DmytroPalahin/git-cheat-s
 
 ```bash
 gh issue create                                  # 1. the issue: what is wrong, what is proposed
-git switch -c docs/fix-a-link                    # 2. a branch from an up-to-date main: <type>/<what>
-git commit -m "📝 docs(en): fix a link"          # 3. small commits, one topic each
-git push -u origin docs/fix-a-link               # 4. the branch on GitHub
-gh pr create --fill                              # 5. the pull request: CI starts
+git switch -c fix/a-link                         # 2. a branch from an up-to-date main: <type>/<what>
+git commit -m "🐛 fix(en): repair a link"        # 3. small commits, one topic each
+git push -u origin fix/a-link                    # 4. the branch on GitHub
+gh pr create                                     # 5. the pull request, from its template: CI starts
 gh pr merge --merge --delete-branch              # 6. once CI is green: merge, delete the branch
 git switch main && git pull                      # 7. main, with the merge
 ```
@@ -206,7 +209,7 @@ before a commit, CI on a pull request, and the same jobs again before a release.
 | --- | --- | --- |
 | Before each commit, on the files of the commit | the [pre-commit hooks](#pre-commit-hooks), once `make setup` has installed them | [`.pre-commit-config.yaml`](.pre-commit-config.yaml) |
 | On every pull request, and on each push to `main` | **Lint**: the hooks on every file, and the messages of the commits of the pull request; **Test**: the tests, with the coverage of `tools/` in the summary of the run; **Build PDFs and website**: the four PDFs and the site, kept 14 days with the run; **CI**: one result for the whole run, [required to merge](#-branch-and-tag-rules) | [`ci.yml`](.github/workflows/ci.yml) |
-| On a pull request that changes a Markdown file, and every Monday | every link and every anchor of the Markdown files, with lychee | [`links.yml`](.github/workflows/links.yml) |
+| On a pull request that changes a Markdown file, and every Monday | the links and the anchors of the Markdown files, with lychee; [`.lychee.toml`](.lychee.toml) lists the few addresses it leaves out | [`links.yml`](.github/workflows/links.yml) |
 | On a push to `main` that changes the content, the theme or the tools, and after a release | the website and its PDFs, published on GitHub Pages | [`pages.yml`](.github/workflows/pages.yml) |
 | On a version tag (`vX.Y.Z`) | the jobs of `ci.yml` and, once they all passed, **Publish the release**: `make release-check` on the tag, then the PDFs, their provenance attestation and the notes of `CHANGELOG.md` | [`release.yml`](.github/workflows/release.yml) |
 | On the 1st and the 15th of the month | Dependabot: pull requests for the GitHub Actions, the Python packages and the hooks | [`dependabot.yml`](.github/dependabot.yml) |
@@ -291,8 +294,9 @@ git log --format='%h %G? %s' -5                  # 5. check: G is a valid signat
   same: otherwise GitHub shows **Unverified**, and the pull request cannot be merged.
 - GitHub signs the commits it makes itself: the merge commit of a pull request, a "Squash and merge", the
   commits of Dependabot. Step 5 shows `E` for them, since the key of GitHub is not on the machine.
-- A contributor without a key can still open a pull request: the maintainer merges it with "Squash and
-  merge", which GitHub signs.
+- A contributor without a key can still open a pull request. GitHub then refuses to merge it, "Squash
+  and merge" included: the rule reads the commits of the branch, not only the one the merge makes. The
+  maintainer signs them again on the branch, or merges with the bypass of the owner.
 
 ## 🔐 Security settings
 
@@ -419,14 +423,14 @@ make notes VERSION=1.1.1                         # the section of a version: the
 
 A release writes its version in three places: the heading of `CHANGELOG.md`, `version` in `pyproject.toml`,
 and `uv.lock`, which repeats it. The documents print the tag of a release build; any other build is marked
-`v<next version>-dev+<commit>`, so a draft PDF is never mistaken for a release.
+`v<last release>-dev+<commit>`, so a draft PDF is never mistaken for a release.
 
 ### Make a release
 
 A release is a pull request like any other change, then a tag on its merge commit:
 
-1. On a branch `release/X.Y.Z`: in `CHANGELOG.md`, rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD`,
-   add a new empty `## [Unreleased]`, and update the links at the bottom.
+1. On a branch `chore/release-X.Y.Z`: in `CHANGELOG.md`, rename `## [Unreleased]` to
+   `## [X.Y.Z] - YYYY-MM-DD`, add a new empty `## [Unreleased]`, and update the links at the bottom.
 2. Set `version = "X.Y.Z"` in `pyproject.toml` and run `uv lock`, then commit the three files:
    `🚀 chore(release): X.Y.Z`.
 3. Open the pull request and merge it once CI is green.
@@ -464,7 +468,7 @@ A check that fails prints a line that starts with `✗` or `error:`, and `make` 
 | `✗ 1 translation problem(s)`, under `block 12 differs` | a translation no longer has the structure of the English file: the lines `expected` and `found` show the block. Make the same change in every language, then `make i18n` |
 | `links missing compared to the source`, in `make i18n` | a link of the English file is not in a translation: the links are the same in every language, only their text is translated |
 | a line such as `README.md:12 MD012/no-multiple-blanks`, from markdownlint | a rule of [`.markdownlint-cli2.yaml`](.markdownlint-cli2.yaml): the line gives the file, the line number and the rule |
-| `error: [1.2.0] has no date`, or another line of `make changelog` | `CHANGELOG.md` left the format: a heading is `## [X.Y.Z] - YYYY-MM-DD`, newest first, with its link at the bottom of the file |
+| `✗ CHANGELOG.md: [1.2.0] has no date (## [1.2.0] - YYYY-MM-DD)`, or another line of `make changelog` | `CHANGELOG.md` left the format: a heading is `## [X.Y.Z] - YYYY-MM-DD`, newest first, with its link at the bottom of the file |
 | `error: Chrome or Chromium is needed to print PDFs` | no browser was found: install one, or name its program: `CHROME=/path/to/chrome make pdf` |
 | The PDFs built locally do not look like the released ones | the fonts: CI installs Inter, JetBrains Mono and Noto Color Emoji; without them the browser takes the fonts of the system |
 | The cover prints `v1.1.1-dev+abc1234` | expected outside a release: the build is not on the commit of a tag. `CHEATSHEET_VERSION=v1.2.0 make pdf` prints another version |
@@ -494,7 +498,7 @@ A check that fails prints a line that starts with `✗` or `error:`, and `make` 
 | A pull request waits on `CI`: "Expected — Waiting for status to be reported" | no job named `CI` reported: `ci.yml` did not run on the pull request (a `paths` filter under `pull_request`), or the job was renamed. `uv run pytest -k rulesets` names the problem |
 | `make test` fails: `… is pinned to 'v8', not to a commit hash` | an action was added or updated by tag: write its commit hash and keep the version in a comment. `gh api repos/<owner>/<action>/commits/<tag> --jq .sha` gives the hash |
 | A pull request cannot be merged: "This branch is out-of-date with the base branch" | `main` received a commit after the branch was created: `gh pr update-branch`, or the button **Update branch**, then wait for `CI` again. With several pull requests of Dependabot open, merge one, update the next, and so on |
-| A pull request cannot be merged: "Commits must have verified signatures" | a commit of the branch is not signed, or GitHub does not know its key ([Signed commits](#signed-commits)): sign the commits again (`git rebase --exec 'git commit --amend --no-edit -S' main`, then `git push --force-with-lease`), or use "Squash and merge", which GitHub signs |
+| A pull request cannot be merged: "Commits must have verified signatures" | a commit of the branch is not signed, or GitHub does not know its key ([Signed commits](#signed-commits)): sign the commits again (`git rebase --exec 'git commit --amend --no-edit -S' main`, then `git push --force-with-lease`). "Squash and merge" does not help, the rule reads the commits of the branch; the owner can merge with the bypass |
 | After a tag, **Publish the release** is skipped | a job of CI failed on the tagged commit, and nothing was published. The tag stays: correct `main` through a pull request and release the next patch version |
 | **Publish the release** failed: the tag is on GitHub, without a release | after a network error, **Re-run failed jobs** is enough. A mistake in the workflow cannot be corrected for that tag, whose run reads the workflow of its own commit: release the next patch version |
 | The website still prints the former version after a release | the *Pages* run that the release starts failed or is still running: see the **Actions** tab, or start it again with `gh workflow run pages.yml --ref main` |

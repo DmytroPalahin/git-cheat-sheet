@@ -11,9 +11,10 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
 ### Added
 
 - Rulesets, kept in `.github/rulesets/`: `main` only changes through a pull request whose `CI` check passed
-  on a branch up to date with `main`, with signed commits, no force push and no deletion, for the owner too;
-  a release tag `v*` can no longer be moved or deleted. `make rulesets` sends them to GitHub, and
-  `make rulesets-check` compares what GitHub holds with the files.
+  on a branch up to date with `main`, with signed commits, no force push and no deletion. The owner too
+  goes through a pull request, and alone can merge one before its checks pass. A release tag `v*` can no
+  longer be moved or deleted. `make rulesets` sends them to GitHub, and `make rulesets-check` compares what
+  GitHub holds with the files.
 - CI: a `CI` job gives one result for the whole run, the only check required to merge.
 - `tests/test_rulesets.py` and `tests/test_workflows.py`: the required check is a job of the workflow, the
   workflow runs on every pull request, the rules of `main` and of the tags are the expected ones, and every
@@ -111,6 +112,11 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
   computes the contrast.
 - The contents mark the chapter whose heading last passed under the top bar, and keep it in sight: on a
   tall window a short chapter was skipped.
+- Documents: statements the repository contradicted are corrected. A pull request with unsigned commits
+  is not merged by "Squash and merge"; a development build carries the version of the last release;
+  `make check` is the Lint and Test jobs of CI, not all of it; the example of a change follows the commit
+  convention and opens the pull request from its template; the recipe for a new language lists every
+  place that names the languages.
 - Tests that could not fail now assert what they are named for (the language of a page, the order of the
   releases, the version of a build), and the exit codes of the three commands of the hooks have tests.
 

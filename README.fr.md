@@ -912,7 +912,7 @@ git repo info --all                              # métadonnées du dépôt : ha
 
 Les corrections, les nouvelles commandes et les traductions sont les bienvenues. Lisez
 [CONTRIBUTING.md](CONTRIBUTING.md) : une modification commence par une issue et arrive par une pull request,
-elle est faite dans toutes les langues, et `make check` lance les mêmes vérifications que la CI.
+elle est faite dans toutes les langues, et `make check` lance les hooks et les tests, comme la CI.
 
 ## 📄 Licence
 
