@@ -54,6 +54,10 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
 
 ### Changed
 
+- The header of each README lists the downloads in a table, one row per language: the PDF of the latest
+  release, which a click downloads, and the page of the website in that language. It gave the PDFs as
+  one line of links and the English page of the website only. A test compares the rows with the
+  languages of `tools/languages.py`.
 - A change now starts with an issue and goes through a branch and a pull request, releases included:
   `CONTRIBUTING.md` gives the commands, and describes how commits are signed.
 - `CONTRIBUTING.md` is the manual of the repository: what runs before a commit, on a pull request, on a
