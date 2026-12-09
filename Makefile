@@ -8,17 +8,21 @@ UV     ?= uv
 PYTHON := $(UV) run python
 PORT   ?= 8000
 VERSION ?=
+# commits: the revisions to read, by default the commits the branch adds to main
+RANGE  ?= origin/main..HEAD
+# coverage: more options for pytest-cov, as CI gives for the summary of a run
+COVERAGE_ARGS ?=
 # social: one theme (dark or light), or both when empty
 THEME  ?=
 # the repository on GitHub: github-settings, rulesets and rulesets-check talk to it
 REPO   ?= DmytroPalahin/git-cheat-sheet
 
-.PHONY: help setup lint test i18n changelog check html pdf site build serve social links notes update clean \
-	github-settings rulesets rulesets-check
+.PHONY: help setup lint commits test coverage i18n changelog check html pdf site build serve social links \
+	notes release-check update clean github-settings rulesets rulesets-check
 
 help: ## Show this help
 	@printf "\033[1mGit Cheat Sheet\033[0m: make <target>\n\n"
-	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | \
+	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | \
 		awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
 
 setup: ## Install the Python environment and the Git hooks
@@ -28,8 +32,14 @@ setup: ## Install the Python environment and the Git hooks
 lint: ## Run every pre-commit hook on every file, except the tests (make test)
 	SKIP=pytest $(UV) run pre-commit run --all-files --show-diff-on-failure
 
+commits: ## Check the messages of the commits the branch adds to main, e.g. make commits RANGE=v1.1.1..HEAD
+	$(PYTHON) -m tools.commit_msg --range "$(RANGE)"
+
 test: ## Run the test suite
 	$(UV) run pytest
+
+coverage: ## Run the test suite and list the lines of tools/ it does not reach
+	$(UV) run pytest --cov $(COVERAGE_ARGS)
 
 i18n: ## Check that the translations match the English structure
 	$(PYTHON) -m tools.i18n
@@ -37,7 +47,7 @@ i18n: ## Check that the translations match the English structure
 changelog: ## Check the format of CHANGELOG.md
 	$(PYTHON) -m tools.changelog check
 
-check: lint test ## Everything CI checks: the hooks (Ruff, ty, i18n, changelog, workflows...), then the tests
+check: lint commits test ## The Lint and Test jobs of CI: the hooks on every file, the commit messages, the tests
 
 html: ## Build the print-ready HTML into dist/html
 	$(PYTHON) -m tools.build html
@@ -50,7 +60,7 @@ site: ## Build the website with the PDFs into dist/site
 
 build: site ## Build everything (website and PDFs)
 
-serve: ## Serve dist/site on http://localhost:$(PORT)
+serve: ## Serve dist/site on http://localhost:8000, or on another port: make serve PORT=8080
 	$(PYTHON) -m http.server $(PORT) --directory dist/site
 
 social: ## Build the social preview into social-preview/, e.g. make social THEME=dark (needs Chrome or Chromium)
@@ -62,6 +72,15 @@ links: ## Check the links of every Markdown file (needs lychee)
 notes: ## Print the release notes of VERSION, e.g. make notes VERSION=1.0.0
 	@test -n "$(VERSION)" || { echo "usage: make notes VERSION=X.Y.Z" >&2; exit 2; }
 	@$(PYTHON) -m tools.changelog notes $(VERSION)
+
+release-check: ## Check that HEAD can be tagged, e.g. make release-check VERSION=1.2.0
+	@test -n "$(VERSION)" || { echo "usage: make release-check VERSION=X.Y.Z" >&2; exit 2; }
+	@test "$$($(PYTHON) -c 'from tools.build import project_version; print(project_version())')" = "$(VERSION)" \
+		|| { echo "✗ pyproject.toml is not at version $(VERSION)" >&2; exit 1; }
+	@$(PYTHON) -m tools.changelog notes "$(VERSION)" >/dev/null
+	@git merge-base --is-ancestor HEAD origin/main \
+		|| { echo "✗ HEAD is not a commit of origin/main: a release is tagged on main" >&2; exit 1; }
+	@echo "✓ HEAD can be tagged v$(VERSION): pyproject.toml, CHANGELOG.md and main agree"
 
 update: ## Update the rev of the pre-commit hooks and the versions of uv.lock, as Dependabot does
 	$(UV) run pre-commit autoupdate
