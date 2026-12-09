@@ -105,8 +105,9 @@ flowchart LR
 
 ## 🌍 Languages and translation checks
 
-`tools/languages.py` is the only place that knows which languages exist: their files, name, PDF name
-and the labels of the generated pages. English is the source; French, Russian and Ukrainian are translations.
+`tools/languages.py` is the registry the tools read: the files of each language, its name, its locale,
+the name of its PDF and the labels of the generated pages. English is the source; French, Russian and
+Ukrainian are translations.
 Switchers name each language in that language, without a flag: a language is not a country.
 
 `tools/i18n.py` reduces every file to a *skeleton* and compares it with the English one:
@@ -123,13 +124,19 @@ Switchers name each language in that language, without a flag: a language is not
 So a translator is free to rephrase prose, but cannot lose a command, a row or a link. The check runs as
 a pre-commit hook and therefore in CI.
 
-**Adding a language:** add a `Language` entry with its labels, create `README.<code>.md` and
-`docs/<code>/gitignore-gitattributes.md`, add the switcher entry to every source, then `make check site`.
+**Adding a language:** add a `Language` entry with its locale and its labels, create `README.<code>.md`
+and `docs/<code>/gitignore-gitattributes.md`, then `make check site`. Five places name the languages by
+hand, outside the registry, and take the new one too: the switcher at the top of every source, the links
+to the PDFs in the READMEs, the two issue forms that list the languages (`content-error.yml` and
+`translation.yml`), the description of the repository in `make github-settings`, and the page of the
+social preview.
 
 ## 🚦 Quality gates
 
-Everything CI checks runs locally with `make check`, through the same pre-commit configuration and with
-the same versions of the tools, those of `uv.lock`:
+The Lint and Test jobs of CI run locally with `make check`, through the same pre-commit configuration
+and with the same versions of the tools: those of `uv.lock` for Ruff, ty, pytest, zizmor and shellcheck,
+the `rev` of the configuration for the other hooks. `make site` and `make links` repeat the two other
+jobs, the build and the link check:
 
 | Area | Tools |
 | --- | --- |
@@ -159,7 +166,7 @@ flowchart LR
 | `ci.yml` | push to `main`, pull requests, called by `release.yml` | the hooks, the commit messages of the branch, pytest with its coverage, builds the PDFs and site and uploads them as an artifact; its last job, `CI`, is the check the ruleset of `main` requires |
 | `pages.yml` | content changes on `main`, started by each release | builds the website with the PDFs and deploys it to GitHub Pages |
 | `release.yml` | tag `vX.Y.Z` | runs the jobs of `ci.yml` on the tagged commit; when they pass, checks that the tag is the version of `pyproject.toml`, has its notes and is on `main`, then builds the PDFs with the tag as version, attests provenance, publishes the release with the changelog section as notes |
-| `links.yml` | weekly, Markdown pull requests | checks every link and anchor with lychee |
+| `links.yml` | weekly, Markdown pull requests | checks the links and anchors of the Markdown files with lychee, except the addresses `.lychee.toml` leaves out |
 
 **Supply-chain hardening:** every action is pinned to a full commit SHA (Dependabot keeps them current
 with a 7-day cooldown, and GitHub refuses a run that calls an action by tag), `permissions` default to
@@ -169,7 +176,8 @@ when a command of a pipe fails, `release.yml` calls `ci.yml` as the file of the 
 and zizmor audits the workflows on every commit.
 
 **Rules of the repository:** `main` only changes through a pull request whose `CI` check passed on a
-branch up to date with it, with signed commits; a release tag is never moved or deleted. The two
+branch up to date with it, with signed commits; a release tag is never moved or deleted. Nobody pushes to
+`main` directly; the owner alone can merge a pull request before its checks pass. The two
 rulesets are files of `.github/rulesets/`, sent to GitHub with `make rulesets` and compared with
 `make rulesets-check`; the settings GitHub keeps outside any file (secret scanning, push protection,
 pinned actions, a read-only token) are applied by `make github-settings`.
@@ -183,7 +191,7 @@ pinned actions, a read-only token) are applied by `make github-settings`.
   `tools/changelog.py` validates the file and extracts a version's section as release notes.
 - The version printed in the documents comes from `$CHEATSHEET_VERSION` (set to the tag by the release
   workflow), otherwise from a clean checkout of a release tag; any other build is marked
-  `v<next version>-dev+<commit>`, so a draft PDF is never mistaken for a release. The date comes from
+  `v<last release>-dev+<commit>`, so a draft PDF is never mistaken for a release. The date comes from
   `$SOURCE_DATE_EPOCH`, set to the tagged commit's time, so rebuilding a tag gives the same text.
 - A release is a pull request, then a signed tag on its merge commit. The tag starts `release.yml`,
   which runs the jobs of `ci.yml` before it publishes: a tag whose checks fail gives no release.
