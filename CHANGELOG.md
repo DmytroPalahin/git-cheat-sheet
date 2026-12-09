@@ -116,6 +116,12 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
   computes the contrast.
 - The contents mark the chapter whose heading last passed under the top bar, and keep it in sight: on a
   tall window a short chapter was skipped.
+- Website, on a phone: a command takes the width of the page and its description goes under it. Side by
+  side, a command had 17 characters a line at 375 px and broke inside its words. At any width an option
+  or a placeholder goes to the next line whole: a line no longer ends on the hyphens of `--global`.
+- The copy button is a square with an icon, the same in every language: its word made it 83 px wide in
+  Russian, over the end of the command. A touch screen always shows it, as tall as its command; it
+  appeared under a mouse only. A copy the browser refuses can be tried again.
 - Documents: statements the repository contradicted are corrected. A pull request with unsigned commits
   is not merged by "Squash and merge"; a development build carries the version of the last release;
   `make check` is the Lint and Test jobs of CI, not all of it; the example of a change follows the commit

@@ -21,10 +21,16 @@ PHONE = "(max-width: 640px)"
 # below this width the contents leave the side of the page
 NARROW = "(max-width: 960px)"
 DARK = "(prefers-color-scheme: dark)"
+# a screen that is touched: nothing hovers over it
+TOUCH = "(hover: none)"
 DIAGRAM = 'pre.code[data-lang="text"]'
 # WCAG 2.2, level AA: the contrast of text with what is behind it
 READABLE = 4.5
 WHITE = "#ffffff"
+# WCAG 2.2, level AA: the smallest side of what a finger or a mouse presses, in CSS pixels
+TARGET = 24
+# the size of the text of a page, which a rem is
+REM = 16
 SURFACES: tuple[str, ...] = ("--surface", "--surface-2", "--surface-3")
 RULE: re.Pattern[str] = re.compile(
     pattern=r"(?m)^[ ]*(?P<selector>[^{}@/]+?) \{(?P<body>[^}]*)\}"
@@ -86,12 +92,19 @@ def rule(css: str, selector: str) -> dict[str, str]:
     return {name.strip(): value.strip() for name, value in declarations}
 
 
+def pixels(length: str) -> float:
+    """A length written in rem, in CSS pixels."""
+    assert length.endswith("rem"), length
+    return float(length.removesuffix("rem")) * REM
+
+
 def test_the_helpers_read_a_style_sheet() -> None:
     css = "a {\n  color: red;\n}\n\n@media (max-width: 1px) {\n  a {\n    color: blue;\n  }\n}\n"
     assert rule(css=css, selector="a") == {"color": "red"}
     assert rule(css=media(css=css, query="(max-width: 1px)"), selector="a") == {
         "color": "blue"
     }
+    assert pixels(length="1.5rem") == TARGET
 
 
 def test_the_top_bar_takes_two_rows_on_a_phone() -> None:
@@ -100,6 +113,23 @@ def test_the_top_bar_takes_two_rows_on_a_phone() -> None:
     assert rule(css=phone, selector=".topbar")["flex-wrap"] == "wrap"
     languages: dict[str, str] = rule(css=phone, selector=".topbar nav")
     assert (languages["flex-wrap"], languages["width"]) == ("wrap", "100%")
+
+
+def test_a_command_takes_the_width_of_a_phone() -> None:
+    """Beside its description a command had 17 characters a line at 375 px, and broke inside its words."""
+    phone: str = media(css=SCREEN, query=PHONE)
+    # the last selector of the rule that turns a table into blocks, one under the other
+    assert rule(css=phone, selector="table.commands td")["display"] == "block"
+    command: dict[str, str] = rule(css=phone, selector="table.commands td.cmd")
+    assert (command["width"], command["border-right"]) == ("auto", "0")
+
+
+def test_an_option_goes_to_the_next_line_whole() -> None:
+    """A line ended on the hyphens of --global or of -committerdate: one option read as two words."""
+    assert ".content .na,\n.content .vm {" in SCREEN
+    option: dict[str, str] = rule(css=SCREEN, selector=".content .vm")
+    # a box of its own does not break at a hyphen; wider than its line, it breaks inside itself
+    assert (option["display"], option["max-width"]) == ("inline-block", "100%")
 
 
 def test_a_diagram_keeps_its_lines_on_the_website() -> None:
@@ -216,3 +246,30 @@ def test_a_copy_button_names_its_command() -> None:
     """A button is made by the script: its name is the label of the page, then the command."""
     assert 'button.setAttribute("aria-label", `${labels.copy}: ${command}`)' in SCRIPT
     assert 'status.setAttribute("role", "status")' in SCRIPT
+
+
+def test_a_copy_button_has_one_size_in_every_language() -> None:
+    """Its word made it 43 px wide in English and 83 in Russian, over the end of the command."""
+    button: dict[str, str] = rule(css=SCREEN, selector=".copy")
+    assert pixels(length=button["width"]) >= TARGET
+    assert pixels(length=button["height"]) >= TARGET
+    # the room kept at the end of a command holds the button and its distance to the edge
+    room: str = rule(css=SCREEN, selector="table.commands td.cmd")["padding-right"]
+    assert pixels(length=room) >= pixels(length=button["width"]) + pixels(
+        length=button["right"]
+    )
+    # the label of the page is the name and the tooltip of a button, never its text
+    assert "button.title = labels.copy;" in SCRIPT
+    assert "textContent = labels.copy" not in SCRIPT
+
+
+def test_a_copy_button_is_shown_to_a_finger() -> None:
+    """It appeared when a mouse was over its row: a touch screen showed none before a tap."""
+    touch: str = media(css=SCREEN, query=TOUCH)
+    button: dict[str, str] = rule(css=touch, selector=".copy")
+    assert button["opacity"] == "1"
+    # as tall as its command, from the top of the cell to its bottom
+    assert (button["top"], button["bottom"], button["height"]) == ("0", "0", "auto")
+    assert pixels(length=button["width"]) >= TARGET
+    room: str = rule(css=touch, selector="table.commands td.cmd")["padding-right"]
+    assert pixels(length=room) >= pixels(length=button["width"])

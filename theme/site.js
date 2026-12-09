@@ -3,7 +3,22 @@
 (() => {
     const labels = document.body.dataset;
 
-    // what a screen reader hears after a copy: the text of a button changes without a word
+    // The icons of a copy button, each a line drawn in a square of 16. A word, as before, has another
+    // width in each language: «Копировать» covered the end of a command.
+    const ICONS = {
+        // the sheet behind, then the sheet in front
+        copy:
+            "M10.5 5.5V4A1.5 1.5 0 0 0 9 2.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5" +
+            "M7 5.5h5A1.5 1.5 0 0 1 13.5 7v5a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 12V7" +
+            "A1.5 1.5 0 0 1 7 5.5Z",
+        copied: "M3 8.5l3.2 3.2L13 5",
+        failed: "M4 4l8 8M12 4l-8 8",
+    };
+    const draw = (button, icon) => {
+        button.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${ICONS[icon]}"/></svg>`;
+    };
+
+    // what a screen reader hears after a copy: the icon of a button changes without a word
     const status = document.createElement("div");
     status.className = "visually-hidden";
     status.setAttribute("role", "status");
@@ -16,23 +31,27 @@
         const button = document.createElement("button");
         button.type = "button";
         button.className = "copy";
-        button.textContent = labels.copy;
+        button.title = labels.copy;
+        draw(button, "copy");
         // hundreds of buttons named "Copy" cannot be told apart: each one names its command
         button.setAttribute("aria-label", `${labels.copy}: ${command}`);
         button.addEventListener("click", async () => {
             try {
                 await navigator.clipboard.writeText(command);
-                button.textContent = labels.copied;
+                draw(button, "copied");
+                button.title = labels.copied;
                 button.classList.add("done");
                 status.textContent = `${labels.copied}: ${command}`;
-                setTimeout(() => {
-                    button.textContent = labels.copy;
-                    button.classList.remove("done");
-                    status.textContent = "";
-                }, 1500);
             } catch {
-                button.textContent = "×";
+                // the browser refused the clipboard: a cross says so, and the button can be pressed again
+                draw(button, "failed");
             }
+            setTimeout(() => {
+                draw(button, "copy");
+                button.title = labels.copy;
+                button.classList.remove("done");
+                status.textContent = "";
+            }, 1500);
         });
         cell.append(button);
     }

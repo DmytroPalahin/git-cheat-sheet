@@ -283,6 +283,14 @@ main {
   overflow-wrap: break-word;
 }
 
+/* an option or a placeholder goes to the next line whole: a line that ends on the hyphens of
+   --no-edit reads as two words. One wider than its line still breaks, inside its own box */
+.content .na,
+.content .vm {
+  display: inline-block;
+  max-width: 100%;
+}
+
 /* a diagram keeps its lines: on a screen narrower than it, it scrolls inside its block */
 pre.code[data-lang="text"] {
   overflow-x: auto;
@@ -292,22 +300,40 @@ pre.code[data-lang="text"] {
 
 table.commands td.cmd {
   position: relative;
-  padding-right: 2.4rem;
+  padding-right: 2.5rem;
 }
 
+/* a square with an icon: a word has another width in each language, and covered the end of a command */
 .copy {
   position: absolute;
   top: 0.3rem;
-  right: 0.35rem;
-  padding: 0.1rem 0.4rem;
+  right: 0.3rem;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
   color: var(--muted);
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 5px;
-  font: 600 0.7rem var(--font-sans);
+  border-radius: 6px;
   cursor: pointer;
   opacity: 0;
   transition: opacity 0.15s;
+}
+
+.copy svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.copy:hover {
+  color: var(--ink);
 }
 
 table.commands tr:hover .copy,
@@ -320,6 +346,24 @@ table.commands tr:hover .copy,
   opacity: 1;
 }
 
+/* a finger does not hover: the button is always there, as tall as its command */
+@media (hover: none) {
+  table.commands td.cmd {
+    padding-right: 3.3rem;
+  }
+
+  .copy {
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 2.75rem;
+    height: auto;
+    border-width: 0 0 0 1px;
+    border-radius: 0;
+    opacity: 1;
+  }
+}
+
 .site-footer {
   padding: 2rem 0 3rem;
   color: var(--muted);
@@ -330,9 +374,6 @@ table.commands tr:hover .copy,
 @media (max-width: 960px) {
   .layout {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .layout {
     gap: 0;
   }
 
@@ -373,6 +414,21 @@ table.commands tr:hover .copy,
 
   .hero {
     padding: 1.6rem 1.3rem 1.5rem;
+  }
+
+  /* beside its description a command had 17 characters a line at 375 px, and broke inside its words:
+     it takes the width of the page, and the description goes under it */
+  table.commands,
+  table.commands tbody,
+  table.commands tr,
+  table.commands td {
+    display: block;
+  }
+
+  table.commands td.cmd {
+    width: auto;
+    border-right: 0;
+    border-bottom: 0;
   }
 }
 
