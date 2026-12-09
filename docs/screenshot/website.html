@@ -1,0 +1,173 @@
+<!doctype html>
+<!--
+  The picture at the top of the READMEs: the website, in a wide window and in a narrow one.
+
+  This page draws nothing of the website itself: its two frames open the built site,
+  ../../dist/site/, so the picture shows what a reader gets. `make screenshot` builds the
+  site, then asks Chrome for a screenshot of each theme at twice the density of this page:
+  website-dark.png and website-light.png, 2400 × 1360 px.
+
+  The dark theme is the default. The light one is this page opened with #light at the end
+  of its address: the id of <html> below, matched by the :target rule of the style sheet.
+  The site inside a frame takes the theme of its frame (the property color-scheme).
+
+  Each frame opens a chapter, not the top of the page: the top prints the version and the
+  date of a build, and the picture would change with every commit.
+-->
+<html lang="en" id="light">
+  <head>
+    <meta charset="utf-8" />
+    <title>Git Cheat Sheet: the website</title>
+    <style>
+      /* the colours of the social preview, ../../social-preview/social-preview.html */
+      :root {
+        --background:
+          radial-gradient(90% 120% at 100% 0%, rgba(240, 80, 50, 0.3) 0%, rgba(240, 80, 50, 0) 55%),
+          linear-gradient(180deg, #0b1222 0%, #111c33 55%, #0f172a 100%);
+        --bar: #1a2438;
+        --bar-text: #94a3b8;
+        --address: #0b1120;
+        --edge: rgba(148, 163, 184, 0.3);
+        --phone: #020617;
+        --shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+        --scheme: dark;
+        --font-sans:
+          "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+      }
+
+      :root:target {
+        --background:
+          radial-gradient(90% 120% at 100% 0%, rgba(240, 80, 50, 0.16) 0%, rgba(240, 80, 50, 0) 55%),
+          linear-gradient(180deg, #ffffff 0%, #f6f8fa 60%, #eef1f5 100%);
+        --bar: #eef1f5;
+        --bar-text: #64748b;
+        --address: #ffffff;
+        --edge: #cfd6df;
+        --phone: #0f172a;
+        --shadow: 0 24px 60px rgba(15, 23, 42, 0.22);
+        --scheme: light;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        width: 1200px;
+        height: 680px;
+        margin: 0;
+        overflow: hidden;
+      }
+
+      body {
+        position: relative;
+        background: var(--background);
+        font-family: var(--font-sans);
+        -webkit-font-smoothing: antialiased;
+      }
+
+      /* a frame is drawn at the size of a real window, then reduced: the site lays itself
+         out for that window, not for the place it takes in the picture */
+      .view {
+        overflow: hidden;
+      }
+
+      iframe {
+        display: block;
+        border: 0;
+        transform-origin: 0 0;
+        color-scheme: var(--scheme);
+      }
+
+      .window {
+        position: absolute;
+        top: 40px;
+        left: 40px;
+        border: 1px solid var(--edge);
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: var(--shadow);
+      }
+
+      .bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 38px;
+        padding: 0 14px;
+        background: var(--bar);
+        border-bottom: 1px solid var(--edge);
+      }
+
+      .bar i {
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        background: var(--edge);
+      }
+
+      .bar span {
+        flex: 1;
+        max-width: 420px;
+        margin: 0 auto;
+        padding: 5px 12px;
+        color: var(--bar-text);
+        background: var(--address);
+        border-radius: 7px;
+        font-size: 12.5px;
+        text-align: center;
+      }
+
+      /* 1040 × 720 px, shown at 0.875: the window goes on under the bottom edge of the picture */
+      .window .view {
+        width: 910px;
+        height: 630px;
+      }
+
+      .window iframe {
+        width: 1040px;
+        height: 720px;
+        transform: scale(0.875);
+      }
+
+      /* under the button of the top bar, and beside the descriptions rather than over them */
+      .phone {
+        position: absolute;
+        top: 136px;
+        right: 36px;
+        padding: 9px;
+        background: var(--phone);
+        border: 1px solid var(--edge);
+        border-radius: 30px;
+        box-shadow: var(--shadow);
+      }
+
+      /* 375 × 770 px, shown at 0.64 */
+      .phone .view {
+        width: 240px;
+        height: 492.8px;
+        border-radius: 22px;
+      }
+
+      .phone iframe {
+        width: 375px;
+        height: 770px;
+        transform: scale(0.64);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="window">
+      <div class="bar"><i></i><i></i><i></i><span>dmytropalahin.github.io/git-cheat-sheet</span></div>
+      <div class="view">
+        <iframe src="../../dist/site/index.html#-branches" title="The website in a wide window"></iframe>
+      </div>
+    </div>
+    <div class="phone">
+      <div class="view">
+        <iframe src="../../dist/site/index.html#-stage--commit" title="The website in a narrow window"></iframe>
+      </div>
+    </div>
+  </body>
+</html>
