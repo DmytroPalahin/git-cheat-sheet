@@ -102,6 +102,15 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
 - The diagram of chapter 01 was cut in four lines in the Russian and Ukrainian PDFs: its two lines are
   shorter, and a test keeps every diagram within the width of a page. On the website a diagram keeps its
   lines and scrolls inside its block on a narrow screen.
+- Website, for a phone, a keyboard and a screen reader: below 960 px the contents were hidden, they are
+  now a block that opens at the top of the page; a link "Skip to the content" comes first; each copy
+  button names its command and a copy is announced; the two lists of links are named in the language of
+  the page.
+- White text on the orange of Git had a contrast of 3.6:1. Buttons and chapter numbers take a darker
+  orange (4.6:1), and the orange used as text a darker one too, on the website and in the PDFs. A test
+  computes the contrast.
+- The contents mark the chapter whose heading last passed under the top bar, and keep it in sight: on a
+  tall window a short chapter was skipped.
 - Tests that could not fail now assert what they are named for (the language of a page, the order of the
   releases, the version of a build), and the exit codes of the three commands of the hooks have tests.
 
