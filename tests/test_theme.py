@@ -12,6 +12,7 @@ import pytest
 from tools import ROOT
 from tools.build import MAIN_ID, document_for, meta_for, screen_html
 from tools.languages import LANGUAGES, SOURCE, Language
+from tools.markdown import LONG_OPEN, WORD_OPEN
 
 BASE: str = (ROOT / "theme" / "base.css").read_text(encoding="utf-8")
 SCREEN: str = (ROOT / "theme" / "screen.css").read_text(encoding="utf-8")
@@ -150,12 +151,18 @@ def test_a_command_takes_the_width_of_a_phone() -> None:
     assert (command["width"], command["border-right"]) == ("auto", "0")
 
 
-def test_an_option_goes_to_the_next_line_whole() -> None:
-    """A line ended on the hyphens of --global or of -committerdate: one option read as two words."""
-    assert ".content .na,\n.content .vm {" in SCREEN
-    option: dict[str, str] = rule(css=SCREEN, selector=".content .vm")
-    # a box of its own does not break at a hyphen; wider than its line, it breaks inside itself
-    assert (option["display"], option["max-width"]) == ("inline-block", "100%")
+def test_a_word_of_code_goes_to_the_next_line_whole() -> None:
+    """A line ended after the hyphens of --no-edit, or the slash of origin/<branch>: a word read as two."""
+    # a long word is wider than a line of a phone: a line may end inside it, except in a table
+    assert ".content .word:not(.long),\n.table-wrap .word {" in SCREEN
+    assert rule(css=SCREEN, selector=".table-wrap .word") == {"white-space": "nowrap"}
+    # a table grows with its longest word, and one wider than the screen scrolls in its block
+    assert rule(css=BASE, selector=".table-wrap")["overflow-x"] == "auto"
+    # the two classes are the ones the renderer writes
+    assert (WORD_OPEN, LONG_OPEN) == (
+        '<span class="word">',
+        '<span class="word long">',
+    )
 
 
 def test_a_diagram_keeps_its_lines_on_the_website() -> None:
