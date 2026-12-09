@@ -346,6 +346,24 @@ table.commands tr:hover .copy,
   opacity: 1;
 }
 
+/* a finger does not hover: the button is always there, as tall as its command */
+@media (hover: none) {
+  table.commands td.cmd {
+    padding-right: 3.3rem;
+  }
+
+  .copy {
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 2.75rem;
+    height: auto;
+    border-width: 0 0 0 1px;
+    border-radius: 0;
+    opacity: 1;
+  }
+}
+
 .site-footer {
   padding: 2rem 0 3rem;
   color: var(--muted);
