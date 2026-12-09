@@ -28,7 +28,7 @@ it is built, checked, protected and released.
 | Element | Convention |
 | --- | --- |
 | Placeholders | `<kebab-case>` in angle brackets: `<new-branch>`, `<commit>` |
-| Comments in code blocks | aligned on column 50 when the command is shorter, else one space before `#` |
+| Comments in code blocks | aligned on column 50 when the command is shorter, else two spaces before `#` |
 | Headings | one emoji that needs no U+FE0F variation selector, then the title |
 | Warnings | GitHub alerts: `> [!TIP]`, `> [!NOTE]`, `> [!IMPORTANT]`, `> [!WARNING]`, `> [!CAUTION]` |
 | Content | between `<!-- start:content -->` and `<!-- end:content -->`: that part goes into the PDF |
@@ -106,7 +106,7 @@ right when it is saved and the hooks have nothing to repair:
 
 ```bash
 uvx editorconfig "$PWD/<file>"                   # the rules that apply to a file
-uvx --from editorconfig-checker ec -disable-indent-size -disable-max-line-length # every tracked file
+uvx --from editorconfig-checker ec -disable-indent-size -disable-max-line-length  # every tracked file
 ```
 
 ### Pre-commit hooks
@@ -177,10 +177,10 @@ Every change starts with an [issue](https://github.com/DmytroPalahin/git-cheat-s
 
 ```bash
 gh issue create                                  # 1. the issue: what is wrong, what is proposed
-git switch -c docs/fix-a-link                    # 2. a branch from an up-to-date main: <type>/<what>
-git commit -m "📝 docs(en): fix a link"          # 3. small commits, one topic each
-git push -u origin docs/fix-a-link               # 4. the branch on GitHub
-gh pr create --fill                              # 5. the pull request: CI starts
+git switch -c fix/a-link                         # 2. a branch from an up-to-date main: <type>/<what>
+git commit -m "🐛 fix(en): repair a link"        # 3. small commits, one topic each
+git push -u origin fix/a-link                    # 4. the branch on GitHub
+gh pr create                                     # 5. the pull request, from its template: CI starts
 gh pr merge --merge --delete-branch              # 6. once CI is green: merge, delete the branch
 git switch main && git pull                      # 7. main, with the merge
 ```
@@ -426,8 +426,8 @@ and `uv.lock`, which repeats it. The documents print the tag of a release build;
 
 A release is a pull request like any other change, then a tag on its merge commit:
 
-1. On a branch `release/X.Y.Z`: in `CHANGELOG.md`, rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD`,
-   add a new empty `## [Unreleased]`, and update the links at the bottom.
+1. On a branch `chore/release-X.Y.Z`: in `CHANGELOG.md`, rename `## [Unreleased]` to
+   `## [X.Y.Z] - YYYY-MM-DD`, add a new empty `## [Unreleased]`, and update the links at the bottom.
 2. Set `version = "X.Y.Z"` in `pyproject.toml` and run `uv lock`, then commit the three files:
    `🚀 chore(release): X.Y.Z`.
 3. Open the pull request and merge it once CI is green.
