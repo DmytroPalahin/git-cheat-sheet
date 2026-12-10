@@ -20,6 +20,8 @@ from tools.build import (
     MARK,
     MARK_PATH,
     SITE_THEMES,
+    THEME_CHOICES,
+    THEME_ICONS,
     THEME_KEY,
     addresses,
     chapter_pages,
@@ -404,20 +406,30 @@ def test_a_callout_is_readable_on_its_tint(theme: str) -> None:
 
 @pytest.mark.parametrize(argnames="theme", argvalues=SITE_THEMES)
 def test_what_is_not_text_is_seen(theme: str) -> None:
-    """The edge of a swatch, the commit of a chapter, the ring of the keyboard: 3:1 with the page."""
+    """A choice of the switch, the commit of a chapter, the ring of the keyboard: 3:1 with the page."""
     colour: dict[str, str] = palette(theme=theme)
-    edges: dict[str, str] = {
-        ".swatch::before": "0 0 0 1px var(--muted)",
-        ".sidebar li a::before": "0 0 0 1.5px var(--muted)",
-    }
-    for selector, edge in edges.items():
-        assert rule(css=SCREEN, selector=selector)["box-shadow"] == edge
+    assert (
+        rule(css=SCREEN, selector=".sidebar li a::before")["box-shadow"]
+        == "0 0 0 1.5px var(--muted)"
+    )
     assert (
         rule(css=SCREEN, selector=":focus-visible")["outline"]
         == "2px solid var(--note)"
     )
     for drawn in ("--muted", "--note", "--accent"):
         assert contrast(one=colour[drawn], other=colour["--surface"]) >= SEEN, drawn
+    # a choice of the switch is drawn in grey on the track, the one in use in ink on its segment
+    assert rule(css=SCREEN, selector=".themes")["background"] == "var(--surface-2)"
+    assert rule(css=SCREEN, selector=".theme")["color"] == "var(--muted)"
+    assert (
+        rule(css=SCREEN, selector=".themes::before")["background"] == "var(--surface)"
+    )
+    in_use: dict[str, str] = declared(
+        css=SCREEN, selector='.theme[aria-pressed="true"]'
+    )
+    assert in_use["color"] == "var(--ink)"
+    assert contrast(one=colour["--muted"], other=colour["--surface-2"]) >= SEEN
+    assert contrast(one=colour["--ink"], other=colour["--surface"]) >= SEEN
 
 
 @pytest.mark.parametrize(argnames="theme", argvalues=OTHER_THEMES)
@@ -432,14 +444,11 @@ def test_a_theme_replaces_every_colour_of_the_first_one(theme: str) -> None:
 
 def test_the_themes_are_the_ones_of_the_build() -> None:
     assert SITE_THEMES == ("light", "dark")
-    # a palette for each theme but the first, which :root holds, and a swatch for each
+    # a palette for each theme but the first, which :root holds
     palettes: list[str] = re.findall(
         pattern=r'(?m)^:root\[data-theme="(\w+)"\] \{', string=SCREEN
     )
     assert palettes == OTHER_THEMES
-    assert re.findall(
-        pattern=r'(?m)^\.swatch\[data-theme="(\w+)"\] \{', string=SCREEN
-    ) == list(SITE_THEMES)
     # buttons, fields and scroll bars of the browser follow the page
     schemes: list[str] = [
         rule(css=SCREEN, selector=":root")["color-scheme"],
@@ -451,8 +460,33 @@ def test_the_themes_are_the_ones_of_the_build() -> None:
     assert schemes == ["light", "dark"]
 
 
+def test_the_raised_segment_stands_at_the_choice_before_any_script() -> None:
+    """Its place comes from <html>, which holds the choice before the page is drawn.
+
+    Placed by the script of the end of the page, the segment would slide each time a page opens.
+    """
+    assert list(THEME_CHOICES) == [*SITE_THEMES, "system"]
+    # the system is the choice of a page that was told nothing
+    places: dict[str, str] = {
+        "system": rule(css=SCREEN, selector=".themes")["--chosen"]
+    } | {
+        theme: rule(css=SCREEN, selector=f"{chosen(theme=theme)} .themes")["--chosen"]
+        for theme in SITE_THEMES
+    }
+    assert places == {choice: str(place) for place, choice in enumerate(THEME_CHOICES)}
+    # as wide as a choice, and moved by its own width for each choice before it: no room between two
+    segment: dict[str, str] = rule(css=SCREEN, selector=".themes::before")
+    choice: dict[str, str] = rule(css=SCREEN, selector=".theme")
+    assert (segment["width"], segment["height"]) == (choice["width"], choice["height"])
+    assert segment["transform"] == "translateX(calc(var(--chosen) * 100%))"
+    assert "gap" not in rule(css=SCREEN, selector=".themes")
+    # a choice is drawn over the segment, not under it
+    assert (segment["position"], choice["position"]) == ("absolute", "relative")
+    assert "--chosen" not in SCRIPT
+
+
 def test_the_dark_theme_is_the_one_of_a_dark_system() -> None:
-    """Its colours stand twice: picked with its swatch, and followed from the system before a choice."""
+    """Its colours stand twice: picked with the switch, and followed from the system."""
     followed: dict[str, str] = rule(
         css=media(css=SCREEN, query=DARK), selector=":root:not([data-theme])"
     )
@@ -463,12 +497,12 @@ def test_the_dark_theme_is_the_one_of_a_dark_system() -> None:
 @pytest.mark.parametrize(
     argnames="language", argvalues=LANGUAGES, ids=lambda language: language.code
 )
-def test_a_reader_picks_a_theme_with_a_swatch(language: Language) -> None:
+def test_a_reader_picks_a_theme_with_the_switch(language: Language) -> None:
     labels: dict[str, str] = language.labels
     page: str = screen_html(
         meta=meta_for(language=language, release="v9.9.9", date="2026-01-01")
     )
-    # hidden until the script can answer a press: without it a swatch would do nothing
+    # hidden until the script can answer a press: without it a choice would do nothing
     group: re.Match[str] | None = re.search(
         pattern=r'<div class="themes" role="group" aria-label="([^"]*)" hidden>(.*?)</div>',
         string=page,
@@ -476,42 +510,64 @@ def test_a_reader_picks_a_theme_with_a_swatch(language: Language) -> None:
     )
     assert group
     assert group[1] == labels["theme"]
-    # one button a theme, in the order of the build, named in the language of the page
-    swatch = (
-        r'<button type="button" class="swatch" data-theme="(\w+)" aria-pressed="false"'
-        r' aria-label="([^"]*)" title="([^"]*)"></button>'
+    # one button a choice, in the order of the build, named in the language of the page: its
+    # drawing says nothing to a screen reader
+    choice = (
+        r'<button type="button" class="theme" data-theme="(\w+)" aria-pressed="false"'
+        r' aria-label="([^"]*)" title="([^"]*)">'
+        r'<svg viewBox="0 0 16 16" aria-hidden="true">(.*?)</svg></button>'
     )
-    assert re.findall(pattern=swatch, string=group[2]) == [
-        (theme, labels[theme], labels[theme]) for theme in SITE_THEMES
+    assert re.findall(pattern=choice, string=group[2]) == [
+        (name, labels[name], labels[name], THEME_ICONS[name]) for name in THEME_CHOICES
     ]
-    assert group[2].count("<button") == len(SITE_THEMES)
-    assert len({labels[theme] for theme in SITE_THEMES}) == len(SITE_THEMES)
+    assert group[2].count("<button") == len(THEME_CHOICES)
+    assert len({labels[name] for name in THEME_CHOICES}) == len(THEME_CHOICES)
 
 
-def test_the_script_shows_the_swatches_and_keeps_the_choice() -> None:
+def test_each_choice_of_the_switch_has_a_drawing_of_its_own() -> None:
+    assert tuple(THEME_ICONS) == THEME_CHOICES
+    assert len(set(THEME_ICONS.values())) == len(THEME_CHOICES)
+    # a line in the colour of the choice, and the one in use drawn full: told by its shape, not by
+    # a shade of grey alone
+    drawing: dict[str, str] = rule(css=SCREEN, selector=".theme svg")
+    assert (drawing["fill"], drawing["stroke"]) == ("none", "currentColor")
+    assert rule(css=SCREEN, selector='.theme[aria-pressed="true"] svg') == {
+        "fill": "currentColor"
+    }
+    for icon in THEME_ICONS.values():
+        assert "fill=" not in icon
+        assert "stroke=" not in icon
+
+
+def test_the_script_shows_the_switch_and_keeps_the_choice() -> None:
     assert "themes.hidden = false;" in SCRIPT
-    # hidden, the group keeps its room: nothing moves when it appears. It is laid out, as the rule
+    # hidden, the switch keeps its room: nothing moves when it appears. It is laid out, as the rule
     # of the group says (a browser would give it none), and neither seen nor reached
     assert rule(css=SCREEN, selector=".themes")["display"] == "flex"
     assert rule(css=SCREEN, selector=".themes[hidden]") == {"visibility": "hidden"}
-    # the one in use is said to a screen reader, and has a ring in the ink of the page
+    # the one in use is said to a screen reader
     assert (
-        'swatch.setAttribute("aria-pressed", String(swatch.dataset.theme === shown));'
+        'choice.setAttribute("aria-pressed", String(choice.dataset.theme === chosen));'
         in SCRIPT
     )
-    assert (
-        "var(--ink)"
-        in rule(css=SCREEN, selector='.swatch[aria-pressed="true"]::before')[
-            "box-shadow"
-        ]
-    )
     # kept under the name the page reads it from
-    assert f'localStorage.setItem("{THEME_KEY}", swatch.dataset.theme);' in SCRIPT
+    assert f'else localStorage.setItem("{THEME_KEY}", theme);' in SCRIPT
     assert f'localStorage.getItem("{THEME_KEY}")' in stored_theme()
     # as large as a finger needs
-    button: dict[str, str] = rule(css=SCREEN, selector=".swatch")
+    button: dict[str, str] = rule(css=SCREEN, selector=".theme")
     assert pixels(length=button["width"]) >= TARGET
     assert pixels(length=button["height"]) >= TARGET
+
+
+def test_the_system_is_picked_by_keeping_nothing() -> None:
+    """A page that was told nothing follows the system: so does one whose reader picks it again."""
+    assert 'const chosen = root.dataset.theme || "system";' in SCRIPT
+    assert 'if (theme === "system") delete root.dataset.theme;' in SCRIPT
+    assert f'if (theme === "system") localStorage.removeItem("{THEME_KEY}");' in SCRIPT
+    # <html> is given a theme the style sheet has a palette for, and never the system
+    assert "system" not in stored_theme()
+    assert "system" not in SITE_THEMES
+    assert chosen(theme="system") not in SCREEN
 
 
 @pytest.mark.parametrize(
@@ -808,11 +864,11 @@ def test_what_a_style_sheet_moves_is_found() -> None:
 def test_nothing_moves_for_a_reader_who_asked_for_less_motion() -> None:
     """Nor for the browser that takes a picture of the website, which asks for less motion too.
 
-    The ring of the theme in use still grew when a picture was taken, now and then: the same website
-    gave another file. A motion added to the style sheet and not stopped here would do it again.
+    The ring of the theme in use, a swatch then, still grew when a picture was taken, now and then:
+    the same website gave another file. A motion added to the style sheet and not stopped here would do it again.
     """
     found: list[tuple[str, str, int]] = moving(css=SCREEN)
-    assert (".swatch::before", "transition") in [
+    assert (".themes::before", "transition") in [
         (selector, kind) for selector, kind, _ in found
     ]
     still: str = textwrap.dedent(text=media(css=SCREEN, query=STILL))

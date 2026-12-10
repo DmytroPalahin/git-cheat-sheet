@@ -4,10 +4,11 @@
    A chapter also has a page of its own: the same bar and contents around its text alone. */
 
 /* ---- themes ----
-   Light is the palette below; Dark replaces its colours. A reader picks one with the swatches
-   of the top bar, and the page writes it on <html> (data-theme) before anything is drawn. Until then
-   the page follows the system, light or dark: the colours of Dark stand twice, and a test compares
-   the two blocks. Each text colour has a contrast of 4.5:1 or more on the surfaces it is read on. */
+   Light is the palette below; Dark replaces its colours. The page follows the system, light or dark,
+   until a reader picks one of the two with the switch of the top bar: the page then writes it on
+   <html> (data-theme) before anything is drawn. The third choice of the switch is the system again,
+   and writes nothing. The colours of Dark stand twice, picked and followed: a test compares the two
+   blocks. Each text colour has a contrast of 4.5:1 or more on the surfaces it is read on. */
 
 :root {
   color-scheme: light;
@@ -220,54 +221,82 @@ body.screen {
     0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
-/* the themes: a swatch each, in the colour of its page, and a ring around the one in use */
+/* the theme, a segmented control like the languages: light, dark, and the one of the system. The
+   raised segment is the choice in use, and slides to another. Its place comes from <html>, which
+   holds the choice (data-theme, none for the system): it stands there when the page is drawn,
+   before any script, and nothing slides when a page opens */
 .themes {
+  --chosen: 2;
+  position: relative;
   display: flex;
-  gap: 0.15rem;
+  padding: 2px;
+  background: var(--surface-2);
+  border-radius: 980px;
 }
 
-/* shown by site.js: without it, a swatch would do nothing. Until then the group keeps its room,
+:root[data-theme="light"] .themes {
+  --chosen: 0;
+}
+
+:root[data-theme="dark"] .themes {
+  --chosen: 1;
+}
+
+/* shown by site.js: without it, a choice would do nothing. Until then the switch keeps its room,
    unseen and out of reach: taking none, it moved the languages beside it when it appeared, and on a
    phone every line under the bar */
 .themes[hidden] {
   visibility: hidden;
 }
 
-.swatch {
+.themes::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 1.75rem;
+  height: 1.75rem;
+  background: var(--surface);
+  border-radius: 980px;
+  box-shadow:
+    0 0 0 1px var(--hair),
+    0 1px 3px rgba(0, 0, 0, 0.08);
+  transform: translateX(calc(var(--chosen) * 100%));
+  transition: transform 0.25s cubic-bezier(0.3, 0.6, 0.2, 1);
+}
+
+.theme {
+  position: relative;
   display: grid;
   place-items: center;
   width: 1.75rem;
   height: 1.75rem;
   padding: 0;
+  color: var(--muted);
   background: none;
   border: 0;
-  border-radius: 50%;
+  border-radius: 980px;
   cursor: pointer;
 }
 
-.swatch::before {
-  content: "";
+.theme:hover,
+.theme[aria-pressed="true"] {
+  color: var(--ink);
+}
+
+.theme svg {
   width: 1rem;
   height: 1rem;
-  background: var(--swatch);
-  border-radius: 50%;
-  /* the edge of a control: a white swatch on a white page is told by it alone */
-  box-shadow: 0 0 0 1px var(--muted);
-  transition: box-shadow 0.15s;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.swatch[aria-pressed="true"]::before {
-  box-shadow:
-    0 0 0 2px var(--surface),
-    0 0 0 3.5px var(--ink);
-}
-
-.swatch[data-theme="light"] {
-  --swatch: #ffffff;
-}
-
-.swatch[data-theme="dark"] {
-  --swatch: #1d1d1f;
+/* the one in use is drawn full: told by its shape, and not by a shade of grey alone */
+.theme[aria-pressed="true"] svg {
+  fill: currentColor;
 }
 
 /* a pill in the ink of the theme: the one thing to do on the page */
@@ -883,7 +912,7 @@ table.commands tr:hover .copy,
     animation: none;
   }
 
-  .swatch::before,
+  .themes::before,
   .copy {
     transition: none;
   }
