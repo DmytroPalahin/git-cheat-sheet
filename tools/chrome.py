@@ -22,10 +22,12 @@ CANDIDATES: tuple[str, ...] = (
     "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
 )
 # The browser takes a picture as soon as a page is loaded, and a page may still be moving then: on the
-# website, the ring of the theme in use takes 0.15 s to appear. Now and then the picture showed it half
-# drawn, and the same website gave another file. The browser first runs the clock of the page this many
-# milliseconds ahead, at once and not in real time: what a page starts when it is loaded has ended.
-AT_REST: int = 10_000
+# website, the ring of the theme in use took 0.15 s to appear. Now and then the picture showed it half
+# drawn, and the same website gave another file. The browser asks the page for less motion, as a reader
+# can: the style sheet of the website then moves nothing (theme/screen.css), and there is no middle of a
+# motion to draw. Running the clock of the page ahead (--virtual-time-budget) did it on a Mac, and left
+# a page of ten lines in the middle of its motion on Linux.
+STILL: str = "--force-prefers-reduced-motion"
 
 
 def find_chrome() -> str:
@@ -46,7 +48,7 @@ def capture(
 ) -> None:
     """Draw a page into a PNG: width x height CSS pixels, each one on scale x scale pixels of the image.
 
-    The page is drawn at rest, AT_REST after it is loaded: one page gives one image.
+    The page is asked for less motion (STILL): one that then moves nothing gives one image.
     """
     image.unlink(missing_ok=True)
     with tempfile.TemporaryDirectory(prefix="cheatsheet-chrome-") as profile:
@@ -61,7 +63,7 @@ def capture(
             f"--user-data-dir={profile}",
             f"--window-size={width},{height}",
             f"--force-device-scale-factor={scale}",
-            f"--virtual-time-budget={AT_REST}",
+            STILL,
             f"--screenshot={image}",
             address,
         ]
