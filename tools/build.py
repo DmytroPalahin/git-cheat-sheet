@@ -326,6 +326,47 @@ def print_html(meta: Meta) -> str:
 # --------------------------------------------------------------------------- website page
 
 
+def history() -> str:
+    """A history drawn at the top of a page: main, two branches merged back, and HEAD in orange.
+
+    Each commit says where it stands along the line (--at, from 0 to 1): the style sheet shows it when
+    the line, drawn from the left, reaches it. On a narrow screen the left of the drawing leaves.
+    """
+    lines: tuple[str, ...] = (
+        "M0 60H958",
+        "M40 60C80 60 80 22 120 22H200C240 22 240 60 280 60",
+        "M330 60C360 60 360 86 390 86H440C470 86 470 60 500 60",
+        "M560 60C600 60 600 22 640 22H780C820 22 820 60 860 60",
+    )
+    commits: tuple[tuple[int, int], ...] = (
+        (40, 60),
+        (130, 22),
+        (190, 22),
+        (280, 60),
+        (330, 60),
+        (415, 86),
+        (500, 60),
+        (560, 60),
+        (655, 22),
+        (715, 22),
+        (775, 22),
+        (860, 60),
+        (912, 60),
+    )
+    head_x, head_y = 958, 60
+    drawn: str = "".join(f'<path pathLength="1" d="{line}"/>' for line in lines)
+    points: str = "".join(
+        f'<circle cx="{x}" cy="{y}" r="4.5" style="--at:{x / 1000:.2f}"/>'
+        for x, y in commits
+    )
+    return (
+        '<svg class="history" viewBox="0 0 1000 96" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">'
+        f"{drawn}{points}"
+        f'<circle class="halo" cx="{head_x}" cy="{head_y}" r="11" style="--at:1"/>'
+        f'<circle class="head" cx="{head_x}" cy="{head_y}" r="5.5" style="--at:1"/></svg>'
+    )
+
+
 def site_path(language: Language) -> str:
     return "" if language is LANGUAGES[0] else f"{language.code}/"
 
@@ -507,6 +548,7 @@ def screen_html(meta: Meta) -> str:
         {download}
         <a class="more" href="{REPO_URL}">{esc(text=labels["source"])}{ARROW_RIGHT}</a>
       </div>
+      {history()}
       <p class="meta"><span>{esc(text=labels["version"])} {esc(text=meta.version)} ·</span> <span>{esc(text=labels["updated"])} {esc(text=meta.date)} ·</span> <span>Git {esc(text=GIT_VERSION)}</span></p>
     </section>
     <div class="content">

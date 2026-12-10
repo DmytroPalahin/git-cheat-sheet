@@ -35,6 +35,7 @@ PHONE = "(max-width: 640px)"
 # below this width the contents leave the side of the page
 NARROW = "(max-width: 960px)"
 DARK = "(prefers-color-scheme: dark)"
+STILL = "(prefers-reduced-motion: reduce)"
 # a screen that is touched: nothing hovers over it
 TOUCH = "(hover: none)"
 DIAGRAM = 'pre.code[data-lang="text"]'
@@ -466,6 +467,39 @@ def test_the_chapter_being_read_is_told_by_more_than_its_colour() -> None:
 def test_a_link_in_a_sentence_is_underlined() -> None:
     """Told from the text around it by its colour alone, it was missed by who does not see the colour."""
     assert rule(css=SCREEN, selector=".content a")["text-decoration"] == "underline"
+
+
+def test_the_drawing_of_the_top_is_whole_without_its_animation() -> None:
+    """A history drawn when the page opens: decoration, which nobody has to wait for."""
+    page: str = screen_html(
+        meta=meta_for(language=SOURCE, release="v9.9.9", date="2026-01-01")
+    )
+    assert page.count('<svg class="history"') == 1
+    assert 'preserveAspectRatio="xMaxYMid slice" aria-hidden="true">' in page
+    # who asked for less motion sees it drawn at once
+    still: str = media(css=SCREEN, query=STILL)
+    assert rule(css=still, selector=".history circle") == {"animation": "none"}
+    assert "  .history path,\n  .history circle {" in still
+    # an animation says where it starts, never where it ends: without it, the drawing is complete
+    for name in ("draw", "commit"):
+        frames: str = media(css=SCREEN.replace("@keyframes", "@media"), query=name)
+        assert "from {" in frames
+        assert "to {" not in frames
+    for selector in (".history path", ".history circle"):
+        hidden: set[str] = {"opacity", "visibility", "stroke-dashoffset", "transform"}
+        assert not hidden & set(rule(css=SCREEN, selector=selector))
+    # each commit says where it stands on the line, and the style sheet shows it when the line is there
+    assert (
+        "var(--at, 0)"
+        in rule(css=SCREEN, selector=".history circle")["animation-delay"]
+    )
+    assert re.search(
+        pattern=r'<circle cx="\d+" cy="\d+" r="4.5" style="--at:0\.\d\d"/>', string=page
+    )
+    # the website printed from a browser leaves it out, as it leaves out what is pressed
+    paper: str = media(css=SCREEN, query="print")
+    assert "  .history,\n  .copy {" in paper
+    assert rule(css=paper, selector=".copy") == {"display": "none"}
 
 
 @pytest.mark.parametrize(
