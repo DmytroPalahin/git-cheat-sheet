@@ -618,13 +618,6 @@ main {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .history path,
-  .history circle {
-    animation: none;
-  }
-}
-
 .hero .meta {
   margin: 0;
   color: var(--muted);
@@ -907,6 +900,22 @@ table.commands tr:hover .copy,
 .copy.done {
   color: var(--tip);
   opacity: 1;
+}
+
+/* a reader who asked for less motion: nothing draws itself, grows or fades, all of it is there at
+   once. The browser that takes a picture of the website asks for it too (tools/chrome.py): a picture
+   taken in the middle of a motion is another file each time. The block stands after the last rule
+   that moves: of two rules for one selector, the later one wins */
+@media (prefers-reduced-motion: reduce) {
+  .history path,
+  .history circle {
+    animation: none;
+  }
+
+  .swatch::before,
+  .copy {
+    transition: none;
+  }
 }
 
 /* a finger does not hover: the button is always there, as tall as its command */
