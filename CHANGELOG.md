@@ -15,6 +15,10 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
   names a commit: with the version of a release written and not committed yet, it accepted a tag on the
   commit of the version before. A release tag cannot be moved, so the number would have been lost. A
   test now runs the target, in a repository made for it, for each answer it gives.
+- `make screenshot` draws the same picture from the same website every time. Chrome took its picture as
+  soon as the page was loaded, now and then while the ring of the theme in use was still appearing: 2
+  drawings of the dark picture out of 40 were another file. The picture is now taken of a page at rest,
+  and so is the social preview, drawn the same way. The pictures of the repository do not change.
 
 ## [1.3.0] - 2026-12-10
 
