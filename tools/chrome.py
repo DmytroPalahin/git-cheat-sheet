@@ -21,6 +21,11 @@ CANDIDATES: tuple[str, ...] = (
     "/Applications/Chromium.app/Contents/MacOS/Chromium",
     "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
 )
+# The browser takes a picture as soon as a page is loaded, and a page may still be moving then: on the
+# website, the ring of the theme in use takes 0.15 s to appear. Now and then the picture showed it half
+# drawn, and the same website gave another file. The browser first runs the clock of the page this many
+# milliseconds ahead, at once and not in real time: what a page starts when it is loaded has ended.
+AT_REST: int = 10_000
 
 
 def find_chrome() -> str:
@@ -39,7 +44,10 @@ def find_chrome() -> str:
 def capture(
     chrome: str, address: str, image: Path, width: int, height: int, scale: int
 ) -> None:
-    """Draw a page into a PNG: width x height CSS pixels, each one on scale x scale pixels of the image."""
+    """Draw a page into a PNG: width x height CSS pixels, each one on scale x scale pixels of the image.
+
+    The page is drawn at rest, AT_REST after it is loaded: one page gives one image.
+    """
     image.unlink(missing_ok=True)
     with tempfile.TemporaryDirectory(prefix="cheatsheet-chrome-") as profile:
         command: list[str] = [
@@ -53,6 +61,7 @@ def capture(
             f"--user-data-dir={profile}",
             f"--window-size={width},{height}",
             f"--force-device-scale-factor={scale}",
+            f"--virtual-time-budget={AT_REST}",
             f"--screenshot={image}",
             address,
         ]
