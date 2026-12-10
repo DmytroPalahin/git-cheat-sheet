@@ -8,6 +8,8 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-10
+
 ### Added
 
 - The website has a `sitemap.xml`: the page of each language and the day it last changed, for the search
@@ -273,7 +275,8 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
 - First version of the Git cheat sheet: configuration, repository setup, staging, commits, branches, merges,
   remotes, tags and a typical workflow.
 
-[Unreleased]: https://github.com/DmytroPalahin/git-cheat-sheet/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/DmytroPalahin/git-cheat-sheet/compare/v1.2.1...HEAD
+[1.2.1]: https://github.com/DmytroPalahin/git-cheat-sheet/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/DmytroPalahin/git-cheat-sheet/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/DmytroPalahin/git-cheat-sheet/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/DmytroPalahin/git-cheat-sheet/compare/v1.0.0...v1.1.0
