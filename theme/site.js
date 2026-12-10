@@ -99,6 +99,11 @@
         links.get(current)?.classList.remove("active");
         links.get(current)?.removeAttribute("aria-current");
         current = heading;
+        // the chapters above the one being read are commits already made
+        const reached = headings.indexOf(current);
+        for (const [index, passed] of headings.entries()) {
+            links.get(passed).classList.toggle("done", index < reached);
+        }
         const link = links.get(current);
         if (!link) return;
         link.classList.add("active");

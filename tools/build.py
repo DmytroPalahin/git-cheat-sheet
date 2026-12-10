@@ -66,9 +66,14 @@ GIT_IS: tuple[str, ...] = (
 COMMAND_CELL = '<td class="cmd">'
 # a heading of the READMEs starts with an emoji, for GitHub and the PDFs: the website leaves it out
 GLYPH: re.Pattern[str] = re.compile(pattern=r"(?P<open>^|<h[1-6]\b[^>]*>)[^\s<>&\w]+\s")
-# The mark of the project: two commits on a line, and a branch whose last commit is orange. As the
-# icon of a tab it takes the ink of the system, light or dark.
+# The mark of the website: two commits on a line, and a branch whose last commit is orange. In the
+# top bar it takes the ink of the theme; as the icon of a tab, the one of the system.
 MARK_PATH = "M6 5.9v8.2M14 7.4C14 11 6 9.5 6 13"
+MARK = (
+    '<svg class="mark" viewBox="0 0 20 20" aria-hidden="true">'
+    f'<path d="{MARK_PATH}"/><circle cx="6" cy="4" r="1.9"/><circle cx="6" cy="16" r="1.9"/>'
+    '<circle class="head" cx="14" cy="5.5" r="1.9"/></svg>'
+)
 ICON = (
     "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'>"
     "<style>g{stroke:#1d1d1f}@media (prefers-color-scheme:dark){g{stroke:#f5f5f7}}</style>"
@@ -76,6 +81,8 @@ ICON = (
     f"<path d='{MARK_PATH}'/><circle cx='6' cy='4' r='1.9'/><circle cx='6' cy='16' r='1.9'/></g>"
     "<circle cx='14' cy='5.5' r='2.4' fill='#f05032'/></svg>"
 )
+ARROW_DOWN = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 7.5 8 11l3.5-3.5M3 13.5h10"/></svg>'
+ARROW_RIGHT = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3.5 4.5 4.5L6 12.5"/></svg>'
 TAG: re.Pattern[str] = re.compile(pattern=r"<[^>]+>")
 # a smaller file is an empty or broken PDF, not the cheat sheet
 MIN_PDF_BYTES = 10_000
@@ -475,11 +482,14 @@ def screen_html(meta: Meta) -> str:
         for other in LANGUAGES
     )
     pdf: str = f"{up}downloads/{language.pdf_name}"
+    download: str = (
+        f'<a class="button" href="{pdf}">{esc(text=labels["download"])}{ARROW_DOWN}</a>'
+    )
     body: str = f"""<a class="skip" href="#{MAIN_ID}">{esc(text=labels["skip"])}</a>
 <header class="topbar">
-  <a class="brand" href="{up}{site_path(language=language)}">{esc(text=meta.title)}</a>
+  <a class="brand" href="{up}{site_path(language=language)}">{MARK}{esc(text=meta.title)}</a>
   <nav aria-label="{esc(text=labels["languages"])}">{nav}</nav>
-  <a class="button" href="{pdf}">{esc(text=labels["download"])}</a>
+  {download}
 </header>
 <div class="layout">
   <nav class="sidebar" aria-label="{esc(text=labels["contents"])}">
@@ -492,12 +502,12 @@ def screen_html(meta: Meta) -> str:
   <main id="{MAIN_ID}">
     <section class="hero">
       <h1>{esc(text=meta.title)}</h1>
-      <p>{esc(text=meta.tagline)}</p>
-      <div class="meta">
-        <a class="button" href="{pdf}">{esc(text=labels["download"])}</a>
-        <a class="button ghost" href="{REPO_URL}">{esc(text=labels["source"])}</a>
-        <span>{esc(text=labels["version"])} {esc(text=meta.version)} · {esc(text=labels["updated"])} {esc(text=meta.date)}</span>
+      <p class="lead">{esc(text=meta.tagline)}</p>
+      <div class="actions">
+        {download}
+        <a class="more" href="{REPO_URL}">{esc(text=labels["source"])}{ARROW_RIGHT}</a>
       </div>
+      <p class="meta"><span>{esc(text=labels["version"])} {esc(text=meta.version)} ·</span> <span>{esc(text=labels["updated"])} {esc(text=meta.date)} ·</span> <span>Git {esc(text=GIT_VERSION)}</span></p>
     </section>
     <div class="content">
 {content}

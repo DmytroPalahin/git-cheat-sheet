@@ -1,33 +1,87 @@
-/* Website layout: top bar, sticky table of contents, dark mode, copy buttons. */
+/* Website: the top bar, the contents as a commit graph, the page and its copy buttons.
+   Quiet on purpose: system fonts, one neutral palette, groups without borders. The orange of Git is
+   kept for one thing at a time: the chapter being read, the last commit of a drawing. */
+
+/* ---- colours ----
+   The light palette below; a dark system replaces its colours. Each text colour has a contrast of
+   4.5:1 or more on the surfaces it is read on. */
+
+:root {
+  color-scheme: light;
+  --accent-strong: #d43f24;
+  --accent-text: #bf3418;
+  --ink: #1d1d1f;
+  --text: #333336;
+  --muted: #6e6e73;
+  --line: #d2d2d7;
+  --surface: #ffffff;
+  --surface-2: #f5f5f7;
+  --surface-3: #e8e8ed;
+  --code-text: #1d1d1f;
+  --tok-builtin: #1d1d1f;
+  --tok-option: #0a5cb8;
+  --tok-placeholder: #bf3418;
+  --tok-string: #19753a;
+  --tok-comment: #6e6e73;
+  --tok-operator: #6e6e73;
+  --note: #0066cc;
+  --tip: #19753a;
+  --important: #7d3fd0;
+  --warning: #8f5f00;
+  --caution: #c9252d;
+  /* a line inside a group, and the line of the commit graph: the ink of the theme, thinned */
+  --hair: color-mix(in srgb, var(--ink) 10%, transparent);
+  --rail: color-mix(in srgb, var(--ink) 28%, transparent);
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue",
+    "Noto Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, "Cascadia Mono", "JetBrains Mono", Consolas,
+    "DejaVu Sans Mono", "Liberation Mono", monospace, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
+  --radius: 14px;
+}
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --accent-text: #f9603f;
-    --accent-soft: #3b1d17;
-    --ink: #f1f5f9;
-    --text: #cbd5e1;
-    --muted: #94a3b8;
-    --line: #263043;
-    --surface: #0b1120;
-    --surface-2: #111a2e;
-    --surface-3: #1a2438;
-    --code-text: #e2e8f0;
-    --tok-builtin: #c4b5fd;
-    --tok-option: #93c5fd;
-    --tok-placeholder: #fdba74;
-    --tok-string: #6ee7b7;
-    --tok-comment: #94a3b8;
-    --tok-operator: #f0abfc;
-    --note: #58a6ff;
-    --tip: #3fb950;
-    --important: #a371f7;
-    --warning: #d29922;
-    --caution: #f85149;
+    color-scheme: dark;
+    --accent-strong: #d43f24;
+    --accent-text: #ff7b5e;
+    --ink: #f5f5f7;
+    --text: #d2d2d7;
+    --muted: #98989f;
+    --line: #3a3a3e;
+    --surface: #000000;
+    --surface-2: #161617;
+    --surface-3: #2a2a2d;
+    --code-text: #f5f5f7;
+    --tok-builtin: #f5f5f7;
+    --tok-option: #6cb6ff;
+    --tok-placeholder: #ff9b7d;
+    --tok-string: #5fd684;
+    --tok-comment: #98989f;
+    --tok-operator: #98989f;
+    --note: #2997ff;
+    --tip: #3fca63;
+    --important: #b58cff;
+    --warning: #e0a526;
+    --caution: #ff6961;
   }
 }
 
 body.screen {
-  font-size: 16px;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  font-feature-settings: normal;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+/* the keyboard shows where it is, in the colour of a link */
+:focus-visible {
+  outline: 2px solid var(--note);
+  outline-offset: 2px;
+  border-radius: 6px;
 }
 
 /* ---- for a keyboard and a screen reader ---- */
@@ -38,11 +92,12 @@ body.screen {
   top: 0.5rem;
   left: 0.5rem;
   z-index: 20;
-  padding: 0.5rem 0.9rem;
-  color: #fff;
-  background: var(--accent-strong);
-  border-radius: 7px;
-  font-weight: 650;
+  padding: 0.5rem 1rem;
+  color: var(--surface);
+  background: var(--ink);
+  border-radius: 980px;
+  font-size: 0.875rem;
+  font-weight: 600;
   transform: translateY(-200%);
 }
 
@@ -69,15 +124,21 @@ body.screen {
   display: flex;
   align-items: center;
   gap: 1rem;
-  padding: 0.7rem clamp(1rem, 3vw, 2rem);
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
-  border-bottom: 1px solid var(--line);
-  backdrop-filter: saturate(160%) blur(10px);
+  min-height: 3.25rem;
+  padding: 0.5rem clamp(1rem, 3vw, 2rem);
+  background: color-mix(in srgb, var(--surface) 76%, transparent);
+  border-bottom: 1px solid var(--hair);
+  backdrop-filter: saturate(180%) blur(20px);
 }
 
 .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-right: auto;
   color: var(--ink);
-  font-weight: 750;
+  font-size: 0.9375rem;
+  font-weight: 600;
   letter-spacing: -0.01em;
 }
 
@@ -85,46 +146,80 @@ body.screen {
   text-decoration: none;
 }
 
+/* the mark: two commits on a line, and a branch whose last commit is orange */
+.mark {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.mark .head {
+  fill: var(--accent);
+  stroke: var(--accent);
+}
+
+/* the languages, a segmented control: the one of the page is the raised segment */
 .topbar nav {
   display: flex;
-  gap: 0.25rem;
-  margin-left: auto;
+  gap: 2px;
+  padding: 2px;
+  background: var(--surface-2);
+  border-radius: 980px;
 }
 
 .topbar nav a {
-  padding: 0.3rem 0.6rem;
+  padding: 0.28rem 0.8rem;
   color: var(--muted);
-  border-radius: 6px;
-  font-size: 0.9rem;
+  border-radius: 980px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.topbar nav a:hover {
+  color: var(--ink);
+  text-decoration: none;
 }
 
 .topbar nav a[aria-current="page"] {
   color: var(--ink);
-  background: var(--surface-3);
-  font-weight: 600;
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--hair),
+    0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
+/* a pill in the ink of the theme: the one thing to do on the page */
 .button {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  padding: 0.42rem 0.85rem;
-  color: #fff;
-  background: var(--accent-strong);
-  border-radius: 7px;
-  font-size: 0.9rem;
-  font-weight: 650;
+  padding: 0.4rem 0.95rem;
+  color: var(--surface);
+  background: var(--ink);
+  border-radius: 980px;
+  font-size: 0.8125rem;
+  font-weight: 600;
   white-space: nowrap;
 }
 
 .button:hover {
   text-decoration: none;
-  filter: brightness(1.06);
+  opacity: 0.86;
 }
 
-.button.ghost {
-  color: var(--ink);
-  background: var(--surface-3);
+.button svg,
+.more svg {
+  width: 0.9em;
+  height: 0.9em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* ---- layout ---- */
@@ -132,30 +227,41 @@ body.screen {
 .layout {
   display: grid;
   grid-template-columns: 17rem minmax(0, 1fr);
-  gap: 3rem;
+  gap: clamp(2rem, 4vw, 4rem);
   max-width: 82rem;
   margin: 0 auto;
   padding: 0 clamp(1rem, 3vw, 2rem);
 }
 
+/* ---- the contents, a commit graph ----
+   One line, a commit for each chapter. The chapters already read are filled, the one being read is
+   HEAD, in orange, and the appendix is a branch that leaves the line. */
+
 .sidebar {
   position: sticky;
-  top: 4.2rem;
+  top: 3.25rem;
   align-self: start;
-  max-height: calc(100vh - 5rem);
-  padding: 1.5rem 0.5rem 2rem 0;
+  max-height: calc(100vh - 3.25rem);
+  padding: 2.25rem 0.5rem 2.5rem 0;
   overflow-y: auto;
-  font-size: 0.9rem;
+  font-size: 0.875rem;
+  /* no bar beside the line of the graph: the list follows the chapter being read (site.js), and its
+     last lines fade where there is more below */
+  scrollbar-width: none;
+  mask-image: linear-gradient(#000 calc(100% - 2.5rem), transparent);
 }
 
 .sidebar .toc-title {
-  margin: 0 0 0.6rem;
+  margin: 0 0 0.9rem;
   cursor: pointer;
   color: var(--muted);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  list-style: none;
+}
+
+.sidebar .toc-title::-webkit-details-marker {
+  display: none;
 }
 
 .sidebar ol {
@@ -164,92 +270,190 @@ body.screen {
   list-style: none;
 }
 
-.sidebar a {
-  display: flex;
-  gap: 0.55rem;
-  padding: 0.28rem 0.5rem;
-  color: var(--text);
-  border-radius: 6px;
+.sidebar li {
+  position: relative;
 }
 
-.sidebar a:hover {
-  background: var(--surface-2);
+/* the line, drawn by each chapter over its own height */
+.sidebar li::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0.3rem;
+  width: 1.5px;
+  background: var(--rail);
+}
+
+/* it starts at the first commit, and ends at the last */
+.sidebar ol:first-of-type li:first-child::before {
+  top: 0.95rem;
+}
+
+.sidebar ol:last-of-type li:last-child::before {
+  bottom: calc(100% - 0.95rem);
+}
+
+.sidebar li a {
+  display: grid;
+  grid-template-columns: 1.35rem 1.85rem minmax(0, 1fr);
+  align-items: baseline;
+  padding: 0.3rem 0.5rem 0.3rem 0;
+  color: var(--text);
+  border-radius: 8px;
+  line-height: 1.35;
+}
+
+/* a commit */
+.sidebar li a::before {
+  content: "";
+  position: relative;
+  z-index: 1;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  margin-left: calc(0.3rem - 0.172rem);
+  background: var(--surface);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px var(--muted);
+  transform: translateY(-0.12em);
+}
+
+.sidebar li a:hover {
+  color: var(--ink);
   text-decoration: none;
 }
 
-.sidebar a.active {
+.sidebar li a:hover::before {
+  box-shadow: 0 0 0 1.5px var(--ink);
+}
+
+.sidebar li a.done::before {
+  background: var(--muted);
+}
+
+.sidebar li a.active {
   color: var(--ink);
-  background: var(--surface-3);
   font-weight: 600;
 }
 
+.sidebar li a.active::before {
+  background: var(--accent);
+  box-shadow:
+    0 0 0 1.5px var(--accent),
+    0 0 0 5px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
 .sidebar .num {
-  min-width: 1.6rem;
-  color: var(--accent-text);
-  font-weight: 700;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
 }
 
+/* the appendix: a label on the line, then its chapters on a branch */
 .toc-part {
-  margin: 1.2rem 0 0.4rem;
-  color: var(--muted);
-  font-size: 0.8rem;
-  font-weight: 700;
+  position: relative;
+  margin: 0;
+  padding: 1.1rem 0 0.45rem 1.35rem;
+  line-height: 1.35;
+}
+
+.toc-part::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0.3rem;
+  width: 1.5px;
+  background: var(--rail);
 }
 
 .toc-part span {
   display: block;
+  margin-bottom: 0.15rem;
   color: var(--accent-text);
-  font-size: 0.7rem;
-  letter-spacing: 0.12em;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
+}
+
+.toc-part a {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.toc-part a:hover {
+  text-decoration: none;
+}
+
+.toc-part a.active {
+  color: var(--accent-text);
 }
 
 main {
   min-width: 0;
-  padding: 2rem 0 5rem;
+  padding: 0 0 5rem;
 }
 
-/* ---- hero ---- */
+/* ---- the top of the page ---- */
 
 .hero {
-  margin-bottom: 2.5rem;
-  padding: 2.2rem 2.2rem 2rem;
-  color: #e2e8f0;
-  background:
-    radial-gradient(120% 120% at 100% 0%, rgba(240, 80, 50, 0.35) 0%, rgba(240, 80, 50, 0) 55%),
-    linear-gradient(160deg, #0b1222 0%, #13203a 100%);
-  border-radius: 16px;
+  padding: clamp(2.5rem, 7vw, 5rem) 0 1rem;
 }
 
 .hero h1 {
   margin: 0;
-  color: #fff;
-  font-size: clamp(2rem, 4vw, 2.9rem);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
+  color: var(--ink);
+  font-size: clamp(2.6rem, 7vw, 4.75rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.03;
 }
 
-.hero p {
-  max-width: 44rem;
-  margin: 0.8rem 0 1.4rem;
-  color: #cbd5e1;
-  font-size: 1.12rem;
+.hero .lead {
+  max-width: 36rem;
+  margin: 1.1rem 0 1.7rem;
+  color: var(--muted);
+  font-size: clamp(1.15rem, 2.2vw, 1.4rem);
+  font-weight: 400;
+  letter-spacing: -0.012em;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.hero .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.4rem;
+  align-items: center;
+}
+
+.hero .button {
+  padding: 0.62rem 1.25rem;
+  font-size: 0.9375rem;
+}
+
+/* the second thing to do: a link with its arrow */
+.more {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  color: var(--note);
+  font-size: 0.9375rem;
 }
 
 .hero .meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-  align-items: center;
-  color: #94a3b8;
-  font-size: 0.85rem;
+  margin: 1.6rem 0 0;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
 }
 
-.hero .meta .button.ghost {
-  color: #e2e8f0;
-  background: rgba(148, 163, 184, 0.16);
+/* the version, the date, the Git of the commands: a line ends between two of them, not inside one */
+.hero .meta span {
+  white-space: nowrap;
 }
 
 /* ---- content ---- */
@@ -261,27 +465,93 @@ main {
   scroll-margin-top: 4.5rem;
 }
 
+/* a chapter: a line, its number as a short hash, then its title */
 .content h2 {
-  margin-top: 3.2rem;
+  display: block;
+  margin: 4.5rem 0 1.2rem;
+  padding: 2.6rem 0 0;
+  font-size: clamp(1.7rem, 3.4vw, 2.2rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+}
+
+.content h2[data-num]::before {
+  display: block;
+  min-width: 0;
+  height: auto;
+  margin-bottom: 0.55rem;
+  padding: 0;
+  color: var(--accent-text);
+  background: none;
+  border-radius: 0;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.content h3 {
+  margin: 2.4rem 0 0.7rem;
+  font-size: 1.25rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.content h4 {
+  margin: 1.6rem 0 0.4rem;
+  font-size: 1.0625rem;
+  font-weight: 650;
+}
+
+/* a link in a sentence is underlined: its colour alone does not tell it from the text */
+.content a {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+.content a:hover {
+  text-decoration-color: currentColor;
 }
 
 .part-title {
-  margin: 4rem 0 1.5rem;
-  padding-top: 2rem;
+  margin: 6rem 0 0;
+  padding-top: 3rem;
   color: var(--ink);
-  font-size: 2rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  border-top: 3px solid var(--accent);
+  font-size: clamp(2rem, 5vw, 3.2rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.06;
+  border-top: 1px solid var(--line);
+}
+
+.part-label {
+  margin-bottom: 0.9rem;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
 }
 
 .part-title + h2 {
-  margin-top: 1rem;
+  margin-top: 3rem;
 }
 
-/* an address or a path in a sentence breaks where the line ends: it never widens the page */
+/* code in a sentence: a quiet chip. An address or a path breaks where the line ends, and never
+   widens the page */
 .content :not(pre) > code {
   overflow-wrap: break-word;
+}
+
+.content :not(pre) > code,
+.content td code {
+  padding: 0.1em 0.38em;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  border-radius: 6px;
 }
 
 /* a long word of code, an address, is wider than a line of a phone: a line may end inside it. In
@@ -291,6 +561,53 @@ main {
   white-space: nowrap;
 }
 
+/* ---- commands: a group of rows, without a border ---- */
+
+table.commands {
+  margin: 0.9rem 0 1.5rem;
+  background: var(--surface-2);
+  border: 0;
+  border-radius: var(--radius);
+}
+
+table.commands td {
+  padding: 0.62rem 1rem;
+  border-bottom: 1px solid var(--hair);
+}
+
+table.commands td.cmd {
+  position: relative;
+  width: 54%;
+  padding-right: 2.9rem;
+  background: none;
+  border-right: 0;
+}
+
+table.commands td.cmd code {
+  padding: 0;
+  background: none;
+  font-size: 0.82em;
+  line-height: 1.55;
+}
+
+table.commands td.desc {
+  color: var(--text);
+  font-size: 0.9em;
+}
+
+.nf {
+  font-weight: 700;
+}
+
+pre.code {
+  margin: 0.9rem 0 1.5rem;
+  padding: 1rem 1.15rem;
+  border: 0;
+  border-radius: var(--radius);
+  font-size: 0.8em;
+  line-height: 1.6;
+}
+
 /* a diagram keeps its lines: on a screen narrower than it, it scrolls inside its block */
 pre.code[data-lang="text"] {
   overflow-x: auto;
@@ -298,33 +615,30 @@ pre.code[data-lang="text"] {
   overflow-wrap: normal;
 }
 
-table.commands td.cmd {
-  position: relative;
-  padding-right: 2.5rem;
-}
-
-/* a square with an icon: a word has another width in each language, and covered the end of a command */
+/* a round button with an icon: a word has another width in each language, and covered the end of a
+   command */
 .copy {
   position: absolute;
-  top: 0.3rem;
-  right: 0.3rem;
+  top: 0.42rem;
+  right: 0.5rem;
   display: grid;
   place-items: center;
-  width: 1.75rem;
-  height: 1.75rem;
+  width: 1.9rem;
+  height: 1.9rem;
   padding: 0;
   color: var(--muted);
   background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 6px;
+  border: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--hair);
   cursor: pointer;
   opacity: 0;
   transition: opacity 0.15s;
 }
 
 .copy svg {
-  width: 1rem;
-  height: 1rem;
+  width: 0.95rem;
+  height: 0.95rem;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.5;
@@ -358,17 +672,79 @@ table.commands tr:hover .copy,
     bottom: 0;
     width: 2.75rem;
     height: auto;
-    border-width: 0 0 0 1px;
+    background: none;
     border-radius: 0;
+    box-shadow: none;
     opacity: 1;
   }
 }
 
+/* ---- tables ---- */
+
+.table-wrap {
+  margin: 0.9rem 0 1.5rem;
+  background: var(--surface-2);
+  border: 0;
+  border-radius: var(--radius);
+}
+
+.table-wrap table {
+  font-size: 0.9em;
+}
+
+.table-wrap th {
+  padding: 0.7rem 1rem 0.55rem;
+  color: var(--muted);
+  background: none;
+  border-bottom: 1px solid var(--hair);
+  font-size: 0.86em;
+  font-weight: 600;
+}
+
+.table-wrap td {
+  padding: 0.6rem 1rem;
+  border-bottom: 1px solid var(--hair);
+}
+
+.table-wrap tbody tr:nth-child(even) td {
+  background: none;
+}
+
+/* ---- callouts: a tinted group, its kind in its colour ---- */
+
+.callout {
+  margin: 1.1rem 0 1.5rem;
+  padding: 0.85rem 1.1rem;
+  background: color-mix(in srgb, var(--callout) 9%, var(--surface));
+  border-left: 0;
+  border-radius: var(--radius);
+  font-size: 0.94em;
+}
+
+.callout-title {
+  font-size: 0.86em;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+
+.callout-icon {
+  display: none;
+}
+
 .site-footer {
-  padding: 2rem 0 3rem;
+  margin-top: 5rem;
+  padding: 1.6rem 0 0;
   color: var(--muted);
   border-top: 1px solid var(--line);
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
+}
+
+.site-footer a {
+  color: var(--muted);
+}
+
+.site-footer a:hover {
+  color: var(--ink);
 }
 
 @media (max-width: 960px) {
@@ -377,20 +753,48 @@ table.commands tr:hover .copy,
     gap: 0;
   }
 
-  /* the contents are a block above the page; site.js closes it until it is asked for */
+  /* the contents are a group above the page; site.js closes it until it is asked for */
   .sidebar {
     position: static;
     max-height: none;
     margin-top: 1rem;
-    padding: 0.7rem 1rem;
+    padding: 0.85rem 1.1rem;
     overflow: visible;
     background: var(--surface-2);
-    border: 1px solid var(--line);
     border-radius: var(--radius);
+    mask-image: none;
+  }
+
+  .sidebar .toc-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--ink);
+    font-size: 0.9375rem;
+  }
+
+  /* closed, an arrow down; open, an arrow up */
+  .sidebar .toc-title::after {
+    content: "";
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-right: 0.2rem;
+    border-right: 1.5px solid var(--muted);
+    border-bottom: 1.5px solid var(--muted);
+    transform: translateY(-0.15rem) rotate(45deg);
+  }
+
+  .sidebar details[open] .toc-title::after {
+    transform: translateY(0.1rem) rotate(-135deg);
   }
 
   .sidebar details:not([open]) .toc-title {
     margin: 0;
+  }
+
+  /* on the group, a commit takes the colour of the group */
+  .sidebar li a::before {
+    background: var(--surface-2);
   }
 
   .topbar .button {
@@ -398,18 +802,26 @@ table.commands tr:hover .copy,
   }
 }
 
-/* a phone: the bar takes two rows, the title then the languages, and scrolls away with the page */
+/* a phone: the bar takes two rows, the title, then the languages, and scrolls away with the page */
 @media (max-width: 640px) {
   .topbar {
     position: static;
     flex-wrap: wrap;
-    gap: 0.4rem 1rem;
+    gap: 0.5rem 1rem;
+    padding-top: 0.6rem;
+    padding-bottom: 0.7rem;
   }
 
   .topbar nav {
     flex-wrap: wrap;
+    order: 3;
     width: 100%;
-    margin-left: 0;
+  }
+
+  .topbar nav a {
+    flex: auto;
+    padding: 0.32rem 0.5rem;
+    text-align: center;
   }
 
   /* the top bar left with the page: the room a heading kept for it showed the end of the chapter before */
@@ -419,8 +831,9 @@ table.commands tr:hover .copy,
     scroll-margin-top: 1rem;
   }
 
-  .hero {
-    padding: 1.6rem 1.3rem 1.5rem;
+  .content h2 {
+    margin-top: 3.2rem;
+    padding-top: 2rem;
   }
 
   /* beside its description a command had 17 characters a line at 375 px, and broke inside its words:
@@ -434,8 +847,25 @@ table.commands tr:hover .copy,
 
   table.commands td.cmd {
     width: auto;
+    padding-bottom: 0.15rem;
     border-right: 0;
     border-bottom: 0;
+  }
+
+  table.commands td.desc {
+    padding-top: 0.15rem;
+    color: var(--muted);
+  }
+
+  /* a table keeps the room it had before the text of the page grew: fewer of them scroll sideways */
+  .table-wrap table {
+    font-size: 0.84em;
+  }
+
+  .table-wrap th,
+  .table-wrap td {
+    padding-right: 0.7rem;
+    padding-left: 0.7rem;
   }
 }
 

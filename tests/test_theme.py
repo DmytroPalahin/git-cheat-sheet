@@ -1,5 +1,5 @@
 """The theme of the website and of the PDFs: what keeps a page readable on a phone, with a keyboard, with
-a screen reader and for an eye that needs contrast.
+a screen reader and for an eye that needs contrast, in the light and in the dark theme of the website.
 
 No test opens a browser: these read the rules, and the build of a page for what the rules select. The
 width of a page and the behaviour of site.js were checked by hand, see the pull request of each rule.
@@ -15,6 +15,8 @@ from tools import ROOT, build
 from tools.build import (
     ICON,
     MAIN_ID,
+    MARK,
+    MARK_PATH,
     document_for,
     icon_address,
     meta_for,
@@ -38,6 +40,8 @@ TOUCH = "(hover: none)"
 DIAGRAM = 'pre.code[data-lang="text"]'
 # WCAG 2.2, level AA: the contrast of text with what is behind it
 READABLE = 4.5
+# WCAG 2.2, level AA: the contrast of what is not text and must be seen, the edge of a control
+SEEN = 3
 WHITE = "#ffffff"
 # WCAG 2.2, level AA: the smallest side of what a finger or a mouse presses, in CSS pixels
 TARGET = 24
@@ -47,6 +51,26 @@ REM = 16
 # the website: measured in a browser, see the pull request of the rule
 PHONE_LINE = 27
 SURFACES: tuple[str, ...] = ("--surface", "--surface-2", "--surface-3")
+# the surfaces of the website that text is read on: the page, then a group (commands, a table, the
+# contents of a phone); the third one is behind no text there
+READ_ON: tuple[str, ...] = ("--surface", "--surface-2")
+# the colours a word of the website is written in: the text and its levels, a link, a word of code
+WRITTEN: tuple[str, ...] = (
+    "--ink",
+    "--text",
+    "--muted",
+    "--accent-text",
+    "--note",
+    "--code-text",
+    "--tok-builtin",
+    "--tok-option",
+    "--tok-placeholder",
+    "--tok-string",
+    "--tok-comment",
+    "--tok-operator",
+)
+# the themes of the website: the palette of :root, and the one a dark system asks for
+THEMES: tuple[str, ...] = ("light", "dark")
 RULE: re.Pattern[str] = re.compile(
     pattern=r"(?m)^[ ]*(?P<selector>[^{}@/]+?) \{(?P<body>[^}]*)\}"
 )
@@ -75,7 +99,8 @@ def colours(css: str) -> dict[str, str]:
     return {found["name"]: found["value"] for found in VARIABLE.finditer(string=css)}
 
 
-LIGHT: dict[str, str] = colours(css=BASE)
+# the colours of the PDFs, and the ones the website starts from
+PRINTED: dict[str, str] = colours(css=BASE)
 
 
 def media(css: str, query: str) -> str:
@@ -92,19 +117,48 @@ def media(css: str, query: str) -> str:
     raise ValueError(f"@media {query} is not closed")
 
 
-def rule(css: str, selector: str) -> dict[str, str]:
-    """The declarations of the first rule with exactly that selector."""
+def body(css: str, selector: str) -> str:
+    """What stands between the braces of the first rule with exactly that selector."""
     found: re.Match[str] | None = re.search(
         pattern=rf"(?m)^[ ]*{re.escape(pattern=selector)} \{{(?P<body>[^}}]*)\}}",
         string=css,
     )
     assert found, f"no rule for {selector}"
+    return found["body"]
+
+
+def rule(css: str, selector: str) -> dict[str, str]:
+    """The declarations of the first rule with exactly that selector, without its comments."""
+    written: str = re.sub(
+        pattern=r"(?s)/\*.*?\*/", repl="", string=body(css=css, selector=selector)
+    )
     declarations: list[list[str]] = [
         declaration.split(sep=":", maxsplit=1)
-        for declaration in found["body"].split(sep=";")
+        for declaration in written.split(sep=";")
         if declaration.strip()
     ]
     return {name.strip(): value.strip() for name, value in declarations}
+
+
+def palette(theme: str) -> dict[str, str]:
+    """The colours of the website in one theme: the ones of the PDFs, replaced by the ones of the light
+    theme, replaced for a dark system."""
+    light: dict[str, str] = colours(css=body(css=SCREEN, selector=":root"))
+    dark: dict[str, str] = (
+        {} if theme == "light" else colours(css=media(css=SCREEN, query=DARK))
+    )
+    return PRINTED | light | dark
+
+
+def mix(colour: str, share: float, under: str) -> str:
+    """color-mix(in srgb, colour share, under): a tint as it is drawn on its surface."""
+    channels: list[int] = [
+        round(
+            int(colour[i : i + 2], 16) * share + int(under[i : i + 2], 16) * (1 - share)
+        )
+        for i in (1, 3, 5)
+    ]
+    return "#" + "".join(f"{channel:02x}" for channel in channels)
 
 
 def pixels(length: str) -> float:
@@ -116,10 +170,16 @@ def pixels(length: str) -> float:
 def test_the_helpers_read_a_style_sheet() -> None:
     css = "a {\n  color: red;\n}\n\n@media (max-width: 1px) {\n  a {\n    color: blue;\n  }\n}\n"
     assert rule(css=css, selector="a") == {"color": "red"}
+    assert rule(css="a {\n  /* why: so */\n  color: red;\n}\n", selector="a") == {
+        "color": "red"
+    }
     assert rule(css=media(css=css, query="(max-width: 1px)"), selector="a") == {
         "color": "blue"
     }
     assert pixels(length="1.5rem") == TARGET
+    assert body(css=css, selector="a") == "\n  color: red;\n"
+    assert mix(colour="#000000", share=0.5, under=WHITE) == "#808080"
+    assert mix(colour="#ff0000", share=0, under=WHITE) == WHITE
 
 
 def test_the_top_bar_takes_two_rows_on_a_phone() -> None:
@@ -249,16 +309,89 @@ def test_the_contrast_is_the_one_of_wcag() -> None:
 
 
 def test_white_text_is_readable_on_the_accent() -> None:
-    """On the orange of Git white text has 3.6:1: buttons and chapter numbers take a darker one."""
-    assert contrast(one=WHITE, other=LIGHT["--accent"]) < READABLE
-    assert contrast(one=WHITE, other=LIGHT["--accent-strong"]) >= READABLE
+    """On the orange of Git white text has 3.6:1: the number of a chapter of a PDF takes a darker one."""
+    assert contrast(one=WHITE, other=PRINTED["--accent"]) < READABLE
+    assert contrast(one=WHITE, other=PRINTED["--accent-strong"]) >= READABLE
 
 
 @pytest.mark.parametrize(argnames="surface", argvalues=SURFACES)
-def test_the_accent_is_readable_as_text(surface: str) -> None:
-    dark: dict[str, str] = LIGHT | colours(css=media(css=SCREEN, query=DARK))
-    assert contrast(one=LIGHT["--accent-text"], other=LIGHT[surface]) >= READABLE
-    assert contrast(one=dark["--accent-text"], other=dark[surface]) >= READABLE
+def test_the_accent_is_readable_as_text_in_a_pdf(surface: str) -> None:
+    assert contrast(one=PRINTED["--accent-text"], other=PRINTED[surface]) >= READABLE
+
+
+@pytest.mark.parametrize(argnames="theme", argvalues=THEMES)
+def test_the_text_of_a_theme_is_readable(theme: str) -> None:
+    """Each colour a word is written in, on each surface it is read on."""
+    colour: dict[str, str] = palette(theme=theme)
+    low: list[str] = [
+        f"{written} on {surface}: {contrast(one=colour[written], other=colour[surface]):.2f}"
+        for written in WRITTEN
+        for surface in READ_ON
+        if contrast(one=colour[written], other=colour[surface]) < READABLE
+    ]
+    assert not low
+    # the pill of the download is the page turned over: its text has the colour of the page
+    button: dict[str, str] = rule(css=SCREEN, selector=".button")
+    assert (button["color"], button["background"]) == ("var(--surface)", "var(--ink)")
+
+
+@pytest.mark.parametrize(argnames="theme", argvalues=THEMES)
+def test_a_callout_is_readable_on_its_tint(theme: str) -> None:
+    """The title of a warning had 4.44:1, amber on its amber tint."""
+    kinds: list[str] = re.findall(pattern=r"--callout: var\((--[a-z]+)\);", string=BASE)
+    assert len(kinds) == 5
+    tint: re.Match[str] | None = re.fullmatch(
+        pattern=r"color-mix\(in srgb, var\(--callout\) (\d+)%, var\(--surface\)\)",
+        string=rule(css=SCREEN, selector=".callout")["background"],
+    )
+    assert tint
+    colour: dict[str, str] = palette(theme=theme)
+    for kind in kinds:
+        behind: str = mix(
+            colour=colour[kind], share=int(tint[1]) / 100, under=colour["--surface"]
+        )
+        # its title takes its colour; its text and its links, the ones of the page
+        for written in (kind, "--text", "--note"):
+            assert contrast(one=colour[written], other=behind) >= READABLE, (
+                kind,
+                written,
+            )
+
+
+@pytest.mark.parametrize(argnames="theme", argvalues=THEMES)
+def test_what_is_not_text_is_seen(theme: str) -> None:
+    """The commit of a chapter, the ring of the keyboard: 3:1 with the page."""
+    colour: dict[str, str] = palette(theme=theme)
+    commit: dict[str, str] = rule(css=SCREEN, selector=".sidebar li a::before")
+    assert commit["box-shadow"] == "0 0 0 1.5px var(--muted)"
+    assert (
+        rule(css=SCREEN, selector=":focus-visible")["outline"]
+        == "2px solid var(--note)"
+    )
+    for drawn in ("--muted", "--note", "--accent"):
+        assert contrast(one=colour[drawn], other=colour["--surface"]) >= SEEN, drawn
+
+
+def test_the_dark_theme_replaces_every_colour_of_the_light_one() -> None:
+    """A colour it forgets would stay the one of the light theme: dark text on a dark page."""
+    light: dict[str, str] = colours(css=body(css=SCREEN, selector=":root"))
+    dark: dict[str, str] = colours(css=media(css=SCREEN, query=DARK))
+    assert list(dark) == list(light)
+    # the website replaces every colour of the PDFs but the orange of Git, the same in each theme
+    assert set(PRINTED) - set(light) == {"--accent", "--accent-soft"}
+
+
+def test_the_bar_of_a_phone_takes_the_colour_of_the_page() -> None:
+    page: str = screen_html(
+        meta=meta_for(language=SOURCE, release="v9.9.9", date="2026-01-01")
+    )
+    colour = (
+        r'<meta name="theme-color" content="(#[0-9a-f]{6})"'
+        r' media="\(prefers-color-scheme: (\w+)\)">'
+    )
+    assert re.findall(pattern=colour, string=page) == [
+        (palette(theme=theme)["--surface"], theme) for theme in ("light", "dark")
+    ]
 
 
 def test_the_icon_of_a_tab_is_the_mark_of_the_project() -> None:
@@ -270,8 +403,12 @@ def test_the_icon_of_a_tab_is_the_mark_of_the_project() -> None:
         meta=meta_for(language=SOURCE, release="v9.9.9", date="2026-01-01")
     )
     assert f'<link rel="icon" href="{address}">' in page
-    # the orange of Git for the last commit
-    assert f"fill='{LIGHT['--accent']}'" in ICON
+    # the same drawing in both, and the orange of Git for the last commit
+    assert MARK_PATH in ICON
+    assert MARK_PATH in MARK
+    assert f"fill='{PRINTED['--accent']}'" in ICON
+    assert rule(css=SCREEN, selector=".mark .head")["fill"] == "var(--accent)"
+    assert MARK in page
 
 
 def symbol(title: str) -> bool:
@@ -313,6 +450,22 @@ def test_the_website_leaves_out_the_emoji_of_a_title(language: Language) -> None
     assert quiet == re.findall(
         pattern=in_contents, string=toc_items(document=document, glyphs=False)
     )
+
+
+def test_the_chapter_being_read_is_told_by_more_than_its_colour() -> None:
+    """Orange in the contents; an eye that does not see it reads a heavier line."""
+    assert rule(css=SCREEN, selector=".sidebar li a.active")["font-weight"] == "600"
+    assert 'link.setAttribute("aria-current", "location");' in SCRIPT
+    # the chapters above it are commits already made: filled
+    assert 'links.get(passed).classList.toggle("done", index < reached);' in SCRIPT
+    assert rule(css=SCREEN, selector=".sidebar li a.done::before") == {
+        "background": "var(--muted)"
+    }
+
+
+def test_a_link_in_a_sentence_is_underlined() -> None:
+    """Told from the text around it by its colour alone, it was missed by who does not see the colour."""
+    assert rule(css=SCREEN, selector=".content a")["text-decoration"] == "underline"
 
 
 @pytest.mark.parametrize(
