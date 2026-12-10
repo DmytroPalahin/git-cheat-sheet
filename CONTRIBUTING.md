@@ -219,8 +219,19 @@ nothing else: the PDFs keep the colours of `base.css`.
 
 ### Search engines
 
-The build writes `sitemap.xml` at the root of the website: the page of each language, with the day it last
-changed, the date the page prints.
+The website is the cheat sheet on one page per language, and a page for each chapter beside it: a search
+engine indexes an address, not an anchor, and a chapter is what people search for. The build writes
+`sitemap.xml` at the root of the website: every page, with the day it last changed, the date the cheat
+sheet prints.
+
+- The address of a chapter is the words of its **English** title, in every language: `/stash/`,
+  `/fr/stash/`. It is promised: a test of `tests/test_build.py` lists the addresses once published
+  (`PROMISED`), and fails when one is lost.
+- A chapter renamed in `README.md` has another address, and the old one answers 404: GitHub Pages cannot
+  redirect. It is a breaking change, as for an anchor: see [Versions](#versions). Take the old address
+  out of `PROMISED` in the same pull request, which is what makes the loss a decision.
+- A new chapter gets its page, its line in the sitemap and its description with nothing to do, in the four
+  languages: add its address to `PROMISED`.
 
 - No `robots.txt` announces it. A search engine reads that file at the root of the host,
   `dmytropalahin.github.io/robots.txt`, and this website is a folder of that host: a `robots.txt` of this
@@ -237,14 +248,19 @@ A page also describes itself, and the build writes all of it:
 
 - `<title>` and the description are what a result shows, 60 and 160 characters at most: the labels
   `headline` and `summary` of `tools/languages.py`. The build counts the commands the description names.
+- The page of a chapter has its own: the title starts with the chapter, and the description names the
+  Git commands of the chapter, as many as fit (the labels `chapter_summary` and `chapter_plain`, the
+  second for a chapter without a command).
 - A JSON-LD block says what a search engine cannot read in the text, with the words of
   [schema.org](https://schema.org/TechArticle): the page is a technical article about Git, in which
-  language, since when, under which licence; its image, its PDF, its chapters with their anchors, and the
-  pages that translate it. The author is the project: a page names no person.
+  language, since when, under which licence; its image, its PDF, the pages of its chapters, and the
+  pages that translate it. The page of a chapter says which cheat sheet it is a part of, and at which
+  position. The author is the project: a page names no person.
 - `max-image-preview:large` lets a search engine show the image of the page large, in a feed of
   recommendations too.
 
-After a change of the theme or of the build, measure a page where a search engine would:
+After a change of the theme or of the build, measure the whole cheat sheet and the page of a chapter
+where a search engine would:
 
 | What | Where | Expected |
 | --- | --- | --- |
@@ -500,7 +516,7 @@ make notes VERSION=1.1.1                         # the section of a version: the
 
 | Part | Changes when | Example |
 | --- | --- | --- |
-| major | a restructuring that breaks links or chapter numbers | a chapter is removed or renamed |
+| major | a restructuring that breaks links, addresses of the website or chapter numbers | a chapter is removed or renamed |
 | minor | new commands, chapters or languages | a chapter on worktrees |
 | patch | a fix of the content or of the tooling | a corrected command |
 
