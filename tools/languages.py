@@ -44,6 +44,7 @@ LANGUAGES: tuple[Language, ...] = (
             "theme": "Theme",
             "light": "Light",
             "dark": "Dark",
+            "system": "System",
             "skip": "Skip to the content",
             # the page of a chapter: the way to the whole cheat sheet, then, at its end, the chapter
             # before and the next one, and the name of these two links
@@ -88,6 +89,7 @@ LANGUAGES: tuple[Language, ...] = (
             "theme": "Thème",
             "light": "Clair",
             "dark": "Sombre",
+            "system": "Système",
             "skip": "Aller au contenu",
             # the page of a chapter: the way to the whole cheat sheet, then, at its end, the chapter
             # before and the next one, and the name of these two links
@@ -132,6 +134,7 @@ LANGUAGES: tuple[Language, ...] = (
             "theme": "Тема",
             "light": "Светлая",
             "dark": "Тёмная",
+            "system": "Системная",
             "skip": "Перейти к содержимому",
             # the page of a chapter: the way to the whole cheat sheet, then, at its end, the chapter
             # before and the next one, and the name of these two links
@@ -176,6 +179,7 @@ LANGUAGES: tuple[Language, ...] = (
             "theme": "Тема",
             "light": "Світла",
             "dark": "Темна",
+            "system": "Системна",
             "skip": "Перейти до вмісту",
             # the page of a chapter: the way to the whole cheat sheet, then, at its end, the chapter
             # before and the next one, and the name of these two links
