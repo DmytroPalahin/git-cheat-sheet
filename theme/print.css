@@ -204,6 +204,15 @@ pre.code {
   overflow: visible;
 }
 
+/* a page is wide enough for a long word of code, an address or a path: it goes to the next line
+   whole, in a box of its own. One wider than its line is cut inside its box, so nothing leaves the
+   page. On the website a box stops the search of a browser; nothing searches a PDF that way */
+.content .long {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
 .content a[href^="http"] {
   color: var(--note);
 }

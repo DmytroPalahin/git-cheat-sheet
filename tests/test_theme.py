@@ -170,6 +170,23 @@ def test_a_word_of_code_goes_to_the_next_line_whole() -> None:
     )
 
 
+def test_a_long_word_of_code_is_whole_on_paper() -> None:
+    """An address was cut after "git-cheat-": copied from a PDF, it came in two pieces."""
+    # a box of its own goes to the next line whole, and is cut inside itself when wider than its line
+    assert rule(css=PRINT, selector=".content .long") == {
+        "display": "inline-block",
+        "max-width": "100%",
+        "overflow-wrap": "anywhere",
+    }
+    # a page does not scroll: kept on one line whatever its length, a long word would leave it
+    unbreakable: list[str] = [
+        found["selector"]
+        for found in RULE.finditer(string=PRINT)
+        if ".long" in found["selector"] and "nowrap" in found["body"]
+    ]
+    assert not unbreakable
+
+
 def test_a_word_kept_whole_fits_a_line_of_a_phone() -> None:
     """Kept on one line and wider than it, a word would run under the copy button, or widen the page."""
     assert LONG_WORD < PHONE_LINE
