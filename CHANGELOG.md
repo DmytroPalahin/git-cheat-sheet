@@ -8,6 +8,14 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
 
 ## [Unreleased]
 
+### Fixed
+
+- `make release-check` refuses to say that HEAD can be tagged while `pyproject.toml` or `CHANGELOG.md`
+  has a change that is not committed, staged or not. It reads the two files in the folder, and a tag
+  names a commit: with the version of a release written and not committed yet, it accepted a tag on the
+  commit of the version before. A release tag cannot be moved, so the number would have been lost. A
+  test now runs the target, in a repository made for it, for each answer it gives.
+
 ## [1.3.0] - 2026-12-10
 
 ### Added

@@ -76,8 +76,12 @@ notes: ## Print the release notes of VERSION, e.g. make notes VERSION=1.0.0
 	@test -n "$(VERSION)" || { echo "usage: make notes VERSION=X.Y.Z" >&2; exit 2; }
 	@$(PYTHON) -m tools.changelog notes $(VERSION)
 
+# The two files are read in the folder, and a tag names HEAD: they have to be committed as they
+# stand, or the answer is about a commit nobody made.
 release-check: ## Check that HEAD can be tagged, e.g. make release-check VERSION=1.2.0
 	@test -n "$(VERSION)" || { echo "usage: make release-check VERSION=X.Y.Z" >&2; exit 2; }
+	@git diff --quiet HEAD -- pyproject.toml CHANGELOG.md \
+		|| { echo "✗ pyproject.toml or CHANGELOG.md has changes that are not committed: a tag names a commit" >&2; exit 1; }
 	@test "$$($(PYTHON) -c 'from tools.build import project_version; print(project_version())')" = "$(VERSION)" \
 		|| { echo "✗ pyproject.toml is not at version $(VERSION)" >&2; exit 1; }
 	@$(PYTHON) -m tools.changelog notes "$(VERSION)" >/dev/null
