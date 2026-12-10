@@ -40,7 +40,7 @@ LANGUAGES: tuple[Language, ...] = (
         labels={
             "contents": "Contents",
             "languages": "Languages",
-            # the group of the three swatches of the top bar, then the name of each
+            # the switch of the theme in the top bar, then the name of each of its choices
             "theme": "Theme",
             "light": "Light",
             "dark": "Dark",
@@ -85,7 +85,7 @@ LANGUAGES: tuple[Language, ...] = (
         labels={
             "contents": "Sommaire",
             "languages": "Langues",
-            # the group of the three swatches of the top bar, then the name of each
+            # the switch of the theme in the top bar, then the name of each of its choices
             "theme": "Thème",
             "light": "Clair",
             "dark": "Sombre",
@@ -130,7 +130,7 @@ LANGUAGES: tuple[Language, ...] = (
         labels={
             "contents": "Содержание",
             "languages": "Языки",
-            # the group of the three swatches of the top bar, then the name of each
+            # the switch of the theme in the top bar, then the name of each of its choices
             "theme": "Тема",
             "light": "Светлая",
             "dark": "Тёмная",
@@ -175,7 +175,7 @@ LANGUAGES: tuple[Language, ...] = (
         labels={
             "contents": "Зміст",
             "languages": "Мови",
-            # the group of the three swatches of the top bar, then the name of each
+            # the switch of the theme in the top bar, then the name of each of its choices
             "theme": "Тема",
             "light": "Світла",
             "dark": "Темна",
