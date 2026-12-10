@@ -198,6 +198,25 @@ make screenshot THEME=dark                       # one theme
 - The picture shows the English website in the four READMEs. Each README describes it in its language
   (`alt`), and a test fails when one of them has no picture or the description of another.
 
+### Themes of the website
+
+The website has three themes, Light, Paper and Dark: a reader picks one with the swatches of the top bar,
+and a page follows the system until then. A theme is a palette of [`theme/screen.css`](theme/screen.css),
+nothing else: the PDFs keep the colours of `base.css`.
+
+- To change a colour, change it in the palette of each theme. Dark stands twice, picked
+  (`:root[data-theme="dark"]`) and followed from the system (`@media (prefers-color-scheme: dark)`): a test
+  fails when the two differ.
+- A colour of text has a contrast of 4.5:1 or more on the page and on a group, in each theme; the title of
+  a callout on its tint too; the edge of a control, 3:1. The tests compute it from the palettes: a colour
+  that is too pale fails with its number.
+- To add a theme: its name in `SITE_THEMES` of [`tools/build.py`](tools/build.py), its palette and its
+  swatch in `screen.css`, its label in each language of [`tools/languages.py`](tools/languages.py).
+- The choice of a reader is kept by the browser (`localStorage`). The website sets no cookie, and asks
+  for no consent.
+- Look at a change in the three themes, at 375, 768 and 1280 px, then build the
+  [picture of the READMEs](#picture-of-the-readmes) again.
+
 ### Search engines
 
 The build writes `sitemap.xml` at the root of the website: the page of each language, with the day it last

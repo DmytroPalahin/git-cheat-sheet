@@ -1,7 +1,41 @@
-// Website behaviour: a copy button on each command, the contents closed on a narrow screen, and the
-// current chapter marked in the contents.
+// Website behaviour: the theme a reader picks, a copy button on each command, the contents closed on a
+// narrow screen, and the chapter being read marked in the contents.
 (() => {
     const labels = document.body.dataset;
+
+    // A swatch of the top bar for each theme. The page follows the system, light or dark, until a
+    // reader picks one: the browser keeps the choice, and the page applies it before it is drawn
+    // (build.py). Without this script there is no swatch to press: they stay hidden.
+    const root = document.documentElement;
+    const themes = document.querySelector(".themes");
+    if (themes) {
+        const system = window.matchMedia("(prefers-color-scheme: dark)");
+        const show = () => {
+            const shown = root.dataset.theme || (system.matches ? "dark" : "light");
+            for (const swatch of themes.querySelectorAll(".swatch")) {
+                swatch.setAttribute("aria-pressed", String(swatch.dataset.theme === shown));
+            }
+            // the bar of the browser of a phone takes the colour of the page
+            const surface = getComputedStyle(root).getPropertyValue("--surface").trim();
+            for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
+                meta.content = surface;
+            }
+        };
+        themes.addEventListener("click", (event) => {
+            const swatch = event.target.closest(".swatch");
+            if (!swatch) return;
+            root.dataset.theme = swatch.dataset.theme;
+            try {
+                localStorage.setItem("theme", swatch.dataset.theme);
+            } catch {
+                // a browser that keeps nothing: the theme lasts as long as the page
+            }
+            show();
+        });
+        system.addEventListener("change", show);
+        themes.hidden = false;
+        show();
+    }
 
     // The icons of a copy button, each a line drawn in a square of 16. A word, as before, has another
     // width in each language: «Копировать» covered the end of a command.
@@ -99,6 +133,11 @@
         links.get(current)?.classList.remove("active");
         links.get(current)?.removeAttribute("aria-current");
         current = heading;
+        // the chapters above the one being read are commits already made
+        const reached = headings.indexOf(current);
+        for (const [index, passed] of headings.entries()) {
+            links.get(passed).classList.toggle("done", index < reached);
+        }
         const link = links.get(current);
         if (!link) return;
         link.classList.add("active");

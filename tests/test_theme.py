@@ -1,16 +1,33 @@
 """The theme of the website and of the PDFs: what keeps a page readable on a phone, with a keyboard, with
-a screen reader and for an eye that needs contrast.
+a screen reader and for an eye that needs contrast, in each of the three themes of the website.
 
 No test opens a browser: these read the rules, and the build of a page for what the rules select. The
 width of a page and the behaviour of site.js were checked by hand, see the pull request of each rule.
 """
 
+import json
 import re
+import unicodedata
+from urllib.parse import unquote
 
 import pytest
 
 from tools import ROOT, build
-from tools.build import MAIN_ID, document_for, meta_for, screen_html
+from tools.build import (
+    ICON,
+    MAIN_ID,
+    MARK,
+    MARK_PATH,
+    SITE_THEMES,
+    THEME_KEY,
+    document_for,
+    icon_address,
+    meta_for,
+    print_html,
+    screen_html,
+    stored_theme,
+    toc_items,
+)
 from tools.languages import LANGUAGES, SOURCE, Language
 from tools.markdown import LONG_OPEN, LONG_WORD, WORD_OPEN
 
@@ -22,11 +39,14 @@ PHONE = "(max-width: 640px)"
 # below this width the contents leave the side of the page
 NARROW = "(max-width: 960px)"
 DARK = "(prefers-color-scheme: dark)"
+STILL = "(prefers-reduced-motion: reduce)"
 # a screen that is touched: nothing hovers over it
 TOUCH = "(hover: none)"
 DIAGRAM = 'pre.code[data-lang="text"]'
 # WCAG 2.2, level AA: the contrast of text with what is behind it
 READABLE = 4.5
+# WCAG 2.2, level AA: the contrast of what is not text and must be seen, the edge of a control
+SEEN = 3
 WHITE = "#ffffff"
 # WCAG 2.2, level AA: the smallest side of what a finger or a mouse presses, in CSS pixels
 TARGET = 24
@@ -36,6 +56,26 @@ REM = 16
 # the website: measured in a browser, see the pull request of the rule
 PHONE_LINE = 27
 SURFACES: tuple[str, ...] = ("--surface", "--surface-2", "--surface-3")
+# the surfaces of the website that text is read on: the page, then a group (commands, a table, the
+# contents of a phone); the third one is behind no text there
+READ_ON: tuple[str, ...] = ("--surface", "--surface-2")
+# the colours a word of the website is written in: the text and its levels, a link, a word of code
+WRITTEN: tuple[str, ...] = (
+    "--ink",
+    "--text",
+    "--muted",
+    "--accent-text",
+    "--note",
+    "--code-text",
+    "--tok-builtin",
+    "--tok-option",
+    "--tok-placeholder",
+    "--tok-string",
+    "--tok-comment",
+    "--tok-operator",
+)
+# the first theme is the palette of :root; each other one replaces its colours
+LIGHT_THEME, *OTHER_THEMES = SITE_THEMES
 RULE: re.Pattern[str] = re.compile(
     pattern=r"(?m)^[ ]*(?P<selector>[^{}@/]+?) \{(?P<body>[^}]*)\}"
 )
@@ -64,7 +104,8 @@ def colours(css: str) -> dict[str, str]:
     return {found["name"]: found["value"] for found in VARIABLE.finditer(string=css)}
 
 
-LIGHT: dict[str, str] = colours(css=BASE)
+# the colours of the PDFs, and the ones the website starts from
+PRINTED: dict[str, str] = colours(css=BASE)
 
 
 def media(css: str, query: str) -> str:
@@ -81,19 +122,55 @@ def media(css: str, query: str) -> str:
     raise ValueError(f"@media {query} is not closed")
 
 
-def rule(css: str, selector: str) -> dict[str, str]:
-    """The declarations of the first rule with exactly that selector."""
+def body(css: str, selector: str) -> str:
+    """What stands between the braces of the first rule with exactly that selector."""
     found: re.Match[str] | None = re.search(
         pattern=rf"(?m)^[ ]*{re.escape(pattern=selector)} \{{(?P<body>[^}}]*)\}}",
         string=css,
     )
     assert found, f"no rule for {selector}"
+    return found["body"]
+
+
+def rule(css: str, selector: str) -> dict[str, str]:
+    """The declarations of the first rule with exactly that selector, without its comments."""
+    written: str = re.sub(
+        pattern=r"(?s)/\*.*?\*/", repl="", string=body(css=css, selector=selector)
+    )
     declarations: list[list[str]] = [
         declaration.split(sep=":", maxsplit=1)
-        for declaration in found["body"].split(sep=";")
+        for declaration in written.split(sep=";")
         if declaration.strip()
     ]
     return {name.strip(): value.strip() for name, value in declarations}
+
+
+def chosen(theme: str) -> str:
+    """The selector of the palette of a theme a reader picked."""
+    return f':root[data-theme="{theme}"]'
+
+
+def palette(theme: str) -> dict[str, str]:
+    """The colours of the website in one theme: the ones of the PDFs, replaced by the ones of the
+    first theme, replaced by the ones of the theme."""
+    first: dict[str, str] = colours(css=body(css=SCREEN, selector=":root"))
+    own: dict[str, str] = (
+        {}
+        if theme == LIGHT_THEME
+        else colours(css=body(css=SCREEN, selector=chosen(theme=theme)))
+    )
+    return PRINTED | first | own
+
+
+def mix(colour: str, share: float, under: str) -> str:
+    """color-mix(in srgb, colour share, under): a tint as it is drawn on its surface."""
+    channels: list[int] = [
+        round(
+            int(colour[i : i + 2], 16) * share + int(under[i : i + 2], 16) * (1 - share)
+        )
+        for i in (1, 3, 5)
+    ]
+    return "#" + "".join(f"{channel:02x}" for channel in channels)
 
 
 def pixels(length: str) -> float:
@@ -105,10 +182,16 @@ def pixels(length: str) -> float:
 def test_the_helpers_read_a_style_sheet() -> None:
     css = "a {\n  color: red;\n}\n\n@media (max-width: 1px) {\n  a {\n    color: blue;\n  }\n}\n"
     assert rule(css=css, selector="a") == {"color": "red"}
+    assert rule(css="a {\n  /* why: so */\n  color: red;\n}\n", selector="a") == {
+        "color": "red"
+    }
     assert rule(css=media(css=css, query="(max-width: 1px)"), selector="a") == {
         "color": "blue"
     }
     assert pixels(length="1.5rem") == TARGET
+    assert body(css=css, selector="a") == "\n  color: red;\n"
+    assert mix(colour="#000000", share=0.5, under=WHITE) == "#808080"
+    assert mix(colour="#ff0000", share=0, under=WHITE) == WHITE
 
 
 def test_the_top_bar_takes_two_rows_on_a_phone() -> None:
@@ -238,16 +321,304 @@ def test_the_contrast_is_the_one_of_wcag() -> None:
 
 
 def test_white_text_is_readable_on_the_accent() -> None:
-    """On the orange of Git white text has 3.6:1: buttons and chapter numbers take a darker one."""
-    assert contrast(one=WHITE, other=LIGHT["--accent"]) < READABLE
-    assert contrast(one=WHITE, other=LIGHT["--accent-strong"]) >= READABLE
+    """On the orange of Git white text has 3.6:1: the number of a chapter of a PDF takes a darker one."""
+    assert contrast(one=WHITE, other=PRINTED["--accent"]) < READABLE
+    assert contrast(one=WHITE, other=PRINTED["--accent-strong"]) >= READABLE
 
 
 @pytest.mark.parametrize(argnames="surface", argvalues=SURFACES)
-def test_the_accent_is_readable_as_text(surface: str) -> None:
-    dark: dict[str, str] = LIGHT | colours(css=media(css=SCREEN, query=DARK))
-    assert contrast(one=LIGHT["--accent-text"], other=LIGHT[surface]) >= READABLE
-    assert contrast(one=dark["--accent-text"], other=dark[surface]) >= READABLE
+def test_the_accent_is_readable_as_text_in_a_pdf(surface: str) -> None:
+    assert contrast(one=PRINTED["--accent-text"], other=PRINTED[surface]) >= READABLE
+
+
+@pytest.mark.parametrize(argnames="theme", argvalues=SITE_THEMES)
+def test_the_text_of_a_theme_is_readable(theme: str) -> None:
+    """Each colour a word is written in, on each surface it is read on."""
+    colour: dict[str, str] = palette(theme=theme)
+    low: list[str] = [
+        f"{written} on {surface}: {contrast(one=colour[written], other=colour[surface]):.2f}"
+        for written in WRITTEN
+        for surface in READ_ON
+        if contrast(one=colour[written], other=colour[surface]) < READABLE
+    ]
+    assert not low
+    # the pill of the download is the page turned over: its text has the colour of the page
+    button: dict[str, str] = rule(css=SCREEN, selector=".button")
+    assert (button["color"], button["background"]) == ("var(--surface)", "var(--ink)")
+
+
+@pytest.mark.parametrize(argnames="theme", argvalues=SITE_THEMES)
+def test_a_callout_is_readable_on_its_tint(theme: str) -> None:
+    """The title of a warning had 4.44:1, amber on its amber tint."""
+    kinds: list[str] = re.findall(pattern=r"--callout: var\((--[a-z]+)\);", string=BASE)
+    assert len(kinds) == 5
+    tint: re.Match[str] | None = re.fullmatch(
+        pattern=r"color-mix\(in srgb, var\(--callout\) (\d+)%, var\(--surface\)\)",
+        string=rule(css=SCREEN, selector=".callout")["background"],
+    )
+    assert tint
+    colour: dict[str, str] = palette(theme=theme)
+    for kind in kinds:
+        behind: str = mix(
+            colour=colour[kind], share=int(tint[1]) / 100, under=colour["--surface"]
+        )
+        # its title takes its colour; its text and its links, the ones of the page
+        for written in (kind, "--text", "--note"):
+            assert contrast(one=colour[written], other=behind) >= READABLE, (
+                kind,
+                written,
+            )
+
+
+@pytest.mark.parametrize(argnames="theme", argvalues=SITE_THEMES)
+def test_what_is_not_text_is_seen(theme: str) -> None:
+    """The edge of a swatch, the commit of a chapter, the ring of the keyboard: 3:1 with the page."""
+    colour: dict[str, str] = palette(theme=theme)
+    edges: dict[str, str] = {
+        ".swatch::before": "0 0 0 1px var(--muted)",
+        ".sidebar li a::before": "0 0 0 1.5px var(--muted)",
+    }
+    for selector, edge in edges.items():
+        assert rule(css=SCREEN, selector=selector)["box-shadow"] == edge
+    assert (
+        rule(css=SCREEN, selector=":focus-visible")["outline"]
+        == "2px solid var(--note)"
+    )
+    for drawn in ("--muted", "--note", "--accent"):
+        assert contrast(one=colour[drawn], other=colour["--surface"]) >= SEEN, drawn
+
+
+@pytest.mark.parametrize(argnames="theme", argvalues=OTHER_THEMES)
+def test_a_theme_replaces_every_colour_of_the_first_one(theme: str) -> None:
+    """A colour a theme forgets would stay the one of Light: dark text on a dark page."""
+    first: dict[str, str] = colours(css=body(css=SCREEN, selector=":root"))
+    own: dict[str, str] = colours(css=body(css=SCREEN, selector=chosen(theme=theme)))
+    assert list(own) == list(first)
+    # the website replaces every colour of the PDFs but the orange of Git, the same in each theme
+    assert set(PRINTED) - set(first) == {"--accent", "--accent-soft"}
+
+
+def test_the_themes_are_the_ones_of_the_build() -> None:
+    assert SITE_THEMES == ("light", "paper", "dark")
+    # a palette for each theme but the first, which :root holds, and a swatch for each
+    palettes: list[str] = re.findall(
+        pattern=r'(?m)^:root\[data-theme="(\w+)"\] \{', string=SCREEN
+    )
+    assert palettes == OTHER_THEMES
+    assert re.findall(
+        pattern=r'(?m)^\.swatch\[data-theme="(\w+)"\] \{', string=SCREEN
+    ) == list(SITE_THEMES)
+    # buttons, fields and scroll bars of the browser follow the page
+    schemes: list[str] = [
+        rule(css=SCREEN, selector=":root")["color-scheme"],
+        *(
+            rule(css=SCREEN, selector=chosen(theme=theme))["color-scheme"]
+            for theme in OTHER_THEMES
+        ),
+    ]
+    assert schemes == ["light", "light", "dark"]
+
+
+def test_the_dark_theme_is_the_one_of_a_dark_system() -> None:
+    """Its colours stand twice: picked with its swatch, and followed from the system before a choice."""
+    followed: dict[str, str] = rule(
+        css=media(css=SCREEN, query=DARK), selector=":root:not([data-theme])"
+    )
+    assert followed == rule(css=SCREEN, selector=chosen(theme="dark"))
+    assert followed["--surface"] == "#000000"
+
+
+@pytest.mark.parametrize(
+    argnames="language", argvalues=LANGUAGES, ids=lambda language: language.code
+)
+def test_a_reader_picks_a_theme_with_a_swatch(language: Language) -> None:
+    labels: dict[str, str] = language.labels
+    page: str = screen_html(
+        meta=meta_for(language=language, release="v9.9.9", date="2026-01-01")
+    )
+    # hidden until the script can answer a press: without it a swatch would do nothing
+    group: re.Match[str] | None = re.search(
+        pattern=r'<div class="themes" role="group" aria-label="([^"]*)" hidden>(.*?)</div>',
+        string=page,
+        flags=re.DOTALL,
+    )
+    assert group
+    assert group[1] == labels["theme"]
+    # one button a theme, in the order of the build, named in the language of the page
+    swatch = (
+        r'<button type="button" class="swatch" data-theme="(\w+)" aria-pressed="false"'
+        r' aria-label="([^"]*)" title="([^"]*)"></button>'
+    )
+    assert re.findall(pattern=swatch, string=group[2]) == [
+        (theme, labels[theme], labels[theme]) for theme in SITE_THEMES
+    ]
+    assert group[2].count("<button") == len(SITE_THEMES)
+    assert len({labels[theme] for theme in SITE_THEMES}) == len(SITE_THEMES)
+
+
+def test_the_script_shows_the_swatches_and_keeps_the_choice() -> None:
+    assert rule(css=SCREEN, selector=".themes[hidden]") == {"display": "none"}
+    assert "themes.hidden = false;" in SCRIPT
+    # the one in use is said to a screen reader, and has a ring in the ink of the page
+    assert (
+        'swatch.setAttribute("aria-pressed", String(swatch.dataset.theme === shown));'
+        in SCRIPT
+    )
+    assert (
+        "var(--ink)"
+        in rule(css=SCREEN, selector='.swatch[aria-pressed="true"]::before')[
+            "box-shadow"
+        ]
+    )
+    # kept under the name the page reads it from
+    assert f'localStorage.setItem("{THEME_KEY}", swatch.dataset.theme);' in SCRIPT
+    assert f'localStorage.getItem("{THEME_KEY}")' in stored_theme()
+    # as large as a finger needs
+    button: dict[str, str] = rule(css=SCREEN, selector=".swatch")
+    assert pixels(length=button["width"]) >= TARGET
+    assert pixels(length=button["height"]) >= TARGET
+
+
+@pytest.mark.parametrize(
+    argnames="language", argvalues=LANGUAGES, ids=lambda language: language.code
+)
+def test_the_theme_is_set_before_the_page_is_drawn(language: Language) -> None:
+    """Set by the script of the end, a dark page would first be drawn light."""
+    meta: build.Meta = meta_for(language=language, release="v9.9.9", date="2026-01-01")
+    page: str = screen_html(meta=meta)
+    script: str = stored_theme()
+    assert page.count(script) == 1
+    assert page.index(script) < page.index("<style>") < page.index("<body")
+    # a name the style sheet has no palette for is left where the browser kept it
+    assert f"{json.dumps(obj=list(SITE_THEMES))}.includes(theme)" in script
+    # a browser may refuse to keep anything: the page is then drawn as the system asks
+    assert script.startswith("<script>try {")
+    assert script.endswith("} catch {}</script>")
+    # a PDF has one theme
+    assert script not in print_html(meta=meta)
+
+
+def test_the_bar_of_a_phone_takes_the_colour_of_the_page() -> None:
+    page: str = screen_html(
+        meta=meta_for(language=SOURCE, release="v9.9.9", date="2026-01-01")
+    )
+    colour = (
+        r'<meta name="theme-color" content="(#[0-9a-f]{6})"'
+        r' media="\(prefers-color-scheme: (\w+)\)">'
+    )
+    assert re.findall(pattern=colour, string=page) == [
+        (palette(theme=theme)["--surface"], theme) for theme in ("light", "dark")
+    ]
+    # then the one of the theme a reader picks
+    assert "document.querySelectorAll('meta[name=\"theme-color\"]')" in SCRIPT
+    assert 'getPropertyValue("--surface")' in SCRIPT
+
+
+def test_the_icon_of_a_tab_is_the_mark_of_the_project() -> None:
+    address: str = icon_address()
+    assert unquote(string=address) == "data:image/svg+xml," + ICON
+    # a space or a bracket in an address is an error for the W3C validator; a # would end it
+    assert not re.search(pattern=r'[\s<>"#]', string=address)
+    page: str = screen_html(
+        meta=meta_for(language=SOURCE, release="v9.9.9", date="2026-01-01")
+    )
+    assert f'<link rel="icon" href="{address}">' in page
+    # the same drawing in both, and the orange of Git for the last commit
+    assert MARK_PATH in ICON
+    assert MARK_PATH in MARK
+    assert f"fill='{PRINTED['--accent']}'" in ICON
+    assert rule(css=SCREEN, selector=".mark .head")["fill"] == "var(--accent)"
+    assert MARK in page
+
+
+def symbol(title: str) -> bool:
+    """Whether a title starts with a picture: an emoji is a symbol, a letter or a dot is not."""
+    return unicodedata.category(title[0]) == "So"
+
+
+@pytest.mark.parametrize(
+    argnames="language", argvalues=LANGUAGES, ids=lambda language: language.code
+)
+def test_the_website_leaves_out_the_emoji_of_a_title(language: Language) -> None:
+    """GitHub and the PDFs keep the emoji a title starts with; the website is quieter."""
+    meta: build.Meta = meta_for(language=language, release="v9.9.9", date="2026-01-01")
+    titles = r"<h[23]\b[^>]*>(.*?)</h[23]>"
+    printed: list[str] = re.findall(pattern=titles, string=print_html(meta=meta))
+    shown: list[str] = re.findall(pattern=titles, string=screen_html(meta=meta))
+    assert len(shown) == len(printed)
+    with_one: list[str] = [title for title in printed if symbol(title=title)]
+    assert len(with_one) > len(printed) // 2
+    assert not [title for title in shown if symbol(title=title)]
+    # a title loses its emoji and the space after it, nothing else
+    assert [title.split(sep=" ", maxsplit=1)[1] for title in with_one] == [
+        title
+        for title, before in zip(shown, printed, strict=True)
+        if symbol(title=before)
+    ]
+    # the contents of the website name the chapters as its titles do; a document lists its chapters
+    # once it is rendered
+    document = document_for(language=language)
+    document.render()
+    in_contents = r'<span class="t">(.*?)</span>'
+    quiet: list[str] = re.findall(pattern=in_contents, string=screen_html(meta=meta))
+    loud: list[str] = re.findall(
+        pattern=in_contents, string=toc_items(document=document)
+    )
+    assert len(quiet) == len(loud) > 0
+    assert not [title for title in quiet if symbol(title=title)]
+    assert [title for title in loud if symbol(title=title)]
+    assert quiet == re.findall(
+        pattern=in_contents, string=toc_items(document=document, glyphs=False)
+    )
+
+
+def test_the_chapter_being_read_is_told_by_more_than_its_colour() -> None:
+    """Orange in the contents; an eye that does not see it reads a heavier line."""
+    assert rule(css=SCREEN, selector=".sidebar li a.active")["font-weight"] == "600"
+    assert 'link.setAttribute("aria-current", "location");' in SCRIPT
+    # the chapters above it are commits already made: filled
+    assert 'links.get(passed).classList.toggle("done", index < reached);' in SCRIPT
+    assert rule(css=SCREEN, selector=".sidebar li a.done::before") == {
+        "background": "var(--muted)"
+    }
+
+
+def test_a_link_in_a_sentence_is_underlined() -> None:
+    """Told from the text around it by its colour alone, it was missed by who does not see the colour."""
+    assert rule(css=SCREEN, selector=".content a")["text-decoration"] == "underline"
+
+
+def test_the_drawing_of_the_top_is_whole_without_its_animation() -> None:
+    """A history drawn when the page opens: decoration, which nobody has to wait for."""
+    page: str = screen_html(
+        meta=meta_for(language=SOURCE, release="v9.9.9", date="2026-01-01")
+    )
+    assert page.count('<svg class="history"') == 1
+    assert 'preserveAspectRatio="xMaxYMid slice" aria-hidden="true">' in page
+    # who asked for less motion sees it drawn at once
+    still: str = media(css=SCREEN, query=STILL)
+    assert rule(css=still, selector=".history circle") == {"animation": "none"}
+    assert "  .history path,\n  .history circle {" in still
+    # an animation says where it starts, never where it ends: without it, the drawing is complete
+    for name in ("draw", "commit"):
+        frames: str = media(css=SCREEN.replace("@keyframes", "@media"), query=name)
+        assert "from {" in frames
+        assert "to {" not in frames
+    for selector in (".history path", ".history circle"):
+        hidden: set[str] = {"opacity", "visibility", "stroke-dashoffset", "transform"}
+        assert not hidden & set(rule(css=SCREEN, selector=selector))
+    # each commit says where it stands on the line, and the style sheet shows it when the line is there
+    assert (
+        "var(--at, 0)"
+        in rule(css=SCREEN, selector=".history circle")["animation-delay"]
+    )
+    assert re.search(
+        pattern=r'<circle cx="\d+" cy="\d+" r="4.5" style="--at:0\.\d\d"/>', string=page
+    )
+    # the website printed from a browser leaves it out, as it leaves out what is pressed
+    paper: str = media(css=SCREEN, query="print")
+    assert "  .history,\n  .copy {" in paper
+    assert rule(css=paper, selector=".copy") == {"display": "none"}
 
 
 @pytest.mark.parametrize(
@@ -315,9 +686,12 @@ def test_a_page_can_be_read_with_a_keyboard_and_a_screen_reader(
     assert first
     assert first[0] == f'<a class="skip" href="#{MAIN_ID}">{labels["skip"]}</a>'
     assert f'<main id="{MAIN_ID}">' in body
-    assert MAIN_ID not in {
-        heading.anchor for heading in document_for(language=language).toc()
-    }
+    # a document lists its chapters once it is rendered
+    document = document_for(language=language)
+    document.render()
+    anchors: set[str] = {heading.anchor for heading in document.toc()}
+    assert anchors
+    assert MAIN_ID not in anchors
     # each list of links says what it is, in the language of the page
     assert re.findall(pattern=r'<nav [^>]*aria-label="([^"]*)"', string=body) == [
         labels["languages"],

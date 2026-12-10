@@ -26,6 +26,7 @@ import subprocess
 import sys
 import tempfile
 import tomllib
+from urllib.parse import quote
 
 from tools import (
     GIT_VERSION,
@@ -63,6 +64,29 @@ GIT_IS: tuple[str, ...] = (
     "https://www.wikidata.org/wiki/Q186055",
 )
 COMMAND_CELL = '<td class="cmd">'
+# the themes of the website, in the order of their swatches: screen.css has a palette for each
+SITE_THEMES: tuple[str, ...] = ("light", "paper", "dark")
+# the name under which a browser keeps the theme a reader chose
+THEME_KEY = "theme"
+# a heading of the READMEs starts with an emoji, for GitHub and the PDFs: the website leaves it out
+GLYPH: re.Pattern[str] = re.compile(pattern=r"(?P<open>^|<h[1-6]\b[^>]*>)[^\s<>&\w]+\s")
+# The mark of the website: two commits on a line, and a branch whose last commit is orange. In the
+# top bar it takes the ink of the theme; as the icon of a tab, the one of the system.
+MARK_PATH = "M6 5.9v8.2M14 7.4C14 11 6 9.5 6 13"
+MARK = (
+    '<svg class="mark" viewBox="0 0 20 20" aria-hidden="true">'
+    f'<path d="{MARK_PATH}"/><circle cx="6" cy="4" r="1.9"/><circle cx="6" cy="16" r="1.9"/>'
+    '<circle class="head" cx="14" cy="5.5" r="1.9"/></svg>'
+)
+ICON = (
+    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'>"
+    "<style>g{stroke:#1d1d1f}@media (prefers-color-scheme:dark){g{stroke:#f5f5f7}}</style>"
+    "<g fill='none' stroke-width='1.8' stroke-linecap='round'>"
+    f"<path d='{MARK_PATH}'/><circle cx='6' cy='4' r='1.9'/><circle cx='6' cy='16' r='1.9'/></g>"
+    "<circle cx='14' cy='5.5' r='2.4' fill='#f05032'/></svg>"
+)
+ARROW_DOWN = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 7.5 8 11l3.5-3.5M3 13.5h10"/></svg>'
+ARROW_RIGHT = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3.5 4.5 4.5L6 12.5"/></svg>'
 TAG: re.Pattern[str] = re.compile(pattern=r"<[^>]+>")
 # a smaller file is an empty or broken PDF, not the cheat sheet
 MIN_PDF_BYTES = 10_000
@@ -174,6 +198,11 @@ def read_theme(*names: str) -> str:
     return "\n".join((THEME / name).read_text(encoding="utf-8") for name in names)
 
 
+def icon_address() -> str:
+    """The icon of a tab, written in its own address: no space, no brace, as a validator reads it."""
+    return "data:image/svg+xml," + quote(string=ICON, safe="/:=;,'-._~!*()")
+
+
 def page(
     meta: Meta,
     *,
@@ -191,6 +220,7 @@ def page(
         title=esc(text=title or meta.title),
         description=esc(text=description or meta.tagline),
         version=esc(text=meta.version),
+        icon=icon_address(),
         head=head,
         css=css,
         body_class=body_class,
@@ -199,23 +229,29 @@ def page(
     )
 
 
-def toc_items(document: Document, *, link_class: str = "") -> str:
-    """Chapters as <ol> lists; an appendix starts a new list under its own label."""
+def toc_items(document: Document, *, link_class: str = "", glyphs: bool = True) -> str:
+    """Chapters as <ol> lists; an appendix starts a new list under its own label.
+
+    Without glyphs, a title loses the emoji it starts with.
+    """
     labels: dict[str, str] = document.labels
     out: list[str] = ["<ol>"]
     for heading in document.toc():
+        title: str = (
+            heading.html if glyphs else GLYPH.sub(repl="", string=heading.html, count=1)
+        )
         if heading.level == 1:
             out.append("</ol>")
             out.append(
                 f'<p class="toc-part"><span>{esc(text=labels["appendix"])}</span>'
-                f'<a href="#{heading.anchor}">{heading.html}</a></p>'
+                f'<a href="#{heading.anchor}">{title}</a></p>'
             )
             out.append("<ol>")
             continue
         css_class: str = f' class="{link_class}"' if link_class else ""
         out.append(
             f'<li><a{css_class} href="#{heading.anchor}"><span class="num">{esc(text=heading.number)}</span>'
-            f'<span class="t">{heading.html}</span></a></li>'
+            f'<span class="t">{title}</span></a></li>'
         )
     out.append("</ol>")
     return "\n".join(out)
@@ -292,6 +328,56 @@ def print_html(meta: Meta) -> str:
 
 
 # --------------------------------------------------------------------------- website page
+
+
+def history() -> str:
+    """A history drawn at the top of a page: main, two branches merged back, and HEAD in orange.
+
+    Each commit says where it stands along the line (--at, from 0 to 1): the style sheet shows it when
+    the line, drawn from the left, reaches it. On a narrow screen the left of the drawing leaves.
+    """
+    lines: tuple[str, ...] = (
+        "M0 60H958",
+        "M40 60C80 60 80 22 120 22H200C240 22 240 60 280 60",
+        "M330 60C360 60 360 86 390 86H440C470 86 470 60 500 60",
+        "M560 60C600 60 600 22 640 22H780C820 22 820 60 860 60",
+    )
+    commits: tuple[tuple[int, int], ...] = (
+        (40, 60),
+        (130, 22),
+        (190, 22),
+        (280, 60),
+        (330, 60),
+        (415, 86),
+        (500, 60),
+        (560, 60),
+        (655, 22),
+        (715, 22),
+        (775, 22),
+        (860, 60),
+        (912, 60),
+    )
+    head_x, head_y = 958, 60
+    drawn: str = "".join(f'<path pathLength="1" d="{line}"/>' for line in lines)
+    points: str = "".join(
+        f'<circle cx="{x}" cy="{y}" r="4.5" style="--at:{x / 1000:.2f}"/>'
+        for x, y in commits
+    )
+    return (
+        '<svg class="history" viewBox="0 0 1000 96" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">'
+        f"{drawn}{points}"
+        f'<circle class="halo" cx="{head_x}" cy="{head_y}" r="11" style="--at:1"/>'
+        f'<circle class="head" cx="{head_x}" cy="{head_y}" r="5.5" style="--at:1"/></svg>'
+    )
+
+
+def stored_theme() -> str:
+    """The theme a reader chose, put on <html> before the page is drawn: no flash of another one."""
+    names: str = json.dumps(obj=list(SITE_THEMES))
+    return (
+        f'<script>try {{ const theme = localStorage.getItem("{THEME_KEY}"); '
+        f"if ({names}.includes(theme)) document.documentElement.dataset.theme = theme; }} catch {{}}</script>"
+    )
 
 
 def site_path(language: Language) -> str:
@@ -442,7 +528,7 @@ def screen_html(meta: Meta) -> str:
     labels: dict[str, str] = language.labels
     up: str = "../" if site_path(language=language) else ""
     document: Document = document_for(language=language)
-    content: str = document.render()
+    content: str = GLYPH.sub(repl=r"\g<open>", string=document.render())
     title, description = search_result(meta=meta, content=content)
     nav: str = "\n".join(
         f'<a href="{up}{site_path(language=other)}" hreflang="{other.code}" lang="{other.code}"'
@@ -450,29 +536,41 @@ def screen_html(meta: Meta) -> str:
         for other in LANGUAGES
     )
     pdf: str = f"{up}downloads/{language.pdf_name}"
+    swatches: str = "\n".join(
+        f'    <button type="button" class="swatch" data-theme="{name}" aria-pressed="false"'
+        f' aria-label="{esc(text=labels[name])}" title="{esc(text=labels[name])}"></button>'
+        for name in SITE_THEMES
+    )
+    download: str = (
+        f'<a class="button" href="{pdf}">{esc(text=labels["download"])}{ARROW_DOWN}</a>'
+    )
     body: str = f"""<a class="skip" href="#{MAIN_ID}">{esc(text=labels["skip"])}</a>
 <header class="topbar">
-  <a class="brand" href="{up}{site_path(language=language)}">📋 {esc(text=meta.title)}</a>
+  <a class="brand" href="{up}{site_path(language=language)}">{MARK}{esc(text=meta.title)}</a>
   <nav aria-label="{esc(text=labels["languages"])}">{nav}</nav>
-  <a class="button" href="{pdf}">📄 {esc(text=labels["download"])}</a>
+  <div class="themes" role="group" aria-label="{esc(text=labels["theme"])}" hidden>
+{swatches}
+  </div>
+  {download}
 </header>
 <div class="layout">
   <nav class="sidebar" aria-label="{esc(text=labels["contents"])}">
     <details open>
       <summary class="toc-title">{esc(text=labels["contents"])}</summary>
-{toc_items(document=document)}
+{toc_items(document=document, glyphs=False)}
     </details>
     <script>document.currentScript.previousElementSibling.open = !matchMedia("{NARROW}").matches;</script>
   </nav>
   <main id="{MAIN_ID}">
     <section class="hero">
       <h1>{esc(text=meta.title)}</h1>
-      <p>{esc(text=meta.tagline)}</p>
-      <div class="meta">
-        <a class="button" href="{pdf}">📄 {esc(text=labels["download"])}</a>
-        <a class="button ghost" href="{REPO_URL}">⭐ {esc(text=labels["source"])}</a>
-        <span>{esc(text=labels["version"])} {esc(text=meta.version)} · {esc(text=labels["updated"])} {esc(text=meta.date)}</span>
+      <p class="lead">{esc(text=meta.tagline)}</p>
+      <div class="actions">
+        {download}
+        <a class="more" href="{REPO_URL}">{esc(text=labels["source"])}{ARROW_RIGHT}</a>
       </div>
+      {history()}
+      <p class="meta"><span>{esc(text=labels["version"])} {esc(text=meta.version)} ·</span> <span>{esc(text=labels["updated"])} {esc(text=meta.date)} ·</span> <span>Git {esc(text=GIT_VERSION)}</span></p>
     </section>
     <div class="content">
 {content}
@@ -487,7 +585,8 @@ def screen_html(meta: Meta) -> str:
         for other in LANGUAGES
     )
     # a search engine may show the image of the page large, in a feed of recommendations as well
-    head: str = f"""<meta name="robots" content="max-image-preview:large">
+    head: str = f"""{stored_theme()}
+    <meta name="robots" content="max-image-preview:large">
     <link rel="canonical" href="{SITE_URL}{site_path(language=language)}">
 {alternates}
     <link rel="alternate" hreflang="x-default" href="{SITE_URL}">
