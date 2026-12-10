@@ -54,6 +54,10 @@ LANGUAGES: tuple[Language, ...] = (
             "warning": "Warning",
             "caution": "Caution",
             "license": "MIT License",
+            # a result of a search: its title, about 60 characters, and its description, about 160
+            "headline": "{title}: commands, workflows, recovery and a PDF",
+            "summary": "{commands}+ Git commands with a copy button, from the first commit to history surgery. "
+            "Free, in {languages} languages, with a PDF to print.",
         },
     ),
     Language(
@@ -79,6 +83,10 @@ LANGUAGES: tuple[Language, ...] = (
             "warning": "Avertissement",
             "caution": "Attention",
             "license": "Licence MIT",
+            # a result of a search: its title, about 60 characters, and its description, about 160
+            "headline": "{title} : commandes, workflows, récupération et PDF",
+            "summary": "{commands}+ commandes Git avec un bouton de copie, du premier commit à la chirurgie de l'historique. "
+            "Gratuit, en {languages} langues, avec un PDF à imprimer.",
         },
     ),
     Language(
@@ -104,6 +112,10 @@ LANGUAGES: tuple[Language, ...] = (
             "warning": "Предупреждение",
             "caution": "Осторожно",
             "license": "Лицензия MIT",
+            # a result of a search: its title, about 60 characters, and its description, about 160
+            "headline": "{title}: команды, сценарии, восстановление и PDF",
+            "summary": "{commands}+ команд Git, копируются одним нажатием: от первого коммита до правки "
+            "истории. Бесплатно, на {languages} языках, есть PDF для печати.",
         },
     ),
     Language(
@@ -129,6 +141,10 @@ LANGUAGES: tuple[Language, ...] = (
             "warning": "Попередження",
             "caution": "Обережно",
             "license": "Ліцензія MIT",
+            # a result of a search: its title, about 60 characters, and its description, about 160
+            "headline": "{title}: команди, сценарії, відновлення та PDF",
+            "summary": "{commands}+ команд Git із кнопкою копіювання: від першого коміту до правки історії. "
+            "Безкоштовно, {languages} мовами, з PDF для друку.",
         },
     ),
 )

@@ -1,4 +1,5 @@
 import datetime as dt
+import html
 from pathlib import Path
 import re
 from xml.etree import ElementTree as ET
@@ -7,6 +8,7 @@ import pytest
 
 from tools import SITE_URL, build
 from tools.build import (
+    COMMAND_CELL,
     SITEMAP_NAME,
     SITEMAP_NAMESPACE,
     build_date,
@@ -29,6 +31,11 @@ CARD_WIDTH = 1200
 CANONICAL: re.Pattern[str] = re.compile(
     pattern=r'<link rel="canonical" href="(?P<address>[^"]+)">'
 )
+# what a result of a search shows before it cuts: a title, then a description
+TITLE_LIMIT = 60
+SUMMARY_LIMIT = 160
+# a description shorter than this leaves half of its two lines empty
+SUMMARY_FLOOR = 100
 
 
 def git_answers(
@@ -163,6 +170,35 @@ def screen_page(language: Language) -> str:
     return screen_html(
         meta=meta_for(language=language, release="v9.9.9", date="2026-01-01")
     )
+
+
+@pytest.mark.parametrize(
+    argnames="language", argvalues=LANGUAGES, ids=lambda language: language.code
+)
+def test_the_title_and_the_description_fit_a_search_result(language: Language) -> None:
+    page: str = screen_page(language=language)
+    meta: build.Meta = meta_for(language=language, release="v9.9.9", date="2026-01-01")
+    found: re.Match[str] | None = re.search(
+        pattern=r"<title>(.*?)</title>", string=page
+    )
+    assert found is not None
+    title: str = html.unescape(s=found[1])
+    assert title.startswith(meta.title)
+    assert len(meta.title) < len(title) <= TITLE_LIMIT
+    properties: dict[str, str] = dict(META.findall(string=page))
+    summary: str = html.unescape(s=properties["description"])
+    assert SUMMARY_FLOOR <= len(summary) <= SUMMARY_LIMIT
+    # what it counts is what the page holds
+    commands: int = page.count(COMMAND_CELL)
+    assert commands >= 10
+    assert summary.startswith(f"{commands // 10 * 10}+ ")
+    assert f" {len(LANGUAGES)} " in summary
+    assert "{" not in title + summary
+    # a shared link keeps the short title and the tagline: a card has less room than a result
+    assert properties["og:title"] == meta.title
+    assert html.unescape(s=properties["og:description"]) == meta.tagline
+    # the image may be shown large, in a feed of recommendations too
+    assert properties["robots"] == "max-image-preview:large"
 
 
 @pytest.mark.parametrize(

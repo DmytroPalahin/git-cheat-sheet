@@ -42,6 +42,7 @@ SITEMAP_NAMESPACE = "http://www.sitemaps.org/schemas/sitemap/0.9"
 MAIN_ID = "main"
 # below this width the contents are a block above the text (screen.css), closed until asked for
 NARROW = "(max-width: 960px)"
+COMMAND_CELL = '<td class="cmd">'
 # a smaller file is an empty or broken PDF, not the cheat sheet
 MIN_PDF_BYTES = 10_000
 MARGIN_FONT = (
@@ -158,22 +159,22 @@ def page(
     body: str,
     css: str,
     body_class: str,
+    title: str = "",
+    description: str = "",
     head: str = "",
     body_attrs: str = "",
-    script: str = "",
 ) -> str:
     template = Template(template=(THEME / "page.html").read_text(encoding="utf-8"))
     return template.substitute(
         lang=meta.language.code,
-        title=esc(text=meta.title),
-        description=esc(text=meta.tagline),
+        title=esc(text=title or meta.title),
+        description=esc(text=description or meta.tagline),
         version=esc(text=meta.version),
         head=head,
         css=css,
         body_class=body_class,
         body_attrs=body_attrs,
         body=body,
-        script=script,
     )
 
 
@@ -307,12 +308,26 @@ def shared_link(meta: Meta) -> str:
     return "\n".join(lines)
 
 
+def search_result(meta: Meta, content: str) -> tuple[str, str]:
+    """The title and the description a search engine shows for the page.
+
+    The commands are counted, then rounded down to ten: «330+» stays true when one is added.
+    """
+    labels: dict[str, str] = meta.language.labels
+    commands: int = content.count(COMMAND_CELL) // 10 * 10
+    return (
+        labels["headline"].format(title=meta.title),
+        labels["summary"].format(commands=commands, languages=len(LANGUAGES)),
+    )
+
+
 def screen_html(meta: Meta) -> str:
     language: Language = meta.language
     labels: dict[str, str] = language.labels
     up: str = "../" if site_path(language=language) else ""
     document: Document = document_for(language=language)
     content: str = document.render()
+    title, description = search_result(meta=meta, content=content)
     nav: str = "\n".join(
         f'<a href="{up}{site_path(language=other)}" hreflang="{other.code}" lang="{other.code}"'
         f"{' aria-current="page"' if other is language else ''}>{esc(text=other.name)}</a>"
@@ -355,7 +370,9 @@ def screen_html(meta: Meta) -> str:
         f'    <link rel="alternate" hreflang="{other.code}" href="{SITE_URL}{site_path(language=other)}">'
         for other in LANGUAGES
     )
-    head: str = f"""<link rel="canonical" href="{SITE_URL}{site_path(language=language)}">
+    # a search engine may show the image of the page large, in a feed of recommendations as well
+    head: str = f"""<meta name="robots" content="max-image-preview:large">
+    <link rel="canonical" href="{SITE_URL}{site_path(language=language)}">
 {alternates}
     <link rel="alternate" hreflang="x-default" href="{SITE_URL}">
 {shared_link(meta=meta)}"""
@@ -363,12 +380,13 @@ def screen_html(meta: Meta) -> str:
     attrs: str = f'data-copy="{esc(text=labels["copy"])}" data-copied="{esc(text=labels["copied"])}"'
     return page(
         meta=meta,
-        body=body,
+        body=f"{body}\n    {script}",
         css=read_theme("base.css", "screen.css"),
         body_class="screen",
+        title=title,
+        description=description,
         head=head,
         body_attrs=attrs,
-        script=script,
     )
 
 
