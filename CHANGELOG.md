@@ -22,6 +22,22 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
   recommendations too.
 - `CONTRIBUTING.md` says where a page is measured as a search engine reads it: the W3C validator, the
   Rich Results Test, PageSpeed Insights.
+- Website: three themes, Light, Paper and Dark, picked with three swatches of the top bar, beside the
+  languages. A page follows the system, light or dark, until a reader picks one; the browser keeps the
+  choice, without a cookie, and the page applies it before it is drawn. The swatches are named in the
+  language of the page, and the one in use is said to a screen reader.
+- Website: the contents are a commit graph. A line with a commit for each chapter: the chapters already
+  read are filled, the one being read is `HEAD`, in orange. The top of a page draws a short history,
+  two branches merged back into `main`, once; a reader who asked for less motion sees it drawn at once.
+
+### Changed
+
+- Website: a quieter look. The fonts of the system, a neutral palette, groups of commands and tables
+  without borders, round buttons, the languages as one control. A title of the website no longer starts
+  with an emoji; GitHub and the PDFs keep theirs, and the PDFs do not change. The orange of Git is kept
+  for one thing at a time: the chapter being read, the last commit of a drawing.
+- Website: the icon of a tab is the mark of the top bar, two commits and a branch, instead of an emoji.
+- The picture of the READMEs shows the new look, in its frame of the same colours.
 
 ### Fixed
 
@@ -31,6 +47,10 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
   line of script right under the contents now closes them before the text is drawn, and the shift is 0.
 - Website: the W3C validator accepts a page without a remark. The address of the icon of the tab had
   spaces in it, an error, and seven tags ended with a slash that closes nothing.
+- Website: every text has the contrast WCAG asks for, 4.5:1, in each theme. The title of a warning had
+  4.44:1 on its tint, and the title of the contents 4.47:1. The tests now compute the contrast of each
+  colour of text on each surface, and of the title of each callout on its tint, theme by theme.
+- Website: a link in a sentence is underlined. It was told from the text around it by its colour alone.
 
 ## [1.2.1] - 2026-12-10
 
