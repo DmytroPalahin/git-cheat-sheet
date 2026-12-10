@@ -20,6 +20,8 @@ from tools.build import (
     build_date,
     build_site,
     chapter_pages,
+    chapter_result,
+    commands_of,
     document_for,
     links_from,
     main,
@@ -561,16 +563,150 @@ def test_a_page_names_its_translations() -> None:
         assert "workTranslation" not in article
 
 
+@pytest.mark.parametrize(
+    argnames="language", argvalues=LANGUAGES, ids=lambda language: language.code
+)
+def test_the_page_of_a_chapter_describes_itself_to_a_search_engine(
+    language: Language,
+) -> None:
+    chapters = document_for(language=language).chapters()
+    pages: dict[str, str] = chapters_of(language=language)
+    for position, ((address, page), chapter) in enumerate(
+        zip(pages.items(), chapters, strict=True), start=1
+    ):
+        here: str = SITE_URL + site_path(language=language, address=address)
+        things: dict[str, dict[str, object]] = described(page=page)
+        assert sorted(things) == ["TechArticle", "WebSite"]
+        assert things["WebSite"]["url"] == SITE_URL
+        article: dict[str, object] = things["TechArticle"]
+        assert article["@id"] == article_id(language=language, address=address)
+        assert article["url"] == article["mainEntityOfPage"] == here
+        # a part of the cheat sheet of its language, at the place of its chapter
+        assert article["isPartOf"] == {"@id": article_id(language=language)}
+        assert article["position"] == position
+        assert article["headline"] == plain(markup=chapter.heading.html)
+        assert article["inLanguage"] == language.code
+        properties: dict[str, str] = dict(META.findall(string=page))
+        assert article["description"] == html.unescape(s=properties["description"])
+        assert properties["og:description"] == properties["description"]
+        assert (article["datePublished"], article["dateModified"]) == (
+            PUBLISHED,
+            "2026-01-01",
+        )
+        # the PDF is the one of the whole cheat sheet: its page names it
+        assert "encoding" not in article
+        author: object = article["author"]
+        assert isinstance(author, dict)
+        assert (author["@type"], author["url"]) == ("Organization", REPO_URL)
+        # the same chapter in the other languages
+        if language is LANGUAGES[0]:
+            assert article["workTranslation"] == [
+                {"@id": article_id(language=other, address=address)}
+                for other in LANGUAGES[1:]
+            ]
+        else:
+            assert article["translationOfWork"] == {
+                "@id": article_id(language=LANGUAGES[0], address=address)
+            }
+        # the appendix names its chapters, each an anchor of its page; a chapter holds none
+        parts: object = article.get("hasPart", [])
+        assert isinstance(parts, list)
+        assert [part["url"] for part in parts] == [
+            f"{here}#{section.anchor}" for section in chapter.sections
+        ]
+        for part in parts:
+            assert f' id="{part["url"].removeprefix(f"{here}#")}"' in page
+    assert sum("hasPart" in page for page in pages.values()) == 1
+
+
+@pytest.mark.parametrize(
+    argnames="language", argvalues=LANGUAGES, ids=lambda language: language.code
+)
+def test_the_description_of_a_chapter_names_its_commands(language: Language) -> None:
+    meta = meta_for(language=language, release="v9.9.9", date="2026-01-01")
+    chapters = document_for(language=language).chapters()
+    summaries: list[str] = []
+    with_commands: int = 0
+    for chapter in chapters:
+        title, summary = chapter_result(meta=meta, chapter=chapter)
+        summaries.append(summary)
+        name: str = plain(markup=chapter.heading.html)
+        assert title == f"{name} — {meta.title}"
+        assert summary.startswith(name)
+        assert len(summary) <= SUMMARY_LIMIT, summary
+        assert "{" not in summary
+        commands: list[str] = commands_of(markup=chapter.html)
+        if not commands:
+            assert summary == language.labels["chapter_plain"].format(
+                chapter=name, languages=len(LANGUAGES)
+            )
+            continue
+        with_commands += 1
+        # the first commands of the chapter, in its order: all of them and a full stop, or «…»
+        written: dict[str, int] = {
+            language.labels["chapter_summary"].format(
+                chapter=name,
+                commands=", ".join(commands[:count])
+                + ("." if count == len(commands) else "…"),
+                languages=len(LANGUAGES),
+            ): count
+            for count in range(1, len(commands) + 1)
+        }
+        assert summary in written
+        # as many as a result of a search shows: one more would be cut
+        assert all(
+            len(longer) > SUMMARY_LIMIT
+            for longer, count in written.items()
+            if count > written[summary]
+        )
+    assert with_commands > len(chapters) // 2
+    # no two pages of a language are described with the same words, the whole cheat sheet included
+    whole: str = dict(META.findall(string=screen_page(language=language)))[
+        "description"
+    ]
+    assert len({html.unescape(s=whole), *summaries}) == len(summaries) + 1
+
+
+def test_the_commands_of_a_text_are_named_once_in_its_order() -> None:
+    def cell(code: str) -> str:
+        return f"<tr>{COMMAND_CELL}<code>{code}</code></td><td>what it does</td></tr>"
+
+    markup: str = "".join(
+        cell(code=code)
+        for code in (
+            '<span class="nf">git</span> stash',
+            '<span class="nf">git</span> stash pop <span class="word">--index</span>',
+            '<span class="nf">gh</span> pr create',
+            '<span class="nf">git</span> <span class="word">--version</span>',
+            "curl -fsSL https://example.com",
+            '<span class="nf">git</span> switch main &amp;&amp; git pull',
+            '<span class="nf">git</span> stash list',
+        )
+    )
+    # a program and its command; an option is none, another program neither
+    assert commands_of(markup=markup) == ["git stash", "gh pr", "git switch"]
+    assert commands_of(markup="<p>git stash, in a sentence</p>") == []
+
+
+def test_a_description_too_long_keeps_its_first_command() -> None:
+    """A chapter of one command and a very long title: the list cannot be cut shorter."""
+    english: Language = LANGUAGES[0]
+    meta = meta_for(language=english, release="v9.9.9", date="2026-01-01")
+    chapter = document_for(language=english).chapters()[11]
+    assert commands_of(markup=chapter.html) == ["git stash"]
+    chapter.heading.html = "A title " * 20
+    _, summary = chapter_result(meta=meta, chapter=chapter)
+    assert len(summary) > SUMMARY_LIMIT
+    assert " — git stash. " in summary
+
+
 def test_a_tag_in_a_description_does_not_end_the_block() -> None:
     """Written as it is, </script> would end the block in the middle of its JSON."""
-    language: Language = LANGUAGES[0]
-    document: build.Document = document_for(language=language)
-    document.render()
     text = "the end of a block is written </script>, and <branch> is a placeholder"
     written: str = structured_data(
-        meta=meta_for(language=language, release="v9.9.9", date="2026-01-01"),
-        document=document,
+        meta=meta_for(language=LANGUAGES[0], release="v9.9.9", date="2026-01-01"),
         description=text,
+        parts=[],
     )
     # the two tags of the block itself, and no other
     assert written.count("<") == len(["<script", "</script"])

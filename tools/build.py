@@ -52,6 +52,8 @@ from tools.slug import slugify
 from tools.social import THEMES, image_of, png_size
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
     from tools.markdown import Chapter, Heading
 
 THEME: Path = ROOT / "theme"
@@ -71,6 +73,17 @@ GIT_IS: tuple[str, ...] = (
     "https://www.wikidata.org/wiki/Q186055",
 )
 COMMAND_CELL = '<td class="cmd">'
+# a command of the text: its cell, and the code in it
+COMMAND: re.Pattern[str] = re.compile(
+    pattern=re.escape(pattern=COMMAND_CELL) + r"<code>(?P<code>.*?)</code>",
+    flags=re.DOTALL,
+)
+# what a line of code calls: the program and its command, «git stash», «gh pr»
+CALLED: re.Pattern[str] = re.compile(
+    pattern=r"(?P<program>git|gh)\s+(?P<command>[a-z][a-z-]*)"
+)
+# what a result of a search shows of a description before it cuts it
+SUMMARY_LIMIT = 160
 # the themes of the website, in the order of their swatches: screen.css has a palette for each
 SITE_THEMES: tuple[str, ...] = ("light", "paper", "dark")
 # the name under which a browser keeps the theme a reader chose
@@ -420,11 +433,13 @@ def site_path(language: Language, address: str = "") -> str:
     )
 
 
-def shared_link(meta: Meta, *, address: str = "", title: str = "") -> str:
+def shared_link(
+    meta: Meta, *, address: str = "", title: str = "", description: str = ""
+) -> str:
     """What a chat or a social network shows for a link to a page: Open Graph, and the card of X.
 
     The page of the cheat sheet is a website; the page of a chapter, at its address, an article
-    with its own title.
+    with its own title and description.
     """
     language: Language = meta.language
     width, height = png_size(path=SHARED_IMAGE)
@@ -433,7 +448,7 @@ def shared_link(meta: Meta, *, address: str = "", title: str = "") -> str:
         ("og:type", "article" if address else "website"),
         ("og:site_name", site_name),
         ("og:title", title or meta.title),
-        ("og:description", meta.tagline),
+        ("og:description", description or meta.tagline),
         ("og:url", f"{SITE_URL}{site_path(language=language, address=address)}"),
         ("og:locale", language.locale),
         *(
@@ -475,6 +490,41 @@ def plain(markup: str) -> str:
     )
 
 
+def commands_of(markup: str) -> list[str]:
+    """The Git commands a text gives, each named once, in the order of the text: «git stash», «gh pr»."""
+    named: dict[str, None] = {}
+    for cell in COMMAND.finditer(string=markup):
+        line: str = html.unescape(s=TAG.sub(repl="", string=cell["code"]))
+        if called := CALLED.match(string=line):
+            named[f"{called['program']} {called['command']}"] = None
+    return list(named)
+
+
+def chapter_result(meta: Meta, chapter: Chapter) -> tuple[str, str]:
+    """The title and the description a search engine shows for the page of a chapter.
+
+    The title starts with the chapter: a result cuts the end of a long one. The description names
+    the Git commands of the chapter, as many as it has room for; a chapter without a command says
+    what it is a chapter of.
+    """
+    labels: dict[str, str] = meta.language.labels
+    name: str = plain(markup=chapter.heading.html)
+    commands: list[str] = commands_of(markup=chapter.html)
+    summary: str = labels["chapter_plain"].format(
+        chapter=name, languages=len(LANGUAGES)
+    )
+    for count in range(len(commands), 0, -1):
+        listed: str = ", ".join(commands[:count]) + (
+            "." if count == len(commands) else "…"
+        )
+        summary = labels["chapter_summary"].format(
+            chapter=name, commands=listed, languages=len(LANGUAGES)
+        )
+        if len(summary) <= SUMMARY_LIMIT:
+            break
+    return f"{name} — {meta.title}", summary
+
+
 def address_of(title: str) -> str:
     """The address of a page, from the words of its title: lower case, one hyphen between two of them."""
     return re.sub(pattern=r"-+", repl="-", string=slugify(text=title)).strip("-")
@@ -497,20 +547,42 @@ def addresses() -> tuple[str, ...]:
     return found
 
 
-def article_id(language: Language) -> str:
-    return f"{SITE_URL}{site_path(language=language)}#article"
+def article_id(language: Language, address: str = "") -> str:
+    return f"{SITE_URL}{site_path(language=language, address=address)}#article"
 
 
-def structured_data(meta: Meta, document: Document, *, description: str) -> str:
-    """The page described for a machine: JSON-LD, with the words of schema.org.
+def sections_of(headings: Iterable[Heading], *, page: str) -> list[dict[str, str]]:
+    """What a page holds, for a machine: each heading an element of the page, at its anchor."""
+    return [
+        {
+            "@type": "WebPageElement",
+            "name": plain(markup=heading.html),
+            "url": f"{page}#{heading.anchor}",
+        }
+        for heading in headings
+    ]
+
+
+def structured_data(
+    meta: Meta,
+    *,
+    description: str,
+    parts: list[dict[str, str]],
+    address: str = "",
+    headline: str = "",
+    position: int = 0,
+) -> str:
+    """A page described for a machine: JSON-LD, with the words of schema.org.
 
     What a search engine cannot read in the text: that the page is a technical article about Git,
-    since when and under which licence, where its PDF is, which anchors are its chapters, and which
-    pages are its translations. The first language is the work, the others translate it. The author
-    is the project, with the address of its repository: a page names no person.
+    since when and under which licence, what it holds (parts), and which pages are its
+    translations. The page of the cheat sheet has its PDF. The page of a chapter, at its address
+    and under its headline, is a part of that cheat sheet, at its position. The first language is
+    the work, the others translate it. The author is the project, with the address of its
+    repository: a page names no person.
     """
     language: Language = meta.language
-    address: str = f"{SITE_URL}{site_path(language=language)}"
+    url: str = f"{SITE_URL}{site_path(language=language, address=address)}"
     width, height = png_size(path=SHARED_IMAGE)
     site_name: str = extract_title(text=read_source(path=LANGUAGES[0].readme))
     project: dict[str, str] = {
@@ -518,13 +590,14 @@ def structured_data(meta: Meta, document: Document, *, description: str) -> str:
         "name": site_name,
         "url": REPO_URL,
     }
+    whole: str = article_id(language=language) if address else f"{SITE_URL}#website"
     article: dict[str, object] = {
         "@type": "TechArticle",
-        "@id": article_id(language=language),
-        "url": address,
-        "mainEntityOfPage": address,
-        "isPartOf": {"@id": f"{SITE_URL}#website"},
-        "headline": meta.title,
+        "@id": article_id(language=language, address=address),
+        "url": url,
+        "mainEntityOfPage": url,
+        "isPartOf": {"@id": whole},
+        "headline": headline or meta.title,
         "description": description,
         "inLanguage": language.code,
         "image": {
@@ -542,29 +615,28 @@ def structured_data(meta: Meta, document: Document, *, description: str) -> str:
         "isAccessibleForFree": True,
         "about": {"@type": "Thing", "name": "Git", "sameAs": list(GIT_IS)},
         "dependencies": f"Git {GIT_VERSION}",
-        "encoding": {
+    }
+    if address:
+        article["position"] = position
+    else:
+        article["encoding"] = {
             "@type": "MediaObject",
             "contentUrl": f"{SITE_URL}downloads/{language.pdf_name}",
             "encodingFormat": "application/pdf",
-        },
-        "hasPart": [
-            {
-                "@type": "WebPageElement",
-                "name": plain(markup=heading.html),
-                "url": f"{address}#{heading.anchor}",
-            }
-            for heading in document.toc()
-        ],
-    }
+        }
+    if parts:
+        article["hasPart"] = parts
     others: list[dict[str, str]] = [
-        {"@id": article_id(language=other)}
+        {"@id": article_id(language=other, address=address)}
         for other in LANGUAGES
         if other is not language
     ]
     if language is LANGUAGES[0]:
         article["workTranslation"] = others
     else:
-        article["translationOfWork"] = {"@id": article_id(language=LANGUAGES[0])}
+        article["translationOfWork"] = {
+            "@id": article_id(language=LANGUAGES[0], address=address)
+        }
     graph: dict[str, object] = {
         "@context": "https://schema.org",
         "@graph": [
@@ -645,7 +717,9 @@ def site_footer(meta: Meta) -> str:
       · <a href="{REPO_URL}/blob/main/CHANGELOG.md">{esc(text=meta.version)}</a></footer>"""
 
 
-def head_of(meta: Meta, *, address: str = "", title: str = "", data: str = "") -> str:
+def head_of(
+    meta: Meta, *, data: str, address: str = "", title: str = "", description: str = ""
+) -> str:
     """What a page says of itself before its text: the theme to take, its address, the same page in
     each language, what a shared link shows, and what a machine reads (data)."""
     lines: list[str] = [
@@ -662,10 +736,9 @@ def head_of(meta: Meta, *, address: str = "", title: str = "", data: str = "") -
             f'    <link rel="alternate" hreflang="x-default"'
             f' href="{SITE_URL}{site_path(language=LANGUAGES[0], address=address)}">'
         ),
-        shared_link(meta=meta, address=address, title=title),
+        shared_link(meta=meta, address=address, title=title, description=description),
+        f"    {data}",
     ]
-    if data:
-        lines.append(f"    {data}")
     return "\n".join(lines)
 
 
@@ -676,7 +749,7 @@ def framed(
     main: str,
     head: str,
     title: str,
-    description: str = "",
+    description: str,
     address: str = "",
 ) -> str:
     """A page of the website: the top bar, the contents beside the text, and the script."""
@@ -729,7 +802,14 @@ def screen_html(meta: Meta) -> str:
         main=main,
         head=head_of(
             meta=meta,
-            data=structured_data(meta=meta, document=document, description=description),
+            data=structured_data(
+                meta=meta,
+                description=description,
+                parts=sections_of(
+                    headings=document.toc(),
+                    page=f"{SITE_URL}{site_path(language=meta.language)}",
+                ),
+            ),
         ),
         title=title,
         description=description,
@@ -817,7 +897,18 @@ def chapter_pages(meta: Meta) -> dict[str, str]:
     pages: dict[str, str] = {}
     for index, (address, chapter) in enumerate(chapters.items(), start=1):
         links: dict[str, str] = links_from(chapters=chapters, here=address)
-        title: str = f"{plain(markup=chapter.heading.html)} — {meta.title}"
+        title, description = chapter_result(meta=meta, chapter=chapter)
+        data: str = structured_data(
+            meta=meta,
+            description=description,
+            parts=sections_of(
+                headings=chapter.sections,
+                page=f"{SITE_URL}{site_path(language=meta.language, address=address)}",
+            ),
+            address=address,
+            headline=plain(markup=chapter.heading.html),
+            position=index,
+        )
         main: str = f"""  <main id="{MAIN_ID}">
     <div class="content chapter">
 {chapter_text(chapter=chapter, links=links)}
@@ -839,8 +930,15 @@ def chapter_pages(meta: Meta) -> dict[str, str]:
                 above=whole,
             ),
             main=main,
-            head=head_of(meta=meta, address=address, title=title),
+            head=head_of(
+                meta=meta,
+                address=address,
+                title=title,
+                description=description,
+                data=data,
+            ),
             title=title,
+            description=description,
         )
     return pages
 
