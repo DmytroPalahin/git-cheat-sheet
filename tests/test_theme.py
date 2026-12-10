@@ -7,6 +7,7 @@ width of a page and the behaviour of site.js were checked by hand, see the pull 
 
 import json
 import re
+import textwrap
 import unicodedata
 from urllib.parse import unquote
 
@@ -750,6 +751,87 @@ def test_the_chapter_being_read_is_told_by_more_than_its_colour() -> None:
 def test_a_link_in_a_sentence_is_underlined() -> None:
     """Told from the text around it by its colour alone, it was missed by who does not see the colour."""
     assert rule(css=SCREEN, selector=".content a")["text-decoration"] == "underline"
+
+
+def moving(css: str) -> list[tuple[str, str, int]]:
+    """What a style sheet moves, outside any @media: a selector, transition or animation, and where.
+
+    A rule that only says when or how long, animation-delay for one, counts as the motion it times.
+    """
+    found: list[tuple[str, str, int]] = []
+    for written in re.finditer(
+        pattern=r"(?m)^(?P<selectors>[^\s@/{}][^@/{}]*?) \{(?P<body>[^}]*)\}",
+        string=css,
+    ):
+        given: dict[str, str] = rule(css=f"it {{{written['body']}}}", selector="it")
+        for kind in ("transition", "animation"):
+            values: list[str] = [
+                value for name, value in given.items() if name.startswith(kind)
+            ]
+            if values and values != ["none"]:
+                found += [
+                    (name.strip(), kind, written.start())
+                    for name in written["selectors"].split(sep=",")
+                ]
+    return found
+
+
+def test_what_a_style_sheet_moves_is_found() -> None:
+    css = """
+.ring::before {
+  transition: box-shadow 0.15s;
+}
+
+.line,
+.dot {
+  animation-delay: 1s;
+}
+
+.still {
+  animation: none;
+  width: 3s;
+}
+
+@media (hover: none) {
+  .inside {
+    transition: opacity 1s;
+  }
+}
+"""
+    assert [(selector, kind) for selector, kind, _ in moving(css=css)] == [
+        (".ring::before", "transition"),
+        (".line", "animation"),
+        (".dot", "animation"),
+    ]
+
+
+def test_nothing_moves_for_a_reader_who_asked_for_less_motion() -> None:
+    """Nor for the browser that takes a picture of the website, which asks for less motion too.
+
+    The ring of the theme in use still grew when a picture was taken, now and then: the same website
+    gave another file. A motion added to the style sheet and not stopped here would do it again.
+    """
+    found: list[tuple[str, str, int]] = moving(css=SCREEN)
+    assert (".swatch::before", "transition") in [
+        (selector, kind) for selector, kind, _ in found
+    ]
+    still: str = textwrap.dedent(text=media(css=SCREEN, query=STILL))
+    for selector, kind, _ in found:
+        assert declared(css=still, selector=selector)[kind] == "none"
+    # of two rules for one selector the later one wins: the block comes after all that moves
+    assert SCREEN.index(f"@media {STILL}") > max(place for _, _, place in found)
+    assert SCREEN.count(f"@media {STILL}") == 1
+    # a motion inside another @media block is not read above: there is none
+    written: list[str] = re.findall(
+        pattern=r"(?m)^ +(?:transition|animation)[a-z-]*: (?!none)", string=SCREEN
+    )
+    assert len(written) == len(
+        re.findall(
+            pattern=r"(?m)^  (?:transition|animation)[a-z-]*: (?!none)", string=SCREEN
+        )
+    )
+    assert not moving(css=BASE)
+    assert not re.search(pattern=r"transition|animation", string=BASE)
 
 
 def test_the_drawing_of_the_top_is_whole_without_its_animation() -> None:
