@@ -16,7 +16,7 @@ from __future__ import annotations
 import argparse
 from dataclasses import dataclass
 import datetime as dt
-from functools import cache
+from functools import cache, partial
 import html
 import json
 import os
@@ -774,11 +774,75 @@ def framed(
     )
 
 
+def chapters_at(document: Document) -> dict[str, Chapter]:
+    """Each chapter of a document, by the address of its page."""
+    return dict(zip(addresses(), document.chapters(), strict=True))
+
+
+def title_link(found: re.Match[str], *, address: str) -> str:
+    """A title as a link to the page at an address, with the arrow that says it is one.
+
+    The arrow stays on the line of the last word: a browser ends a line before a drawing even
+    after a space that does not break, so the two are in one piece that does not wrap. A last word
+    that holds a tag is left alone, and the arrow follows the title as it can.
+    """
+    start, space, last = found["title"].rpartition(" ")
+    if "<" in last or ">" in last:
+        start, space, last = found["title"], "", ""
+    return (
+        f'{found["open"]}<a href="{address}/">{start}{space}'
+        f'<span class="end">{last}{ARROW_RIGHT}</span></a>{found["close"]}'
+    )
+
+
+def titles_linked(content: str, *, chapters: dict[str, Chapter]) -> str:
+    """The text of the whole cheat sheet, where the title of each chapter leads to its page.
+
+    The label above the title of the appendix stays out of the link.
+    """
+    for address, chapter in chapters.items():
+        title: re.Pattern[str] = re.compile(
+            pattern=(
+                rf'(?P<open><h[12]\b[^>]*\bid="{re.escape(pattern=chapter.heading.anchor)}"[^>]*>'
+                r'(?:<span class="part-label">[^<]*</span>)?)'
+                r"(?P<title>.*?)(?P<close></h[12]>)"
+            ),
+            flags=re.DOTALL,
+        )
+        content, found = title.subn(
+            repl=partial(title_link, address=address), string=content
+        )
+        if found != 1:
+            raise ValueError(
+                f"the title of «{address}» is {found} times in the text: one leads to its page"
+            )
+    return content
+
+
+def pages_named(
+    language: Language, chapters: dict[str, Chapter]
+) -> list[dict[str, str]]:
+    """What the cheat sheet holds, for a machine: each chapter an article, at the address of its page."""
+    return [
+        {
+            "@type": "TechArticle",
+            "@id": article_id(language=language, address=address),
+            "name": plain(markup=chapter.heading.html),
+            "url": f"{SITE_URL}{site_path(language=language, address=address)}",
+        }
+        for address, chapter in chapters.items()
+    ]
+
+
 def screen_html(meta: Meta) -> str:
     """The page of the whole cheat sheet in a language."""
     labels: dict[str, str] = meta.language.labels
     document: Document = document_for(language=meta.language)
-    content: str = GLYPH.sub(repl=r"\g<open>", string=document.render())
+    chapters: dict[str, Chapter] = chapters_at(document=document)
+    content: str = titles_linked(
+        content=GLYPH.sub(repl=r"\g<open>", string=document.render()),
+        chapters=chapters,
+    )
     title, description = search_result(meta=meta, content=content)
     main: str = f"""  <main id="{MAIN_ID}">
     <section class="hero">
@@ -805,10 +869,7 @@ def screen_html(meta: Meta) -> str:
             data=structured_data(
                 meta=meta,
                 description=description,
-                parts=sections_of(
-                    headings=document.toc(),
-                    page=f"{SITE_URL}{site_path(language=meta.language)}",
-                ),
+                parts=pages_named(language=meta.language, chapters=chapters),
             ),
         ),
         title=title,
@@ -885,19 +946,21 @@ def chapter_pages(meta: Meta) -> dict[str, str]:
     """
     labels: dict[str, str] = meta.language.labels
     document: Document = document_for(language=meta.language)
-    chapters: dict[str, Chapter] = dict(
-        zip(addresses(), document.chapters(), strict=True)
-    )
+    chapters: dict[str, Chapter] = chapters_at(document=document)
     headings: list[Heading | None] = [
         None,
         *(chapter.heading for chapter in chapters.values()),
         None,
     ]
-    whole: str = f'<p class="toc-whole"><a href="../">{esc(text=labels["whole"])}{ARROW_RIGHT}</a></p>\n'
     pages: dict[str, str] = {}
     for index, (address, chapter) in enumerate(chapters.items(), start=1):
         links: dict[str, str] = links_from(chapters=chapters, here=address)
         title, description = chapter_result(meta=meta, chapter=chapter)
+        # the whole cheat sheet opens at this chapter: who leaves the page keeps their place
+        whole: str = (
+            f'<p class="toc-whole"><a href="../#{esc(text=chapter.heading.anchor)}">'
+            f"{esc(text=labels['whole'])}{ARROW_RIGHT}</a></p>\n"
+        )
         data: str = structured_data(
             meta=meta,
             description=description,

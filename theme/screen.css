@@ -320,7 +320,9 @@ body.screen {
 
 .button svg,
 .more svg,
-.toc-whole svg {
+.toc-whole svg,
+.content h2 a svg,
+.part-title a svg {
   width: 0.9em;
   height: 0.9em;
   fill: none;
@@ -718,6 +720,33 @@ main {
 
 .part-title + h2 {
   margin-top: 3rem;
+}
+
+/* in the whole cheat sheet the title of a chapter leads to the page of that chapter. It keeps the
+   look of a title: the arrow after it says that it is a link */
+.content h2 a,
+.content .part-title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* the last word of the title and the arrow: a line never starts with the arrow alone */
+.content h2 a .end,
+.part-title a .end {
+  white-space: nowrap;
+}
+
+.content h2 a svg,
+.part-title a svg {
+  width: 0.5em;
+  height: 0.5em;
+  margin-left: 0.3em;
+  color: var(--muted);
+}
+
+.content h2 a:hover svg,
+.part-title a:hover svg {
+  color: var(--accent-text);
 }
 
 /* ---- a chapter on a page of its own ----

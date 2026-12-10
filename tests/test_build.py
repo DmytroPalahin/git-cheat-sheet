@@ -11,6 +11,7 @@ import pytest
 
 from tools import PUBLISHED, REPO_URL, ROOT, SITE_URL, build
 from tools.build import (
+    ARROW_RIGHT,
     COMMAND_CELL,
     SITEMAP_NAME,
     SITEMAP_NAMESPACE,
@@ -21,16 +22,20 @@ from tools.build import (
     build_site,
     chapter_pages,
     chapter_result,
+    chapters_at,
     commands_of,
     document_for,
     links_from,
     main,
     meta_for,
     plain,
+    print_html,
     project_version,
     screen_html,
     site_path,
     structured_data,
+    title_of,
+    titles_linked,
     version,
 )
 from tools.languages import LANGUAGES, Language
@@ -375,18 +380,18 @@ def test_the_contents_of_the_page_of_a_chapter_lead_to_the_pages(
 ) -> None:
     pages: dict[str, str] = chapters_of(language=language)
     found: list[str] = list(pages)
-    for index, page in enumerate(pages.values()):
+    chapters = document_for(language=language).chapters()
+    for index, (page, chapter) in enumerate(zip(pages.values(), chapters, strict=True)):
         start: int = page.index('<nav class="sidebar"')
         contents: str = page[start : page.index("</nav>", start)]
-        # first, the way to the whole cheat sheet: the page of the language
-        assert '<p class="toc-whole"><a href="../">' in contents
-        lines: list[tuple[str, str]] = [
-            (state, href)
-            for state, href in re.findall(
-                pattern=r'<a(?P<state>[^>]*) href="(?P<href>[^"#]*)">', string=contents
-            )
-            if href != "../"
-        ]
+        # first, the way to the whole cheat sheet, which opens at this chapter
+        assert (
+            f'<p class="toc-whole"><a href="../#{chapter.heading.anchor}">' in contents
+        )
+        # then a line for each chapter: its page, without a fragment
+        lines: list[tuple[str, str]] = re.findall(
+            pattern=r'<a(?P<state>[^>]*) href="(?P<href>[^"#]*)">', string=contents
+        )
         assert [href for _, href in lines] == [f"../{address}/" for address in found]
         # the chapters before it are read, it is the page, the others are to come
         assert [state for state, _ in lines] == [
@@ -528,22 +533,126 @@ def test_a_page_describes_itself_to_a_search_engine(language: Language) -> None:
 @pytest.mark.parametrize(
     argnames="language", argvalues=LANGUAGES, ids=lambda language: language.code
 )
-def test_the_chapters_a_page_names_are_anchors_it_has(language: Language) -> None:
-    page: str = screen_page(language=language)
-    address: str = SITE_URL + site_path(language=language)
-    chapters: object = described(page=page)["TechArticle"]["hasPart"]
-    assert isinstance(chapters, list)
-    assert len(chapters) == len(re.findall(pattern=r'<li><a href="#', string=page)) + 1
-    for chapter in chapters:
-        assert chapter["url"].startswith(f"{address}#")
-        anchor: str = chapter["url"].removeprefix(f"{address}#")
-        assert f' id="{anchor}"' in page
+def test_the_chapters_a_page_names_are_the_pages_of_its_chapters(
+    language: Language,
+) -> None:
+    named: object = described(page=screen_page(language=language))["TechArticle"][
+        "hasPart"
+    ]
+    assert isinstance(named, list)
+    pages: dict[str, str] = chapters_of(language=language)
+    assert len(named) == len(pages)
+    for chapter, (address, page) in zip(named, pages.items(), strict=True):
+        # the article that page describes itself as, under the same name and at the same address
+        article: dict[str, object] = described(page=page)["TechArticle"]
+        assert chapter == {
+            "@type": "TechArticle",
+            "@id": article["@id"],
+            "name": article["headline"],
+            "url": article["url"],
+        }
+        assert chapter["url"] == SITE_URL + site_path(
+            language=language, address=address
+        )
         # the words of the heading: no tag, no entity, no emoji in front
         name: str = chapter["name"]
         assert name
         assert "<" not in name
         assert "&amp;" not in name
         assert name[0].isalnum() or name[0] == "."
+
+
+@pytest.mark.parametrize(
+    argnames="language", argvalues=LANGUAGES, ids=lambda language: language.code
+)
+def test_the_title_of_a_chapter_leads_to_its_page(language: Language) -> None:
+    """In the whole cheat sheet: the one link a search engine follows from a chapter to its page."""
+    page: str = screen_page(language=language)
+    found: dict[str, build.Chapter] = chapters_at(
+        document=document_for(language=language)
+    )
+    *chapters, (guide, appendix) = found.items()
+    for address, chapter in chapters:
+        heading = chapter.heading
+        start, space, last = title_of(heading=heading).rpartition(" ")
+        # the last word and the arrow are one piece: a line never starts with the arrow alone
+        assert (
+            f'<h2 id="{heading.anchor}" data-num="{heading.number}">'
+            f'<a href="{address}/">{start}{space}<span class="end">{last}{ARROW_RIGHT}</span></a></h2>'
+        ) in page
+        assert last
+        assert "<" not in last
+    # the label above the title of the appendix is no part of the link
+    assert re.search(
+        pattern=(
+            rf'<h1 class="part-title" id="{re.escape(pattern=appendix.heading.anchor)}">'
+            rf'<span class="part-label">[^<]+</span><a href="{guide}/">[^<]+<span class="end">[^<]+<svg'
+        ),
+        string=page,
+    )
+    # a chapter of the appendix has no page of its own, and a heading under a chapter neither
+    titles = r"(?s)<h(?P<level>[1-6])\b[^>]*>(?:<span[^>]*>[^<]*</span>)?<a href="
+    assert re.findall(pattern=titles, string=page) == [
+        *["2"] * len(chapters),
+        "1",
+    ]
+    assert len(appendix.sections) > 0
+    # paper has no link to follow: the documents the PDFs are printed from keep their titles
+    printed: str = print_html(
+        meta=meta_for(language=language, release="v9.9.9", date="2026-01-01")
+    )
+    assert not re.search(pattern=titles, string=printed)
+
+
+@pytest.mark.parametrize(
+    argnames=("title", "linked"),
+    argvalues=[
+        ("Stash", '<span class="end">Stash{arrow}</span>'),
+        ("Tags &amp; releases", 'Tags &amp; <span class="end">releases{arrow}</span>'),
+        # cut at its last space, the tag would be in two pieces
+        (
+            'The file <code class="name">.gitignore</code>',
+            'The file <code class="name">.gitignore</code><span class="end">{arrow}</span>',
+        ),
+    ],
+    ids=["one word", "words", "a tag at the end"],
+)
+def test_the_arrow_of_a_title_stays_with_its_last_word(title: str, linked: str) -> None:
+    english: Language = LANGUAGES[0]
+    found: dict[str, build.Chapter] = chapters_at(
+        document=document_for(language=english)
+    )
+    address, chapter = next(iter(found.items()))
+    others: str = "".join(
+        f'<h2 id="{other.heading.anchor}">Another</h2>\n'
+        for other in list(found.values())[1:]
+    )
+    text: str = f'<h2 id="{chapter.heading.anchor}" data-num="01">{title}</h2>\n'
+    assert titles_linked(content=text + others, chapters=found).startswith(
+        f'<h2 id="{chapter.heading.anchor}" data-num="01"><a href="{address}/">'
+        f"{linked.format(arrow=ARROW_RIGHT)}</a></h2>\n"
+    )
+
+
+def test_a_title_that_is_not_once_in_the_text_is_refused() -> None:
+    english: Language = LANGUAGES[0]
+    found: dict[str, build.Chapter] = chapters_at(
+        document=document_for(language=english)
+    )
+    title = '<h2 id="{anchor}" data-num="01">A chapter</h2>\n'
+    text: str = "".join(
+        title.format(anchor=chapter.heading.anchor) for chapter in found.values()
+    )
+    linked: str = titles_linked(content=text, chapters=found)
+    assert linked.count(
+        f'">A <span class="end">chapter{ARROW_RIGHT}</span></a></h2>'
+    ) == len(found)
+    first: str = title.format(anchor=next(iter(found.values())).heading.anchor)
+    for wrong, times in ((text.replace(first, ""), 0), (text + first, 2)):
+        with pytest.raises(
+            expected_exception=ValueError, match=f"is {times} times in the text"
+        ):
+            titles_linked(content=wrong, chapters=found)
 
 
 def test_a_page_names_its_translations() -> None:

@@ -148,13 +148,18 @@ def rule(css: str, selector: str) -> dict[str, str]:
 
 
 def declared(css: str, selector: str) -> dict[str, str]:
-    """Every declaration given to exactly that selector, alone or the last of a list: the last one wins."""
+    """Every declaration given to exactly that selector, alone or in a list, outside any @media.
+
+    The rules are read in their order: of two that set one property, the last one wins.
+    """
     found: dict[str, str] = {}
     for written in re.finditer(
-        pattern=rf"(?m)^[ ]*{re.escape(pattern=selector)} \{{(?P<body>[^}}]*)\}}",
+        pattern=r"(?m)^(?P<selectors>[^\s@/{}][^@/{}]*?) \{(?P<body>[^}]*)\}",
         string=css,
     ):
-        found |= rule(css=written[0], selector=selector)
+        if selector in [name.strip() for name in written["selectors"].split(sep=",")]:
+            alone: str = f"{selector} {{{written['body']}}}"
+            found |= rule(css=alone, selector=selector)
     assert found, f"no rule for {selector}"
     return found
 
@@ -206,9 +211,18 @@ def test_the_helpers_read_a_style_sheet() -> None:
     assert body(css=css, selector="a") == "\n  color: red;\n"
     assert mix(colour="#000000", share=0.5, under=WHITE) == "#808080"
     assert mix(colour="#ff0000", share=0, under=WHITE) == WHITE
-    twice = "a,\nb {\n  color: red;\n}\n\nb {\n  margin: 0;\n  color: blue;\n}\n"
-    assert rule(css=twice, selector="b") == {"color": "red"}
-    assert declared(css=twice, selector="b") == {"color": "blue", "margin": "0"}
+    twice = (
+        "a,\nb {\n  color: red;\n  width: 1px;\n}\n\nb,\nc {\n  margin: 0;\n  color: blue;\n}\n"
+        "\n@media print {\n  b {\n    color: black;\n  }\n}\n"
+    )
+    assert rule(css=twice, selector="b") == {"color": "red", "width": "1px"}
+    # first or last of a list, the last rule wins; a rule of a @media block is another matter
+    assert declared(css=twice, selector="b") == {
+        "color": "blue",
+        "width": "1px",
+        "margin": "0",
+    }
+    assert declared(css=twice, selector="a") == {"color": "red", "width": "1px"}
 
 
 def test_the_top_bar_takes_two_rows_on_a_phone() -> None:
@@ -564,7 +578,15 @@ def test_the_website_leaves_out_the_emoji_of_a_title(language: Language) -> None
     meta: build.Meta = meta_for(language=language, release="v9.9.9", date="2026-01-01")
     titles = r"<h[23]\b[^>]*>(.*?)</h[23]>"
     printed: list[str] = re.findall(pattern=titles, string=print_html(meta=meta))
-    shown: list[str] = re.findall(pattern=titles, string=screen_html(meta=meta))
+    # the title of a chapter leads to its page: the words are those of the link
+    shown: list[str] = [
+        re.sub(
+            pattern=r'^<a href="[^"]+">(.*)<span class="end">(.*)<svg.*</a>$',
+            repl=r"\1\2",
+            string=title,
+        )
+        for title in re.findall(pattern=titles, string=screen_html(meta=meta))
+    ]
     assert len(shown) == len(printed)
     with_one: list[str] = [title for title in printed if symbol(title=title)]
     assert len(with_one) > len(printed) // 2
@@ -692,6 +714,26 @@ def test_the_page_of_a_chapter_marks_it_without_the_script() -> None:
     english: Language = LANGUAGES[0]
     page: str = chapters_of(language=english)["stash"]
     assert page.count(' class="active" aria-current="page" href="../stash/"') == 1
+
+
+def test_a_title_that_is_a_link_is_drawn_as_a_title() -> None:
+    """In the whole cheat sheet the title of a chapter leads to its page, and an arrow says so."""
+    for selector in (".content h2 a", ".content .part-title a"):
+        assert declared(css=SCREEN, selector=selector) == {
+            "color": "inherit",
+            "text-decoration": "none",
+        }
+    # a link of the text is underlined by a rule that comes first, and is no stronger
+    assert SCREEN.index("\n.content a {") < SCREEN.index("\n.content .part-title a {")
+    for selector in (".content h2 a .end", ".part-title a .end"):
+        # a line never starts with the arrow alone: it does not leave the last word of the title
+        assert declared(css=SCREEN, selector=selector) == {"white-space": "nowrap"}
+    for selector in (".content h2 a svg", ".part-title a svg"):
+        arrow: dict[str, str] = declared(css=SCREEN, selector=selector)
+        # drawn as the other arrows of the page, at the height of a small letter of the title
+        assert (arrow["fill"], arrow["stroke"]) == ("none", "currentColor")
+        assert (arrow["width"], arrow["height"]) == ("0.5em", "0.5em")
+        assert arrow["color"] == "var(--muted)"
 
 
 def test_the_chapter_being_read_is_told_by_more_than_its_colour() -> None:
