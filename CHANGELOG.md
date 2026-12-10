@@ -17,8 +17,11 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
   test now runs the target, in a repository made for it, for each answer it gives.
 - `make screenshot` draws the same picture from the same website every time. Chrome took its picture as
   soon as the page was loaded, now and then while the ring of the theme in use was still appearing: 2
-  drawings of the dark picture out of 40 were another file. The picture is now taken of a page at rest,
-  and so is the social preview, drawn the same way. The pictures of the repository do not change.
+  drawings of the dark picture out of 40 were another file. Chrome now asks the page for less motion,
+  for the social preview too, and the website then moves nothing. The pictures of the repository do not
+  change.
+- Website: for a reader who asked the system for less motion, the ring of the theme in use and the copy
+  button of a command are there at once. Only the drawing of the top of the page was stopped for them.
 
 ## [1.3.0] - 2026-12-10
 
