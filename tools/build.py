@@ -523,75 +523,89 @@ def structured_data(meta: Meta, document: Document, *, description: str) -> str:
     return f'<script type="application/ld+json">\n{written}\n    </script>'
 
 
-def screen_html(meta: Meta) -> str:
+def way_up(language: Language) -> str:
+    """From a page, the way back to the root of the website."""
+    return "../" * site_path(language=language).count("/")
+
+
+def download_link(meta: Meta) -> str:
+    """The pill that gives the PDF of the language of a page."""
+    language: Language = meta.language
+    pdf: str = f"{way_up(language=language)}downloads/{language.pdf_name}"
+    return f'<a class="button" href="{pdf}">{esc(text=language.labels["download"])}{ARROW_DOWN}</a>'
+
+
+def top_bar(meta: Meta) -> str:
+    """The bar of a page: the cheat sheet, its languages, the themes and the PDF."""
     language: Language = meta.language
     labels: dict[str, str] = language.labels
-    up: str = "../" if site_path(language=language) else ""
-    document: Document = document_for(language=language)
-    content: str = GLYPH.sub(repl=r"\g<open>", string=document.render())
-    title, description = search_result(meta=meta, content=content)
+    up: str = way_up(language=language)
     nav: str = "\n".join(
         f'<a href="{up}{site_path(language=other)}" hreflang="{other.code}" lang="{other.code}"'
         f"{' aria-current="page"' if other is language else ''}>{esc(text=other.name)}</a>"
         for other in LANGUAGES
     )
-    pdf: str = f"{up}downloads/{language.pdf_name}"
     swatches: str = "\n".join(
         f'    <button type="button" class="swatch" data-theme="{name}" aria-pressed="false"'
         f' aria-label="{esc(text=labels[name])}" title="{esc(text=labels[name])}"></button>'
         for name in SITE_THEMES
     )
-    download: str = (
-        f'<a class="button" href="{pdf}">{esc(text=labels["download"])}{ARROW_DOWN}</a>'
-    )
-    body: str = f"""<a class="skip" href="#{MAIN_ID}">{esc(text=labels["skip"])}</a>
-<header class="topbar">
+    return f"""<header class="topbar">
   <a class="brand" href="{up}{site_path(language=language)}">{MARK}{esc(text=meta.title)}</a>
   <nav aria-label="{esc(text=labels["languages"])}">{nav}</nav>
   <div class="themes" role="group" aria-label="{esc(text=labels["theme"])}" hidden>
 {swatches}
   </div>
-  {download}
-</header>
-<div class="layout">
-  <nav class="sidebar" aria-label="{esc(text=labels["contents"])}">
+  {download_link(meta=meta)}
+</header>"""
+
+
+def side_bar(labels: dict[str, str], *, items: str) -> str:
+    """The contents beside the text: a line of script closes them on a narrow screen, before the text is drawn."""
+    return f"""  <nav class="sidebar" aria-label="{esc(text=labels["contents"])}">
     <details open>
       <summary class="toc-title">{esc(text=labels["contents"])}</summary>
-{toc_items(document=document, glyphs=False)}
+{items}
     </details>
     <script>document.currentScript.previousElementSibling.open = !matchMedia("{NARROW}").matches;</script>
-  </nav>
-  <main id="{MAIN_ID}">
-    <section class="hero">
-      <h1>{esc(text=meta.title)}</h1>
-      <p class="lead">{esc(text=meta.tagline)}</p>
-      <div class="actions">
-        {download}
-        <a class="more" href="{REPO_URL}">{esc(text=labels["source"])}{ARROW_RIGHT}</a>
-      </div>
-      {history()}
-      <p class="meta"><span>{esc(text=labels["version"])} {esc(text=meta.version)} ·</span> <span>{esc(text=labels["updated"])} {esc(text=meta.date)} ·</span> <span>Git {esc(text=GIT_VERSION)}</span></p>
-    </section>
-    <div class="content">
-{content}
-    </div>
-    <footer class="site-footer"><a href="{REPO_URL}">{esc(text=REPO_URL.removeprefix("https://"))}</a>
-      · <a href="{REPO_URL}/blob/main/LICENSE">{esc(text=labels["license"])}</a>
-      · <a href="{REPO_URL}/blob/main/CHANGELOG.md">{esc(text=meta.version)}</a></footer>
-  </main>
-</div>"""
+  </nav>"""
+
+
+def site_footer(meta: Meta) -> str:
+    """The last line of a page: the repository, the licence, and the version with what changed in it."""
+    return f"""<footer class="site-footer"><a href="{REPO_URL}">{esc(text=REPO_URL.removeprefix("https://"))}</a>
+      · <a href="{REPO_URL}/blob/main/LICENSE">{esc(text=meta.language.labels["license"])}</a>
+      · <a href="{REPO_URL}/blob/main/CHANGELOG.md">{esc(text=meta.version)}</a></footer>"""
+
+
+def head_of(meta: Meta, *, data: str) -> str:
+    """What a page says of itself before its text: the theme to take, its address, its translations,
+    what a shared link shows, and what a machine reads (data)."""
     alternates: str = "\n".join(
         f'    <link rel="alternate" hreflang="{other.code}" href="{SITE_URL}{site_path(language=other)}">'
         for other in LANGUAGES
     )
     # a search engine may show the image of the page large, in a feed of recommendations as well
-    head: str = f"""{stored_theme()}
+    return f"""{stored_theme()}
     <meta name="robots" content="max-image-preview:large">
-    <link rel="canonical" href="{SITE_URL}{site_path(language=language)}">
+    <link rel="canonical" href="{SITE_URL}{site_path(language=meta.language)}">
 {alternates}
     <link rel="alternate" hreflang="x-default" href="{SITE_URL}">
 {shared_link(meta=meta)}
-    {structured_data(meta=meta, document=document, description=description)}"""
+    {data}"""
+
+
+def framed(
+    meta: Meta, *, side: str, main: str, head: str, title: str, description: str
+) -> str:
+    """A page of the website: the top bar, the contents beside the text, and the script."""
+    labels: dict[str, str] = meta.language.labels
+    body: str = f"""<a class="skip" href="#{MAIN_ID}">{esc(text=labels["skip"])}</a>
+{top_bar(meta=meta)}
+<div class="layout">
+{side}
+{main}
+</div>"""
     script: str = f"<script>\n{read_theme('site.js')}\n</script>"
     attrs: str = f'data-copy="{esc(text=labels["copy"])}" data-copied="{esc(text=labels["copied"])}"'
     return page(
@@ -603,6 +617,41 @@ def screen_html(meta: Meta) -> str:
         description=description,
         head=head,
         body_attrs=attrs,
+    )
+
+
+def screen_html(meta: Meta) -> str:
+    """The page of the whole cheat sheet in a language."""
+    labels: dict[str, str] = meta.language.labels
+    document: Document = document_for(language=meta.language)
+    content: str = GLYPH.sub(repl=r"\g<open>", string=document.render())
+    title, description = search_result(meta=meta, content=content)
+    main: str = f"""  <main id="{MAIN_ID}">
+    <section class="hero">
+      <h1>{esc(text=meta.title)}</h1>
+      <p class="lead">{esc(text=meta.tagline)}</p>
+      <div class="actions">
+        {download_link(meta=meta)}
+        <a class="more" href="{REPO_URL}">{esc(text=labels["source"])}{ARROW_RIGHT}</a>
+      </div>
+      {history()}
+      <p class="meta"><span>{esc(text=labels["version"])} {esc(text=meta.version)} ·</span> <span>{esc(text=labels["updated"])} {esc(text=meta.date)} ·</span> <span>Git {esc(text=GIT_VERSION)}</span></p>
+    </section>
+    <div class="content">
+{content}
+    </div>
+    {site_footer(meta=meta)}
+  </main>"""
+    return framed(
+        meta=meta,
+        side=side_bar(labels=labels, items=toc_items(document=document, glyphs=False)),
+        main=main,
+        head=head_of(
+            meta=meta,
+            data=structured_data(meta=meta, document=document, description=description),
+        ),
+        title=title,
+        description=description,
     )
 
 
