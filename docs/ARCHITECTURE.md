@@ -20,7 +20,8 @@ For day-to-day contribution steps, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ### Non-goals
 
-- A static-site generator with themes, plugins and search. The website is one page per language.
+- A static-site generator with themes, plugins and search. The website is the cheat sheet on one page
+  per language, and a page for each of its chapters.
 - Covering every Git option. The reference manual does that; the cheat sheet picks what people need.
 - Supporting Git versions older than a few years. Minimum versions are mentioned when a command is recent.
 
@@ -78,7 +79,7 @@ flowchart LR
     H --> SC["screen HTML<br/>theme/screen.css"]
     PR --> C["headless Chrome<br/>--print-to-pdf"]
     C --> PDF["dist/pdf/*.pdf"]
-    SC --> SITE["dist/site/<br/>en · fr · ru · uk"]
+    SC --> SITE["dist/site/<br/>en · fr · ru · uk<br/>and a page per chapter"]
     PDF --> SITE
 ```
 
@@ -124,7 +125,19 @@ flowchart LR
    the build writes `sitemap.xml`, their addresses and the date they print, for the search engines. For
    them too, a page has a title and a description that fit a result, and a JSON-LD block (schema.org)
    that says what the text does not: a technical article about Git, its language, dates and licence, its
-   PDF, its chapters with their anchors, and its translations.
+   PDF, the pages of its chapters, and its translations.
+7. **A page for each chapter.** A search engine indexes an address, not an anchor: beside the whole cheat
+   sheet, each chapter has a page of its own, and the appendix one page for its seven chapters. The same
+   document is cut at each chapter (`Document.chapters()`), after both passes, so a chapter is rendered
+   from the tokens of the whole text and cannot differ from it. On its page the title of the chapter is
+   the first heading, and each heading under it goes one level up. The address is the words of the
+   English title, in every language: `/stash/`, `/fr/stash/`. A link of the text to another chapter
+   leads to the page of that chapter. The contents lead to the pages: the chapters before the page are
+   commits already made, the page is `HEAD`, without the script; at the end stand the chapter before and
+   the next one. A page names its own address as the canonical one and the same chapter in each language,
+   has a description made of the Git commands of the chapter, and is in the sitemap. In the whole cheat
+   sheet the title of a chapter leads to its page; from there, *All on one page* opens the cheat sheet
+   at that chapter. The PDFs know nothing of these pages.
 
 ## 🌍 Languages and translation checks
 

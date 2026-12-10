@@ -46,6 +46,12 @@ LANGUAGES: tuple[Language, ...] = (
             "paper": "Paper",
             "dark": "Dark",
             "skip": "Skip to the content",
+            # the page of a chapter: the way to the whole cheat sheet, then, at its end, the chapter
+            # before and the next one, and the name of these two links
+            "whole": "All on one page",
+            "previous": "Previous",
+            "next": "Next",
+            "neighbours": "Other chapters",
             "appendix": "Appendix",
             "version": "Version",
             "updated": "Updated",
@@ -63,6 +69,11 @@ LANGUAGES: tuple[Language, ...] = (
             "headline": "{title}: commands, workflows, recovery and a PDF",
             "summary": "{commands}+ Git commands with a copy button, from the first commit to history surgery. "
             "Free, in {languages} languages, with a PDF to print.",
+            # the description of the page of a chapter: its Git commands, which end their list
+            # themselves, with a full stop or with «…»; then the one of a chapter without a command
+            "chapter_summary": "{chapter} — {commands} "
+            "Each command with a copy button, in a free Git cheat sheet in {languages} languages.",
+            "chapter_plain": "{chapter}: a chapter of a free Git cheat sheet in {languages} languages, with a copy button on each command and a PDF to print.",
         },
     ),
     Language(
@@ -80,6 +91,12 @@ LANGUAGES: tuple[Language, ...] = (
             "paper": "Papier",
             "dark": "Sombre",
             "skip": "Aller au contenu",
+            # the page of a chapter: the way to the whole cheat sheet, then, at its end, the chapter
+            # before and the next one, and the name of these two links
+            "whole": "Tout sur une page",
+            "previous": "Précédent",
+            "next": "Suivant",
+            "neighbours": "Autres chapitres",
             "appendix": "Annexe",
             "version": "Version",
             "updated": "Mis à jour",
@@ -97,6 +114,11 @@ LANGUAGES: tuple[Language, ...] = (
             "headline": "{title} : commandes, workflows, récupération et PDF",
             "summary": "{commands}+ commandes Git avec un bouton de copie, du premier commit à la chirurgie de l'historique. "
             "Gratuit, en {languages} langues, avec un PDF à imprimer.",
+            # the description of the page of a chapter: its Git commands, which end their list
+            # themselves, with a full stop or with «…»; then the one of a chapter without a command
+            "chapter_summary": "{chapter} — {commands} "
+            "Chaque commande avec un bouton de copie, dans un aide-mémoire Git gratuit en {languages} langues.",
+            "chapter_plain": "{chapter} : un chapitre d'un aide-mémoire Git gratuit en {languages} langues, avec un bouton de copie sur chaque commande et un PDF à imprimer.",
         },
     ),
     Language(
@@ -114,6 +136,12 @@ LANGUAGES: tuple[Language, ...] = (
             "paper": "Бумага",
             "dark": "Тёмная",
             "skip": "Перейти к содержимому",
+            # the page of a chapter: the way to the whole cheat sheet, then, at its end, the chapter
+            # before and the next one, and the name of these two links
+            "whole": "Всё на одной странице",
+            "previous": "Назад",
+            "next": "Далее",
+            "neighbours": "Другие главы",
             "appendix": "Приложение",
             "version": "Версия",
             "updated": "Обновлено",
@@ -131,6 +159,11 @@ LANGUAGES: tuple[Language, ...] = (
             "headline": "{title}: команды, сценарии, восстановление и PDF",
             "summary": "{commands}+ команд Git, копируются одним нажатием: от первого коммита до правки "
             "истории. Бесплатно, на {languages} языках, есть PDF для печати.",
+            # the description of the page of a chapter: its Git commands, which end their list
+            # themselves, with a full stop or with «…»; then the one of a chapter without a command
+            "chapter_summary": "{chapter} — {commands} "
+            "Каждая команда копируется одним нажатием: бесплатная шпаргалка по Git на {languages} языках.",
+            "chapter_plain": "{chapter}: глава бесплатной шпаргалки по Git на {languages} языках. Команды копируются одним нажатием, есть PDF для печати.",
         },
     ),
     Language(
@@ -148,6 +181,12 @@ LANGUAGES: tuple[Language, ...] = (
             "paper": "Папір",
             "dark": "Темна",
             "skip": "Перейти до вмісту",
+            # the page of a chapter: the way to the whole cheat sheet, then, at its end, the chapter
+            # before and the next one, and the name of these two links
+            "whole": "Шпаргалка на одній сторінці",
+            "previous": "Назад",
+            "next": "Далі",
+            "neighbours": "Інші розділи",
             "appendix": "Додаток",
             "version": "Версія",
             "updated": "Оновлено",
@@ -165,6 +204,11 @@ LANGUAGES: tuple[Language, ...] = (
             "headline": "{title}: команди, сценарії, відновлення та PDF",
             "summary": "{commands}+ команд Git із кнопкою копіювання: від першого коміту до правки історії. "
             "Безкоштовно, {languages} мовами, з PDF для друку.",
+            # the description of the page of a chapter: its Git commands, which end their list
+            # themselves, with a full stop or with «…»; then the one of a chapter without a command
+            "chapter_summary": "{chapter} — {commands} "
+            "Кожна команда з кнопкою копіювання: безкоштовна шпаргалка з Git {languages} мовами.",
+            "chapter_plain": "{chapter}: розділ безкоштовної шпаргалки з Git {languages} мовами. Команди з кнопкою копіювання, є PDF для друку.",
         },
     ),
 )

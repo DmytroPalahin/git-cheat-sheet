@@ -1,6 +1,7 @@
 /* Website: three themes, the top bar, the contents as a commit graph, the page and its copy buttons.
    Quiet on purpose: system fonts, one neutral palette, groups without borders. The orange of Git is
-   kept for one thing at a time: the chapter being read, the last commit of a drawing. */
+   kept for one thing at a time: the chapter being read, the last commit of a drawing.
+   A chapter also has a page of its own: the same bar and contents around its text alone. */
 
 /* ---- themes ----
    Light is the palette below; Paper and Dark replace its colours. A reader picks one with the swatches
@@ -318,7 +319,10 @@ body.screen {
 }
 
 .button svg,
-.more svg {
+.more svg,
+.toc-whole svg,
+.content h2 a svg,
+.part-title a svg {
   width: 0.9em;
   height: 0.9em;
   fill: none;
@@ -496,6 +500,18 @@ body.screen {
 
 .toc-part a.active {
   color: var(--accent-text);
+}
+
+/* on the page of a chapter: the way to the whole cheat sheet, before the first commit of the line */
+.toc-whole {
+  margin: 0 0 0.9rem;
+}
+
+.toc-whole a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  color: var(--note);
 }
 
 main {
@@ -706,6 +722,74 @@ main {
   margin-top: 3rem;
 }
 
+/* in the whole cheat sheet the title of a chapter leads to the page of that chapter. It keeps the
+   look of a title: the arrow after it says that it is a link */
+.content h2 a,
+.content .part-title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* the last word of the title and the arrow: a line never starts with the arrow alone */
+.content h2 a .end,
+.part-title a .end {
+  white-space: nowrap;
+}
+
+.content h2 a svg,
+.part-title a svg {
+  width: 0.5em;
+  height: 0.5em;
+  margin-left: 0.3em;
+  color: var(--muted);
+}
+
+.content h2 a:hover svg,
+.part-title a:hover svg {
+  color: var(--accent-text);
+}
+
+/* ---- a chapter on a page of its own ----
+   Its title is the first heading of the page, under its number as the appendix is under its label.
+   Each heading below is one level up: a `h2` there is a `h3` of the whole cheat sheet, and is drawn
+   as one. The appendix keeps its levels, and its chapters their numbers. */
+
+.chapter {
+  padding-top: clamp(2.5rem, 7vw, 5rem);
+}
+
+.chapter h1 {
+  margin: 0 0 1.6rem;
+  padding: 0;
+  color: var(--ink);
+  font-size: clamp(2rem, 5vw, 3.2rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.06;
+  border-top: 0;
+}
+
+.chapter h1[data-num]::before {
+  content: attr(data-num);
+  display: block;
+  margin-bottom: 0.9rem;
+  color: var(--accent-text);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.content.chapter h2:not([data-num]) {
+  margin: 2.4rem 0 0.7rem;
+  padding: 0;
+  font-size: 1.25rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  border-top: 0;
+}
+
 /* code in a sentence: a quiet chip. An address or a path breaks where the line ends, and never
    widens the page */
 .content :not(pre) > code {
@@ -896,6 +980,52 @@ table.commands tr:hover .copy,
   display: none;
 }
 
+/* ---- the end of the page of a chapter: the chapter before on the left, the next one on the right ---- */
+
+.pager {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.5rem;
+  margin-top: 4.5rem;
+  padding-top: 1.6rem;
+  border-top: 1px solid var(--line);
+}
+
+.pager a {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  color: var(--ink);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.pager a:hover {
+  color: var(--note);
+  text-decoration: none;
+}
+
+.pager .next {
+  grid-column: 2;
+  align-items: flex-end;
+  text-align: right;
+}
+
+.pager .way {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.pager .num {
+  margin-right: 0.55em;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
 .site-footer {
   margin-top: 5rem;
   padding: 1.6rem 0 0;
@@ -1023,6 +1153,17 @@ table.commands tr:hover .copy,
     color: var(--muted);
   }
 
+  /* half of a phone does not hold a title of two long words, «Переписывание истории»: it widened
+     the page. The chapter before and the next one take a row each */
+  .pager {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.2rem;
+  }
+
+  .pager .next {
+    grid-column: 1;
+  }
+
   /* a table keeps the room it had before the text of the page grew: fewer of them scroll sideways */
   .table-wrap table {
     font-size: 0.84em;
@@ -1038,6 +1179,7 @@ table.commands tr:hover .copy,
 @media print {
   .topbar,
   .sidebar,
+  .pager,
   .history,
   .copy {
     display: none;

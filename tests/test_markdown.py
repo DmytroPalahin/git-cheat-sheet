@@ -1,12 +1,20 @@
 from html import unescape
 from html.parser import HTMLParser
+from itertools import pairwise
+from pathlib import Path
 import re
 from typing import TYPE_CHECKING
 
 import pytest
 
 from tools import REPO_URL, ROOT
-from tools.build import meta_for, print_html, screen_html
+from tools.build import (
+    chapter_pages,
+    document_for,
+    meta_for,
+    print_html,
+    screen_html,
+)
 from tools.languages import LANGUAGES, Language
 from tools.markdown import (
     LONG_WORD,
@@ -23,9 +31,11 @@ from tools.markdown import (
 
 if TYPE_CHECKING:
     from tools.build import Meta
-    from tools.markdown import Heading
+    from tools.markdown import Chapter, Heading
 
 TAG: re.Pattern[str] = re.compile(pattern=r"<[^>]+>")
+# a tag that opens or closes a heading, and its level
+HEADING_TAG: re.Pattern[str] = re.compile(pattern=r"<(?P<close>/?)h(?P<level>[1-6])\b")
 # commands with what a renderer could spoil: a quoted space, a character HTML escapes, two programs
 COMMANDS: tuple[str, ...] = (
     "git switch -c <branch> origin/<branch>",
@@ -244,6 +254,86 @@ def test_chapters_are_numbered_and_the_guide_is_an_appendix(language: Language) 
     assert sum(heading.level == 1 for heading in toc) == 1
 
 
+def lowered(markup: str) -> str:
+    """Each heading one level down: a chapter as the whole document writes it."""
+    return HEADING_TAG.sub(
+        repl=lambda tag: f"<{tag['close']}h{int(tag['level']) + 1}", string=markup
+    )
+
+
+def test_a_document_cut_into_chapters_holds_the_same_text(language: Language) -> None:
+    *cheat_sheet, guide = document_for(language=language).chapters()
+    parts: tuple[str, str] = (
+        "\n" + "".join(lowered(markup=chapter.html) for chapter in cheat_sheet),
+        guide.html,
+    )
+    assert document_for(language=language).render() == "\n".join(
+        f'<section class="part">{part}\n</section>' for part in parts
+    )
+
+
+def test_a_chapter_is_the_first_heading_of_its_page(language: Language) -> None:
+    for chapter in document_for(language=language).chapters():
+        levels: list[int] = [
+            int(tag["level"])
+            for tag in HEADING_TAG.finditer(string=chapter.html)
+            if not tag["close"]
+        ]
+        assert levels[0] == 1
+        assert levels.count(1) == 1
+        # below it, no level is left out
+        assert all(lower - upper <= 1 for upper, lower in pairwise(levels))
+        # every anchor of the page, the one of its first heading first
+        assert chapter.anchors[0] == chapter.heading.anchor
+        assert list(chapter.anchors) == re.findall(
+            pattern=r' id="([^"]+)"', string=chapter.html
+        )
+
+
+def test_the_appendix_is_one_page_with_its_chapters(language: Language) -> None:
+    document: Document = document_for(language=language)
+    chapters: list[Chapter] = document.chapters()
+    *cheat_sheet, guide = chapters
+    assert [chapter.heading.number for chapter in cheat_sheet] == [
+        f"{number:02d}" for number in range(1, len(cheat_sheet) + 1)
+    ]
+    assert not any(chapter.sections for chapter in cheat_sheet)
+    assert guide.heading.level == 1
+    assert guide.sections
+    assert [section.number for section in guide.sections] == [
+        f"A{number}" for number in range(1, len(guide.sections) + 1)
+    ]
+    # each line of the contents is a page, or a chapter of the appendix
+    assert [heading.anchor for heading in document.toc()] == [
+        heading.anchor
+        for chapter in chapters
+        for heading in (chapter.heading, *chapter.sections)
+    ]
+
+
+def test_a_document_is_rendered_and_cut_in_any_order(language: Language) -> None:
+    rendered_first: Document = document_for(language=language)
+    whole: str = rendered_first.render()
+    cut_first: Document = document_for(language=language)
+    chapters: list[Chapter] = cut_first.chapters()
+    assert cut_first.render() == whole
+    assert rendered_first.chapters() == chapters
+    # the contents need no call before them
+    assert document_for(language=language).toc() == rendered_first.toc()
+
+
+def test_text_before_the_first_chapter_is_refused(tmp_path: Path) -> None:
+    source: Path = tmp_path / "sheet.md"
+    source.write_text(
+        data="<!-- start:content -->\nA word first.\n\n## One\n<!-- end:content -->\n",
+        encoding="utf-8",
+    )
+    document = Document(labels={})
+    document.add(source=source)
+    with pytest.raises(expected_exception=ValueError, match="before its first chapter"):
+        document.chapters()
+
+
 def test_callouts_are_rendered(language: Language) -> None:
     page: str = print_html(
         meta=meta_for(language=language, release="v9.9.9", date="2026-01-01")
@@ -269,11 +359,9 @@ def test_print_and_screen_pages(language: Language) -> None:
 
 def test_languages_are_named_without_flags(language: Language) -> None:
     flag: re.Pattern[str] = re.compile(pattern="[\U0001f1e6-\U0001f1ff]")
-    assert not flag.search(
-        string=screen_html(
-            meta=meta_for(language=language, release="v9.9.9", date="2026-01-01")
-        )
-    )
+    meta: Meta = meta_for(language=language, release="v9.9.9", date="2026-01-01")
+    for page in (screen_html(meta=meta), *chapter_pages(meta=meta).values()):
+        assert not flag.search(string=page)
     for path in language.sources:
         assert not flag.search(string=path.read_text(encoding="utf-8")), path.name
 
@@ -286,7 +374,12 @@ def test_pages_link_the_project_instead_of_naming_a_person(language: Language) -
     assert copyright_line is not None
     holder: str = copyright_line[1]
     meta: Meta = meta_for(language=language, release="v9.9.9", date="2026-01-01")
-    for page in (print_html(meta=meta), screen_html(meta=meta)):
+    pages: list[str] = [
+        print_html(meta=meta),
+        screen_html(meta=meta),
+        *chapter_pages(meta=meta).values(),
+    ]
+    for page in pages:
         assert holder not in page
         assert 'name="author"' not in page
         assert f'<a href="{REPO_URL}">github.com/' in page

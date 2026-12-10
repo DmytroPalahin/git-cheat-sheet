@@ -20,6 +20,8 @@ from tools.build import (
     MARK_PATH,
     SITE_THEMES,
     THEME_KEY,
+    addresses,
+    chapter_pages,
     document_for,
     icon_address,
     meta_for,
@@ -145,6 +147,23 @@ def rule(css: str, selector: str) -> dict[str, str]:
     return {name.strip(): value.strip() for name, value in declarations}
 
 
+def declared(css: str, selector: str) -> dict[str, str]:
+    """Every declaration given to exactly that selector, alone or in a list, outside any @media.
+
+    The rules are read in their order: of two that set one property, the last one wins.
+    """
+    found: dict[str, str] = {}
+    for written in re.finditer(
+        pattern=r"(?m)^(?P<selectors>[^\s@/{}][^@/{}]*?) \{(?P<body>[^}]*)\}",
+        string=css,
+    ):
+        if selector in [name.strip() for name in written["selectors"].split(sep=",")]:
+            alone: str = f"{selector} {{{written['body']}}}"
+            found |= rule(css=alone, selector=selector)
+    assert found, f"no rule for {selector}"
+    return found
+
+
 def chosen(theme: str) -> str:
     """The selector of the palette of a theme a reader picked."""
     return f':root[data-theme="{theme}"]'
@@ -192,6 +211,18 @@ def test_the_helpers_read_a_style_sheet() -> None:
     assert body(css=css, selector="a") == "\n  color: red;\n"
     assert mix(colour="#000000", share=0.5, under=WHITE) == "#808080"
     assert mix(colour="#ff0000", share=0, under=WHITE) == WHITE
+    twice = (
+        "a,\nb {\n  color: red;\n  width: 1px;\n}\n\nb,\nc {\n  margin: 0;\n  color: blue;\n}\n"
+        "\n@media print {\n  b {\n    color: black;\n  }\n}\n"
+    )
+    assert rule(css=twice, selector="b") == {"color": "red", "width": "1px"}
+    # first or last of a list, the last rule wins; a rule of a @media block is another matter
+    assert declared(css=twice, selector="b") == {
+        "color": "blue",
+        "width": "1px",
+        "margin": "0",
+    }
+    assert declared(css=twice, selector="a") == {"color": "red", "width": "1px"}
 
 
 def test_the_top_bar_takes_two_rows_on_a_phone() -> None:
@@ -547,7 +578,15 @@ def test_the_website_leaves_out_the_emoji_of_a_title(language: Language) -> None
     meta: build.Meta = meta_for(language=language, release="v9.9.9", date="2026-01-01")
     titles = r"<h[23]\b[^>]*>(.*?)</h[23]>"
     printed: list[str] = re.findall(pattern=titles, string=print_html(meta=meta))
-    shown: list[str] = re.findall(pattern=titles, string=screen_html(meta=meta))
+    # the title of a chapter leads to its page: the words are those of the link
+    shown: list[str] = [
+        re.sub(
+            pattern=r'^<a href="[^"]+">(.*)<span class="end">(.*)<svg.*</a>$',
+            repl=r"\1\2",
+            string=title,
+        )
+        for title in re.findall(pattern=titles, string=screen_html(meta=meta))
+    ]
     assert len(shown) == len(printed)
     with_one: list[str] = [title for title in printed if symbol(title=title)]
     assert len(with_one) > len(printed) // 2
@@ -573,6 +612,128 @@ def test_the_website_leaves_out_the_emoji_of_a_title(language: Language) -> None
     assert quiet == re.findall(
         pattern=in_contents, string=toc_items(document=document, glyphs=False)
     )
+
+
+def chapters_of(language: Language) -> dict[str, str]:
+    return chapter_pages(
+        meta=meta_for(language=language, release="v9.9.9", date="2026-01-01")
+    )
+
+
+@pytest.mark.parametrize(
+    argnames="language", argvalues=LANGUAGES, ids=lambda language: language.code
+)
+def test_the_page_of_a_chapter_leaves_out_the_emoji_of_a_title(
+    language: Language,
+) -> None:
+    whole: str = screen_html(
+        meta=meta_for(language=language, release="v9.9.9", date="2026-01-01")
+    )
+    titles = r"(?s)<h[1-6]\b[^>]*>(.*?)</h[1-6]>"
+    in_contents = r'<span class="t">(.*?)</span>'
+    shown: list[str] = []
+    for page in chapters_of(language=language).values():
+        shown += re.findall(pattern=titles, string=page)
+        named: list[str] = re.findall(pattern=in_contents, string=page)
+        # the lines of the contents, then the chapter before and the next one
+        assert named
+        assert not [title for title in named if symbol(title=title)]
+    assert not [title for title in shown if symbol(title=title)]
+    # every title of the whole cheat sheet but the one of its top, which is no chapter
+    assert len(shown) == len(re.findall(pattern=titles, string=whole)) - 1
+
+
+def test_a_heading_is_drawn_the_same_on_the_page_of_its_chapter() -> None:
+    """There the chapter is the first heading, and each heading under it is one level up."""
+    whole: dict[str, str] = declared(css=SCREEN, selector=".content h3")
+    alone: dict[str, str] = rule(
+        css=SCREEN, selector=".content.chapter h2:not([data-num])"
+    )
+    for name in ("margin", "font-size", "font-weight", "letter-spacing"):
+        assert alone[name] == whole[name], name
+    assert alone["line-height"] == rule(css=BASE, selector=".content h3")["line-height"]
+    # it takes nothing of a chapter of the whole cheat sheet, also a `h2`: no line, no room above it
+    assert (alone["padding"], alone["border-top"]) == ("0", "0")
+    # a chapter of the appendix keeps its number on its page, and with it the look of a chapter
+    pages: dict[str, str] = chapters_of(language=LANGUAGES[0])
+    numbered = r"<h2\b[^>]*\bdata-num="
+    assert re.search(pattern=numbered, string=pages[addresses()[-1]])
+    assert "<h2 " in pages["setup-configuration"]
+    assert not re.search(pattern=numbered, string=pages["setup-configuration"])
+
+
+def test_the_number_of_a_chapter_is_drawn_as_the_label_of_the_appendix() -> None:
+    """Above the title of a page: the number of the chapter, or the word «Appendix»."""
+    number: dict[str, str] = rule(css=SCREEN, selector=".chapter h1[data-num]::before")
+    label: dict[str, str] = rule(css=BASE, selector=".part-label") | rule(
+        css=SCREEN, selector=".part-label"
+    )
+    assert number["content"] == "attr(data-num)"
+    for name in (
+        "display",
+        "margin-bottom",
+        "color",
+        "font-family",
+        "font-size",
+        "font-weight",
+        "letter-spacing",
+    ):
+        assert number[name] == label[name], name
+    # both titles are the first heading of a page: one size, and no line above
+    title: dict[str, str] = rule(css=SCREEN, selector=".chapter h1")
+    part: dict[str, str] = rule(css=SCREEN, selector=".part-title")
+    for name in ("font-size", "font-weight", "letter-spacing", "line-height"):
+        assert title[name] == part[name], name
+    assert title["border-top"] == "0"
+
+
+def test_the_chapter_before_and_the_next_one_take_a_row_each_on_a_phone() -> None:
+    """Side by side, a title of two long words widened the page at 320 px."""
+    one_column = "minmax(0, 1fr)"
+    assert (
+        rule(css=SCREEN, selector=".pager")["grid-template-columns"]
+        == f"{one_column} {one_column}"
+    )
+    phone: str = media(css=SCREEN, query=PHONE)
+    assert rule(css=phone, selector=".pager")["grid-template-columns"] == one_column
+    assert rule(css=SCREEN, selector=".pager .next")["grid-column"] == "2"
+    assert rule(css=phone, selector=".pager .next")["grid-column"] == "1"
+    # paper has no link to follow
+    printed: str = media(css=SCREEN, query="print")
+    assert "  .pager,\n" in printed
+
+
+def test_the_page_of_a_chapter_marks_it_without_the_script() -> None:
+    """The contents say which page is read; the script keeps that line in sight, and follows nothing."""
+    assert "const here = sidebar.querySelector('[aria-current=\"page\"]');" in SCRIPT
+    assert "    if (here) keep(here);\n" in SCRIPT
+    # the lines that follow a reader are anchors of the page itself: a page of a chapter has none
+    assert "sidebar.querySelectorAll(\"a[href^='#']\")" in SCRIPT
+    assert "    if (!headings.length) return;\n" in SCRIPT
+    # the line of the page is drawn as the chapter being read
+    english: Language = LANGUAGES[0]
+    page: str = chapters_of(language=english)["stash"]
+    assert page.count(' class="active" aria-current="page" href="../stash/"') == 1
+
+
+def test_a_title_that_is_a_link_is_drawn_as_a_title() -> None:
+    """In the whole cheat sheet the title of a chapter leads to its page, and an arrow says so."""
+    for selector in (".content h2 a", ".content .part-title a"):
+        assert declared(css=SCREEN, selector=selector) == {
+            "color": "inherit",
+            "text-decoration": "none",
+        }
+    # a link of the text is underlined by a rule that comes first, and is no stronger
+    assert SCREEN.index("\n.content a {") < SCREEN.index("\n.content .part-title a {")
+    for selector in (".content h2 a .end", ".part-title a .end"):
+        # a line never starts with the arrow alone: it does not leave the last word of the title
+        assert declared(css=SCREEN, selector=selector) == {"white-space": "nowrap"}
+    for selector in (".content h2 a svg", ".part-title a svg"):
+        arrow: dict[str, str] = declared(css=SCREEN, selector=selector)
+        # drawn as the other arrows of the page, at the height of a small letter of the title
+        assert (arrow["fill"], arrow["stroke"]) == ("none", "currentColor")
+        assert (arrow["width"], arrow["height"]) == ("0.5em", "0.5em")
+        assert arrow["color"] == "var(--muted)"
 
 
 def test_the_chapter_being_read_is_told_by_more_than_its_colour() -> None:
@@ -705,6 +866,37 @@ def test_a_page_can_be_read_with_a_keyboard_and_a_screen_reader(
         f'<details open>\n      <summary class="toc-title">{labels["contents"]}</summary>'
         in body
     )
+
+
+@pytest.mark.parametrize(
+    argnames="language", argvalues=LANGUAGES, ids=lambda language: language.code
+)
+def test_the_page_of_a_chapter_can_be_read_with_a_keyboard_and_a_screen_reader(
+    language: Language,
+) -> None:
+    labels: dict[str, str] = language.labels
+    for page in chapters_of(language=language).values():
+        body_of_page: str = page[page.index("<body") :]
+        first: re.Match[str] | None = re.search(
+            pattern=r"<a [^>]*>[^<]*</a>", string=body_of_page
+        )
+        assert first
+        assert first[0] == f'<a class="skip" href="#{MAIN_ID}">{labels["skip"]}</a>'
+        assert f'<main id="{MAIN_ID}">' in body_of_page
+        # each list of links says what it is, in the language of the page
+        assert re.findall(
+            pattern=r'<nav [^>]*aria-label="([^"]*)"', string=body_of_page
+        ) == [labels["languages"], labels["contents"], labels["neighbours"]]
+        # one line of the contents is the page; the top bar names its language the same way
+        assert body_of_page.count(' aria-current="page"') == 2
+        # the contents are open without the script, and closed by it before a phone draws the text
+        assert (
+            f'<details open>\n      <summary class="toc-title">{labels["contents"]}</summary>'
+            in body_of_page
+        )
+        assert body_of_page.index("</details>\n    <script>") < body_of_page.index(
+            f'<main id="{MAIN_ID}">'
+        )
 
 
 def test_every_language_has_every_label() -> None:
