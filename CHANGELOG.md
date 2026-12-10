@@ -10,10 +10,18 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
 
 ### Added
 
+- Website: a page for each chapter, beside the cheat sheet on one page, which stays as it is. A search
+  engine indexes an address, not an anchor: a chapter can now be a result of its own. 22 pages in each
+  language, at an address made of the words of the English title, `/stash/` and `/fr/stash/`. A page
+  has its own title, a description that names the Git commands of the chapter, its address as the
+  canonical one, and the same chapter in the other languages. Its contents lead from page to page, and
+  its end to the chapter before and to the next one. In the cheat sheet the title of a chapter leads to
+  its page; from there, *All on one page* opens the cheat sheet at that chapter. The sitemap lists the
+  92 pages. The PDFs do not change.
 - Website: a page describes itself to a search engine. A JSON-LD block, with the words of schema.org,
   says that it is a technical article about Git, in which language, since when and under which licence,
-  where its PDF is, which anchors are its chapters and which pages translate it. The author is the
-  project: a page still names no person.
+  where its PDF is, which pages are its chapters and which pages translate it. The page of a chapter
+  says which cheat sheet it is a part of. The author is the project: a page still names no person.
 - Website: a title and a description written for a result of a search, `Git Cheat Sheet: commands,
   workflows, recovery and a PDF` instead of `Git Cheat Sheet`. The description names the number of
   commands, which the build counts, the languages and the PDF. A shared link keeps the short title and
