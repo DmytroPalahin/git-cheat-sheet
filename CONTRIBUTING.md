@@ -538,7 +538,7 @@ A release is a pull request like any other change, then a tag on its merge commi
    ```bash
    git switch main && git pull
    git log -1                                    # the merge commit of the release, and nothing after it
-   make release-check VERSION=X.Y.Z              # the version, its notes, a commit of main
+   make release-check VERSION=X.Y.Z              # the version and its notes, committed, on main
    git tag -s vX.Y.Z -m "Git Cheat Sheet X.Y.Z"
    git push origin vX.Y.Z
    ```
@@ -551,7 +551,9 @@ A release is a pull request like any other change, then a tag on its merge commi
 A release tag cannot be moved or deleted afterwards ([ruleset](#-branch-and-tag-rules)): run
 `make release-check` before `git tag`. It says whether `pyproject.toml` is at that version, whether
 `CHANGELOG.md` has its notes, and whether HEAD is a commit of `main`; the *Release* workflow runs it again
-before it builds anything. A tag on the wrong commit stays, and the fix gets the next patch version. The
+before it builds anything. It reads the two files in the folder, and a tag names HEAD: it first refuses
+when one of them has a change that is not committed, staged or not. Another file of the folder does not
+stop it. A tag on the wrong commit stays, and the fix gets the next patch version. The
 same holds when a check of the release run fails: nothing is published, and the next version carries the
 fix.
 
@@ -598,6 +600,7 @@ A check that fails prints a line that starts with `✗` or `error:`, and `make` 
 | `make test` fails: `… is pinned to 'v8', not to a commit hash` | an action was added or updated by tag: write its commit hash and keep the version in a comment. `gh api repos/<owner>/<action>/commits/<tag> --jq .sha` gives the hash |
 | A pull request cannot be merged: "This branch is out-of-date with the base branch" | `main` received a commit after the branch was created: `gh pr update-branch`, or the button **Update branch**, then wait for `CI` again. With several pull requests of Dependabot open, merge one, update the next, and so on |
 | A pull request cannot be merged: "Commits must have verified signatures" | a commit of the branch is not signed, or GitHub does not know its key ([Signed commits](#signed-commits)): sign the commits again (`git rebase --exec 'git commit --amend --no-edit -S' main`, then `git push --force-with-lease`). "Squash and merge" does not help, the rule reads the commits of the branch; the owner can merge with the bypass |
+| `make release-check` answers `✗ pyproject.toml or CHANGELOG.md has changes that are not committed` | the target reads the two files in the folder, and a tag names HEAD: the version it would accept is not in a commit yet. Commit them on the branch of the release, merge it, then run the target again on `main` |
 | After a tag, **Publish the release** is skipped | a job of CI failed on the tagged commit, and nothing was published. The tag stays: correct `main` through a pull request and release the next patch version |
 | **Publish the release** failed: the tag is on GitHub, without a release | after a network error, **Re-run failed jobs** is enough. A mistake in the workflow cannot be corrected for that tag, whose run reads the workflow of its own commit: release the next patch version |
 | The website still prints the former version after a release | the *Pages* run that the release starts failed or is still running: see the **Actions** tab, or start it again with `gh workflow run pages.yml --ref main` |
