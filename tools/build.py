@@ -40,6 +40,8 @@ SITEMAP_NAME = "sitemap.xml"
 SITEMAP_NAMESPACE = "http://www.sitemaps.org/schemas/sitemap/0.9"
 # the anchor of the text of a page, where its first link leads past the top bar and the contents
 MAIN_ID = "main"
+# below this width the contents are a block above the text (screen.css), closed until asked for
+NARROW = "(max-width: 960px)"
 # a smaller file is an empty or broken PDF, not the cheat sheet
 MIN_PDF_BYTES = 10_000
 MARGIN_FONT = (
@@ -329,6 +331,7 @@ def screen_html(meta: Meta) -> str:
       <summary class="toc-title">{esc(text=labels["contents"])}</summary>
 {toc_items(document=document)}
     </details>
+    <script>document.currentScript.previousElementSibling.open = !matchMedia("{NARROW}").matches;</script>
   </nav>
   <main id="{MAIN_ID}">
     <section class="hero">
