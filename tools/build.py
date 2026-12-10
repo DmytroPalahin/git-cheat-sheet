@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 from dataclasses import dataclass
 import datetime as dt
+from functools import cache
 import html
 import json
 import os
@@ -45,6 +46,7 @@ from tools.markdown import (
     read_source,
     strip_leading_emoji,
 )
+from tools.slug import slugify
 from tools.social import THEMES, image_of, png_size
 
 THEME: Path = ROOT / "theme"
@@ -380,8 +382,11 @@ def stored_theme() -> str:
     )
 
 
-def site_path(language: Language) -> str:
-    return "" if language is LANGUAGES[0] else f"{language.code}/"
+def site_path(language: Language, address: str = "") -> str:
+    """Where a page is under the root of the website: the cheat sheet of a language, or one of its chapters."""
+    return ("" if language is LANGUAGES[0] else f"{language.code}/") + (
+        f"{address}/" if address else ""
+    )
 
 
 def shared_link(meta: Meta) -> str:
@@ -433,6 +438,28 @@ def plain(markup: str) -> str:
     return strip_leading_emoji(
         text=html.unescape(s=TAG.sub(repl="", string=markup)).strip()
     )
+
+
+def address_of(title: str) -> str:
+    """The address of a page, from the words of its title: lower case, one hyphen between two of them."""
+    return re.sub(pattern=r"-+", repl="-", string=slugify(text=title)).strip("-")
+
+
+@cache
+def addresses() -> tuple[str, ...]:
+    """The address of the page of each chapter: the words of its English title, in every language.
+
+    An address is a promise: a link on another website and a result of a search engine lead to it.
+    """
+    found: tuple[str, ...] = tuple(
+        address_of(title=plain(markup=chapter.heading.html))
+        for chapter in document_for(language=LANGUAGES[0]).chapters()
+    )
+    # what the root of the website already holds beside its pages
+    taken: set[str] = {language.code for language in LANGUAGES} | {"downloads", ""}
+    if len(set(found)) < len(found) or taken.intersection(found):
+        raise ValueError(f"two pages would have one address: {', '.join(found)}")
+    return found
 
 
 def article_id(language: Language) -> str:

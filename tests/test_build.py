@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 import datetime as dt
 import html
 import json
@@ -12,6 +13,8 @@ from tools.build import (
     COMMAND_CELL,
     SITEMAP_NAME,
     SITEMAP_NAMESPACE,
+    address_of,
+    addresses,
     article_id,
     build_date,
     build_site,
@@ -25,6 +28,7 @@ from tools.build import (
     version,
 )
 from tools.languages import LANGUAGES, Language
+from tools.markdown import Document
 from tools.social import png_size
 
 META: re.Pattern[str] = re.compile(
@@ -41,6 +45,37 @@ STRUCTURED: re.Pattern[str] = re.compile(
 )
 RELEASE: re.Pattern[str] = re.compile(
     pattern=r"(?m)^## \[\d+\.\d+\.\d+\] - (?P<date>\d{4}-\d{2}-\d{2})$"
+)
+# The address of the page of each chapter, under the one of its language. Each was published: a link
+# on another website and a result of a search engine lead to it. A chapter that takes another title
+# takes another address, and this list then names the one that would be lost.
+PROMISED: tuple[str, ...] = (
+    "core-concepts",
+    "setup-configuration",
+    "create-or-clone-a-repository",
+    "stage-commit",
+    "compare-changes",
+    "browse-history",
+    "referring-to-commits",
+    "branches",
+    "merge-rebase-cherry-pick",
+    "remotes-synchronization",
+    "undo-recover",
+    "stash",
+    "tags-releases",
+    "rewrite-history",
+    "find-bugs",
+    "power-tools",
+    "gitignore-gitattributes",
+    "github-github-cli",
+    "workflows-best-practices",
+    "under-the-hood",
+    "resources",
+    "gitignore-gitattributes-the-complete-guide",
+)
+# what the root of the website holds beside its pages
+ROOT_NAMES: frozenset[str] = frozenset(
+    {"downloads", *(language.code for language in LANGUAGES)}
 )
 # what a result of a search shows before it cuts: a title, then a description
 TITLE_LIMIT = 60
@@ -124,6 +159,68 @@ def test_the_date_is_else_the_one_of_the_commit(
 def test_the_date_is_today_without_git(monkeypatch: pytest.MonkeyPatch) -> None:
     git_answers(monkeypatch=monkeypatch, answers={"log": None})
     assert build_date() == dt.datetime.now(tz=dt.UTC).date().isoformat()
+
+
+def test_an_address_is_the_words_of_a_title() -> None:
+    assert address_of(title="Merge, rebase & cherry-pick") == "merge-rebase-cherry-pick"
+    assert address_of(title=".gitignore & .gitattributes") == "gitignore-gitattributes"
+    assert address_of(title="Stash") == "stash"
+
+
+def test_an_address_once_published_is_kept() -> None:
+    lost: list[str] = [address for address in PROMISED if address not in addresses()]
+    assert not lost, f"links to these pages would lead nowhere: {lost}"
+
+
+def test_each_chapter_has_an_address_of_its_own() -> None:
+    found: tuple[str, ...] = addresses()
+    chapters: int = len(document_for(language=LANGUAGES[0]).chapters())
+    assert len(found) == len(set(found)) == chapters
+    for address in found:
+        # letters and digits, as an address is typed and read aloud
+        assert re.fullmatch(pattern=r"[a-z0-9]+(?:-[a-z0-9]+)*", string=address), (
+            address
+        )
+    assert not ROOT_NAMES.intersection(found)
+
+
+@pytest.fixture
+def addresses_worked_out_again() -> Iterator[None]:
+    """The addresses are worked out once for a build: a test that gives other chapters forgets them,
+    before it and after it."""
+    addresses.cache_clear()
+    yield
+    addresses.cache_clear()
+
+
+@pytest.mark.usefixtures("addresses_worked_out_again")
+@pytest.mark.parametrize(
+    argnames="titles",
+    argvalues=[("Stash", "Stash!"), ("Branches", "Downloads"), ("Stash", "🙈")],
+    ids=["twice", "a folder of the site", "no word"],
+)
+def test_two_pages_at_one_address_are_refused(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, titles: tuple[str, str]
+) -> None:
+    source: Path = tmp_path / "sheet.md"
+    chapters: str = "".join(f"## {title}\n\nA line.\n\n" for title in titles)
+    source.write_text(
+        data=f"<!-- start:content -->\n{chapters}<!-- end:content -->\n",
+        encoding="utf-8",
+    )
+    sheet = Document(labels={})
+    sheet.add(source=source)
+    monkeypatch.setattr(target=build, name="document_for", value=lambda **_: sheet)
+    with pytest.raises(expected_exception=ValueError, match="one address"):
+        addresses()
+
+
+def test_a_chapter_is_under_the_address_of_its_language() -> None:
+    english, french = LANGUAGES[:2]
+    assert site_path(language=english) == ""
+    assert site_path(language=english, address="stash") == "stash/"
+    assert site_path(language=french) == "fr/"
+    assert site_path(language=french, address="stash") == "fr/stash/"
 
 
 def test_the_site_has_one_page_per_language(tmp_path: Path) -> None:
