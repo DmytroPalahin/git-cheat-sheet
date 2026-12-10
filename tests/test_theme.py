@@ -315,9 +315,12 @@ def test_a_page_can_be_read_with_a_keyboard_and_a_screen_reader(
     assert first
     assert first[0] == f'<a class="skip" href="#{MAIN_ID}">{labels["skip"]}</a>'
     assert f'<main id="{MAIN_ID}">' in body
-    assert MAIN_ID not in {
-        heading.anchor for heading in document_for(language=language).toc()
-    }
+    # a document lists its chapters once it is rendered
+    document = document_for(language=language)
+    document.render()
+    anchors: set[str] = {heading.anchor for heading in document.toc()}
+    assert anchors
+    assert MAIN_ID not in anchors
     # each list of links says what it is, in the language of the page
     assert re.findall(pattern=r'<nav [^>]*aria-label="([^"]*)"', string=body) == [
         labels["languages"],
