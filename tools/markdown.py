@@ -356,8 +356,30 @@ class Part:
     local_anchors: dict[str, str] = field(default_factory=dict)
 
 
+@dataclass
+class Chapter:
+    """What a page of its own holds: a chapter, or a whole part that has a title."""
+
+    heading: Heading
+    html: str
+    # every anchor of the text, the one of the heading first
+    anchors: tuple[str, ...]
+    # the chapters of a part that is one page
+    sections: tuple[Heading, ...] = ()
+
+
+def raised(token: Token) -> Token:
+    """A heading one level up, any other token as it is."""
+    if token.type not in {"heading_open", "heading_close"}:
+        return token
+    return token.copy(tag=f"h{int(token.tag[1]) - 1}")
+
+
 class Document:
-    """Several Markdown files rendered as one HTML document with unique anchors and a table of contents."""
+    """Several Markdown files rendered as one HTML document with unique anchors and a table of contents.
+
+    The same files are also cut into chapters, each the text of a page of its own.
+    """
 
     def __init__(self, labels: dict[str, str]) -> None:
         self.labels = labels
@@ -365,6 +387,7 @@ class Document:
         self.slugger = Slugger()
         self.parts: list[Part] = []
         self.headings: list[Heading] = []
+        self._prepared = False
 
     def add(
         self, source: Path, *, number_prefix: str = "", title: str | None = None
@@ -496,26 +519,95 @@ class Document:
 
     # ---- render
 
-    def render(self) -> str:
+    def _prepare(self) -> None:
+        """Both passes, once: a document is rendered whole, cut into chapters, or both."""
+        if self._prepared:
+            return
         self._assign_anchors()
-        chunks: list[str] = []
         for part in self.parts:
             self._rewrite(part=part)
-            if part.title:
-                chunks.append(
-                    f'<section class="part"><h1 class="part-title" id="{part.anchor}">'
-                    f'<span class="part-label">{html.escape(s=self.labels["appendix"])}</span>'
-                    f"{html.escape(s=part.title)}</h1>"
-                )
-            else:
-                chunks.append('<section class="part">')
-            chunks.append(
-                self.parser.renderer.render(
-                    tokens=part.tokens, options=self.parser.options, env={}
-                )
-            )
+        self._prepared = True
+
+    def _written(self, tokens: list[Token]) -> str:
+        return self.parser.renderer.render(
+            tokens=tokens, options=self.parser.options, env={}
+        )
+
+    def _title(self, part: Part) -> str:
+        """The heading of a part that has a title: the appendix, under its label."""
+        return (
+            f'<h1 class="part-title" id="{part.anchor}">'
+            f'<span class="part-label">{html.escape(s=self.labels["appendix"])}</span>'
+            f"{html.escape(s=part.title or '')}</h1>"
+        )
+
+    def render(self) -> str:
+        self._prepare()
+        chunks: list[str] = []
+        for part in self.parts:
+            title: str = self._title(part=part) if part.title else ""
+            chunks.append(f'<section class="part">{title}')
+            chunks.append(self._written(tokens=part.tokens))
             chunks.append("</section>")
         return "\n".join(chunks)
 
     def toc(self) -> list[Heading]:
+        self._prepare()
         return [heading for heading in self.headings if heading.level <= CHAPTER_LEVEL]
+
+    def chapters(self) -> list[Chapter]:
+        """The document cut into pages: each chapter of a part, and a part with a title as a whole.
+
+        A page has one first heading. A chapter is the one of its page, so each of its headings moves
+        up by one level; a part with a title already has it.
+        """
+        self._prepare()
+        named: dict[str, Heading] = {
+            heading.anchor: heading for heading in self.headings
+        }
+        chapters: list[Chapter] = []
+        for part in self.parts:
+            anchors: list[str] = [
+                str(token.attrGet(name="id"))
+                for token in part.tokens
+                if token.type == "heading_open"
+            ]
+            starts: list[int] = [
+                index
+                for index, token in enumerate(part.tokens)
+                if token.type == "heading_open" and token.tag == f"h{CHAPTER_LEVEL}"
+            ]
+            if part.title:
+                chapters.append(
+                    Chapter(
+                        heading=named[part.anchor],
+                        html=f"{self._title(part=part)}\n{self._written(tokens=part.tokens)}",
+                        anchors=(part.anchor, *anchors),
+                        sections=tuple(
+                            named[str(part.tokens[index].attrGet(name="id"))]
+                            for index in starts
+                        ),
+                    )
+                )
+                continue
+            if part.tokens and starts[:1] != [0]:
+                raise ValueError(
+                    f"{part.source.name} has text before its first chapter: no page would hold it"
+                )
+            for start, end in zip(starts, [*starts[1:], len(part.tokens)], strict=True):
+                tokens: list[Token] = part.tokens[start:end]
+                own: list[str] = [
+                    str(token.attrGet(name="id"))
+                    for token in tokens
+                    if token.type == "heading_open"
+                ]
+                chapters.append(
+                    Chapter(
+                        heading=named[own[0]],
+                        html=self._written(
+                            tokens=[raised(token=token) for token in tokens]
+                        ),
+                        anchors=tuple(own),
+                    )
+                )
+        return chapters
