@@ -64,6 +64,8 @@ GIT_IS: tuple[str, ...] = (
     "https://www.wikidata.org/wiki/Q186055",
 )
 COMMAND_CELL = '<td class="cmd">'
+# a heading of the READMEs starts with an emoji, for GitHub and the PDFs: the website leaves it out
+GLYPH: re.Pattern[str] = re.compile(pattern=r"(?P<open>^|<h[1-6]\b[^>]*>)[^\s<>&\w]+\s")
 # The mark of the project: two commits on a line, and a branch whose last commit is orange. As the
 # icon of a tab it takes the ink of the system, light or dark.
 MARK_PATH = "M6 5.9v8.2M14 7.4C14 11 6 9.5 6 13"
@@ -216,23 +218,29 @@ def page(
     )
 
 
-def toc_items(document: Document, *, link_class: str = "") -> str:
-    """Chapters as <ol> lists; an appendix starts a new list under its own label."""
+def toc_items(document: Document, *, link_class: str = "", glyphs: bool = True) -> str:
+    """Chapters as <ol> lists; an appendix starts a new list under its own label.
+
+    Without glyphs, a title loses the emoji it starts with.
+    """
     labels: dict[str, str] = document.labels
     out: list[str] = ["<ol>"]
     for heading in document.toc():
+        title: str = (
+            heading.html if glyphs else GLYPH.sub(repl="", string=heading.html, count=1)
+        )
         if heading.level == 1:
             out.append("</ol>")
             out.append(
                 f'<p class="toc-part"><span>{esc(text=labels["appendix"])}</span>'
-                f'<a href="#{heading.anchor}">{heading.html}</a></p>'
+                f'<a href="#{heading.anchor}">{title}</a></p>'
             )
             out.append("<ol>")
             continue
         css_class: str = f' class="{link_class}"' if link_class else ""
         out.append(
             f'<li><a{css_class} href="#{heading.anchor}"><span class="num">{esc(text=heading.number)}</span>'
-            f'<span class="t">{heading.html}</span></a></li>'
+            f'<span class="t">{title}</span></a></li>'
         )
     out.append("</ol>")
     return "\n".join(out)
@@ -459,7 +467,7 @@ def screen_html(meta: Meta) -> str:
     labels: dict[str, str] = language.labels
     up: str = "../" if site_path(language=language) else ""
     document: Document = document_for(language=language)
-    content: str = document.render()
+    content: str = GLYPH.sub(repl=r"\g<open>", string=document.render())
     title, description = search_result(meta=meta, content=content)
     nav: str = "\n".join(
         f'<a href="{up}{site_path(language=other)}" hreflang="{other.code}" lang="{other.code}"'
@@ -469,15 +477,15 @@ def screen_html(meta: Meta) -> str:
     pdf: str = f"{up}downloads/{language.pdf_name}"
     body: str = f"""<a class="skip" href="#{MAIN_ID}">{esc(text=labels["skip"])}</a>
 <header class="topbar">
-  <a class="brand" href="{up}{site_path(language=language)}">📋 {esc(text=meta.title)}</a>
+  <a class="brand" href="{up}{site_path(language=language)}">{esc(text=meta.title)}</a>
   <nav aria-label="{esc(text=labels["languages"])}">{nav}</nav>
-  <a class="button" href="{pdf}">📄 {esc(text=labels["download"])}</a>
+  <a class="button" href="{pdf}">{esc(text=labels["download"])}</a>
 </header>
 <div class="layout">
   <nav class="sidebar" aria-label="{esc(text=labels["contents"])}">
     <details open>
       <summary class="toc-title">{esc(text=labels["contents"])}</summary>
-{toc_items(document=document)}
+{toc_items(document=document, glyphs=False)}
     </details>
     <script>document.currentScript.previousElementSibling.open = !matchMedia("{NARROW}").matches;</script>
   </nav>
@@ -486,8 +494,8 @@ def screen_html(meta: Meta) -> str:
       <h1>{esc(text=meta.title)}</h1>
       <p>{esc(text=meta.tagline)}</p>
       <div class="meta">
-        <a class="button" href="{pdf}">📄 {esc(text=labels["download"])}</a>
-        <a class="button ghost" href="{REPO_URL}">⭐ {esc(text=labels["source"])}</a>
+        <a class="button" href="{pdf}">{esc(text=labels["download"])}</a>
+        <a class="button ghost" href="{REPO_URL}">{esc(text=labels["source"])}</a>
         <span>{esc(text=labels["version"])} {esc(text=meta.version)} · {esc(text=labels["updated"])} {esc(text=meta.date)}</span>
       </div>
     </section>

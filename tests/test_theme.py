@@ -6,6 +6,7 @@ width of a page and the behaviour of site.js were checked by hand, see the pull 
 """
 
 import re
+import unicodedata
 from urllib.parse import unquote
 
 import pytest
@@ -17,7 +18,9 @@ from tools.build import (
     document_for,
     icon_address,
     meta_for,
+    print_html,
     screen_html,
+    toc_items,
 )
 from tools.languages import LANGUAGES, SOURCE, Language
 from tools.markdown import LONG_OPEN, LONG_WORD, WORD_OPEN
@@ -269,6 +272,47 @@ def test_the_icon_of_a_tab_is_the_mark_of_the_project() -> None:
     assert f'<link rel="icon" href="{address}">' in page
     # the orange of Git for the last commit
     assert f"fill='{LIGHT['--accent']}'" in ICON
+
+
+def symbol(title: str) -> bool:
+    """Whether a title starts with a picture: an emoji is a symbol, a letter or a dot is not."""
+    return unicodedata.category(title[0]) == "So"
+
+
+@pytest.mark.parametrize(
+    argnames="language", argvalues=LANGUAGES, ids=lambda language: language.code
+)
+def test_the_website_leaves_out_the_emoji_of_a_title(language: Language) -> None:
+    """GitHub and the PDFs keep the emoji a title starts with; the website is quieter."""
+    meta: build.Meta = meta_for(language=language, release="v9.9.9", date="2026-01-01")
+    titles = r"<h[23]\b[^>]*>(.*?)</h[23]>"
+    printed: list[str] = re.findall(pattern=titles, string=print_html(meta=meta))
+    shown: list[str] = re.findall(pattern=titles, string=screen_html(meta=meta))
+    assert len(shown) == len(printed)
+    with_one: list[str] = [title for title in printed if symbol(title=title)]
+    assert len(with_one) > len(printed) // 2
+    assert not [title for title in shown if symbol(title=title)]
+    # a title loses its emoji and the space after it, nothing else
+    assert [title.split(sep=" ", maxsplit=1)[1] for title in with_one] == [
+        title
+        for title, before in zip(shown, printed, strict=True)
+        if symbol(title=before)
+    ]
+    # the contents of the website name the chapters as its titles do; a document lists its chapters
+    # once it is rendered
+    document = document_for(language=language)
+    document.render()
+    in_contents = r'<span class="t">(.*?)</span>'
+    quiet: list[str] = re.findall(pattern=in_contents, string=screen_html(meta=meta))
+    loud: list[str] = re.findall(
+        pattern=in_contents, string=toc_items(document=document)
+    )
+    assert len(quiet) == len(loud) > 0
+    assert not [title for title in quiet if symbol(title=title)]
+    assert [title for title in loud if symbol(title=title)]
+    assert quiet == re.findall(
+        pattern=in_contents, string=toc_items(document=document, glyphs=False)
+    )
 
 
 @pytest.mark.parametrize(
