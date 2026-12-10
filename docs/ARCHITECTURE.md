@@ -48,7 +48,7 @@ For day-to-day contribution steps, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 │   ├── social.py                           the social preview: a screenshot of its page per theme
 │   ├── screenshot.py                       the picture of the READMEs: the built website, in two windows
 │   └── commit_msg.py                       commit-msg hook: Conventional Commits with optional emoji
-├── theme/                                  base.css (shared), print.css, screen.css (the three themes), site.js, page.html
+├── theme/                                  base.css (shared), print.css, screen.css (the two themes), site.js, page.html
 ├── social-preview/                         the image of a shared link: its page and one PNG per theme
 ├── tests/                                  pytest suite: the tools, real `git check-ignore` runs,
 │                                           the workflows, the rulesets, the links of the documents
@@ -107,20 +107,21 @@ flowchart LR
    mark adds no character: what a reader copies, or searches for, is the command.
 6. **Output.** The print page has a cover, a two-column table of contents and CSS paged-media margin boxes
    for running footers and page numbers. Headless Chrome prints it with a PDF outline (bookmarks). The
-   screen page adds the contents beside the text (a block that opens above it below 960 px), three
+   screen page adds the contents beside the text (a block that opens above it below 960 px), two
    themes, copy buttons, `hreflang` alternates and the image of a shared link. Below 640 px a command
    takes the width of the page and its description goes under it. It is read without the script too:
-   `theme/site.js` only adds the copy buttons and the swatches of the themes, folds the contents on a
+   `theme/site.js` only adds the copy buttons and the switch of the themes, folds the contents on a
    narrow screen and marks the current chapter. The contents are first closed by a line of script right
    under them, before a phone draws the text: closed at the end of the page, they moved every line
    already drawn. The website has a look of its own, in `theme/screen.css` alone: the fonts of the
    system, a neutral palette, groups without borders, and no emoji in a title (GitHub and the PDFs keep
    them). The orange of Git marks one thing at a time: the contents are drawn as a commit graph, where
-   the chapters already read are filled and the one being read is `HEAD`. A theme is a palette: Light,
-   Paper and Dark, each with a contrast of 4.5:1 or more for every colour of text on every surface it is
+   the chapters already read are filled and the one being read is `HEAD`. A theme is a palette: Light
+   and Dark, each with a contrast of 4.5:1 or more for every colour of text on every surface it is
    read on, which the tests compute. A page follows the system, light or dark, until a reader picks a
-   theme: the browser keeps the choice (`localStorage`, no cookie), and a line of script in the head
-   applies it before anything is drawn. `base.css` and `print.css` are untouched by a theme: a PDF has
+   theme with the switch of the top bar: the browser keeps the choice (`localStorage`, no cookie), and a
+   line of script in the head applies it before anything is drawn. The third choice of the switch is
+   the system again, and keeps nothing. `base.css` and `print.css` are untouched by a theme: a PDF has
    one look. Next to the pages
    the build writes `sitemap.xml`, their addresses and the date they print, for the search engines. For
    them too, a page has a title and a description that fit a result, and a JSON-LD block (schema.org)
