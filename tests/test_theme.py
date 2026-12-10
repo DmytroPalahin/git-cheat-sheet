@@ -156,10 +156,12 @@ def test_a_command_takes_the_width_of_a_phone() -> None:
 
 def test_a_word_of_code_goes_to_the_next_line_whole() -> None:
     """A line ended after the hyphens of --no-edit, or the slash of origin/<branch>: a word read as two."""
-    # a long word is wider than a line of a phone: a line may end inside it, except in a table
-    assert ".content .word:not(.long),\n.table-wrap .word {" in SCREEN
-    assert rule(css=SCREEN, selector=".table-wrap .word") == {"white-space": "nowrap"}
-    # a table grows with its longest word, and one wider than the screen scrolls in its block
+    # on the website and in the PDFs: the rule is in the style sheet they share
+    kept: dict[str, str] = {"white-space": "nowrap"}
+    assert rule(css=BASE, selector=".content .word:not(.long)") == kept
+    # a long word is wider than a line of a phone: a line may end inside it, except in a table,
+    # which grows with its longest word and, wider than the screen, scrolls in its block
+    assert rule(css=SCREEN, selector=".table-wrap .long") == kept
     assert rule(css=BASE, selector=".table-wrap")["overflow-x"] == "auto"
     # the two classes are the ones the renderer writes
     assert (WORD_OPEN, LONG_OPEN) == (

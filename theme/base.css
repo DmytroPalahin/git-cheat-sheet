@@ -207,6 +207,14 @@ pre.code code {
   font-family: inherit;
 }
 
+/* a word of code goes to the next line whole: a line that ends after the hyphens of --no-edit, or
+   after the slash of origin/<branch>, reads as two words. The renderer marks each such word, and
+   marks as long one of more than 24 characters, an address or a path: the website and the PDFs
+   each say what a line does with a long word */
+.content .word:not(.long) {
+  white-space: nowrap;
+}
+
 /* pygments tokens */
 .nf {
   color: var(--tok-builtin);
