@@ -214,6 +214,29 @@ changed, the date the page prints.
 - Both first ask for a proof that the website is yours: a file, or a `<meta>` tag, that the website must
   serve. The build writes neither yet: open an issue with the name of the file or the content of the tag.
 
+A page also describes itself, and the build writes all of it:
+
+- `<title>` and the description are what a result shows, 60 and 160 characters at most: the labels
+  `headline` and `summary` of `tools/languages.py`. The build counts the commands the description names.
+- A JSON-LD block says what a search engine cannot read in the text, with the words of
+  [schema.org](https://schema.org/TechArticle): the page is a technical article about Git, in which
+  language, since when, under which licence; its image, its PDF, its chapters with their anchors, and the
+  pages that translate it. The author is the project: a page names no person.
+- `max-image-preview:large` lets a search engine show the image of the page large, in a feed of
+  recommendations too.
+
+After a change of the theme or of the build, measure a page where a search engine would:
+
+| What | Where | Expected |
+| --- | --- | --- |
+| The markup | [validator.w3.org/nu](https://validator.w3.org/nu/) | no error, no warning |
+| The structured data | the [Rich Results Test](https://search.google.com/test/rich-results) of Google, [validator.schema.org](https://validator.schema.org/) | an article, no error |
+| Speed, accessibility, SEO | [PageSpeed Insights](https://pagespeed.web.dev/), on a phone and on a desktop | a layout shift under 0.1 |
+| What people search, and where the page stands | Search Console, **Performance** | after the proof above |
+
+Nothing of this puts a page first: a search engine ranks what others link to. It makes sure that nothing
+of the page stands in the way.
+
 ## 🔀 Issues and pull requests
 
 Every change starts with an [issue](https://github.com/DmytroPalahin/git-cheat-sheet/issues) and reaches
