@@ -26,6 +26,7 @@ import subprocess
 import sys
 import tempfile
 import tomllib
+from urllib.parse import quote
 
 from tools import (
     GIT_VERSION,
@@ -63,6 +64,16 @@ GIT_IS: tuple[str, ...] = (
     "https://www.wikidata.org/wiki/Q186055",
 )
 COMMAND_CELL = '<td class="cmd">'
+# The mark of the project: two commits on a line, and a branch whose last commit is orange. As the
+# icon of a tab it takes the ink of the system, light or dark.
+MARK_PATH = "M6 5.9v8.2M14 7.4C14 11 6 9.5 6 13"
+ICON = (
+    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'>"
+    "<style>g{stroke:#1d1d1f}@media (prefers-color-scheme:dark){g{stroke:#f5f5f7}}</style>"
+    "<g fill='none' stroke-width='1.8' stroke-linecap='round'>"
+    f"<path d='{MARK_PATH}'/><circle cx='6' cy='4' r='1.9'/><circle cx='6' cy='16' r='1.9'/></g>"
+    "<circle cx='14' cy='5.5' r='2.4' fill='#f05032'/></svg>"
+)
 TAG: re.Pattern[str] = re.compile(pattern=r"<[^>]+>")
 # a smaller file is an empty or broken PDF, not the cheat sheet
 MIN_PDF_BYTES = 10_000
@@ -174,6 +185,11 @@ def read_theme(*names: str) -> str:
     return "\n".join((THEME / name).read_text(encoding="utf-8") for name in names)
 
 
+def icon_address() -> str:
+    """The icon of a tab, written in its own address: no space, no brace, as a validator reads it."""
+    return "data:image/svg+xml," + quote(string=ICON, safe="/:=;,'-._~!*()")
+
+
 def page(
     meta: Meta,
     *,
@@ -191,6 +207,7 @@ def page(
         title=esc(text=title or meta.title),
         description=esc(text=description or meta.tagline),
         version=esc(text=meta.version),
+        icon=icon_address(),
         head=head,
         css=css,
         body_class=body_class,

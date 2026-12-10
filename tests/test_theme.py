@@ -6,11 +6,19 @@ width of a page and the behaviour of site.js were checked by hand, see the pull 
 """
 
 import re
+from urllib.parse import unquote
 
 import pytest
 
 from tools import ROOT, build
-from tools.build import MAIN_ID, document_for, meta_for, screen_html
+from tools.build import (
+    ICON,
+    MAIN_ID,
+    document_for,
+    icon_address,
+    meta_for,
+    screen_html,
+)
 from tools.languages import LANGUAGES, SOURCE, Language
 from tools.markdown import LONG_OPEN, LONG_WORD, WORD_OPEN
 
@@ -248,6 +256,19 @@ def test_the_accent_is_readable_as_text(surface: str) -> None:
     dark: dict[str, str] = LIGHT | colours(css=media(css=SCREEN, query=DARK))
     assert contrast(one=LIGHT["--accent-text"], other=LIGHT[surface]) >= READABLE
     assert contrast(one=dark["--accent-text"], other=dark[surface]) >= READABLE
+
+
+def test_the_icon_of_a_tab_is_the_mark_of_the_project() -> None:
+    address: str = icon_address()
+    assert unquote(string=address) == "data:image/svg+xml," + ICON
+    # a space or a bracket in an address is an error for the W3C validator; a # would end it
+    assert not re.search(pattern=r'[\s<>"#]', string=address)
+    page: str = screen_html(
+        meta=meta_for(language=SOURCE, release="v9.9.9", date="2026-01-01")
+    )
+    assert f'<link rel="icon" href="{address}">' in page
+    # the orange of Git for the last commit
+    assert f"fill='{LIGHT['--accent']}'" in ICON
 
 
 @pytest.mark.parametrize(
