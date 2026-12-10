@@ -1,5 +1,5 @@
 """The theme of the website and of the PDFs: what keeps a page readable on a phone, with a keyboard, with
-a screen reader and for an eye that needs contrast, in each of the three themes of the website.
+a screen reader and for an eye that needs contrast, in each of the two themes of the website.
 
 No test opens a browser: these read the rules, and the build of a page for what the rules select. The
 width of a page and the behaviour of site.js were checked by hand, see the pull request of each rule.
@@ -431,7 +431,7 @@ def test_a_theme_replaces_every_colour_of_the_first_one(theme: str) -> None:
 
 
 def test_the_themes_are_the_ones_of_the_build() -> None:
-    assert SITE_THEMES == ("light", "paper", "dark")
+    assert SITE_THEMES == ("light", "dark")
     # a palette for each theme but the first, which :root holds, and a swatch for each
     palettes: list[str] = re.findall(
         pattern=r'(?m)^:root\[data-theme="(\w+)"\] \{', string=SCREEN
@@ -448,7 +448,7 @@ def test_the_themes_are_the_ones_of_the_build() -> None:
             for theme in OTHER_THEMES
         ),
     ]
-    assert schemes == ["light", "light", "dark"]
+    assert schemes == ["light", "dark"]
 
 
 def test_the_dark_theme_is_the_one_of_a_dark_system() -> None:

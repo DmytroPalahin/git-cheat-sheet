@@ -85,7 +85,7 @@ CALLED: re.Pattern[str] = re.compile(
 # what a result of a search shows of a description before it cuts it
 SUMMARY_LIMIT = 160
 # the themes of the website, in the order of their swatches: screen.css has a palette for each
-SITE_THEMES: tuple[str, ...] = ("light", "paper", "dark")
+SITE_THEMES: tuple[str, ...] = ("light", "dark")
 # the name under which a browser keeps the theme a reader chose
 THEME_KEY = "theme"
 # a heading of the READMEs starts with an emoji, for GitHub and the PDFs: the website leaves it out

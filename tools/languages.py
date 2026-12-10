@@ -43,7 +43,6 @@ LANGUAGES: tuple[Language, ...] = (
             # the group of the three swatches of the top bar, then the name of each
             "theme": "Theme",
             "light": "Light",
-            "paper": "Paper",
             "dark": "Dark",
             "skip": "Skip to the content",
             # the page of a chapter: the way to the whole cheat sheet, then, at its end, the chapter
@@ -88,7 +87,6 @@ LANGUAGES: tuple[Language, ...] = (
             # the group of the three swatches of the top bar, then the name of each
             "theme": "Thème",
             "light": "Clair",
-            "paper": "Papier",
             "dark": "Sombre",
             "skip": "Aller au contenu",
             # the page of a chapter: the way to the whole cheat sheet, then, at its end, the chapter
@@ -133,7 +131,6 @@ LANGUAGES: tuple[Language, ...] = (
             # the group of the three swatches of the top bar, then the name of each
             "theme": "Тема",
             "light": "Светлая",
-            "paper": "Бумага",
             "dark": "Тёмная",
             "skip": "Перейти к содержимому",
             # the page of a chapter: the way to the whole cheat sheet, then, at its end, the chapter
@@ -178,7 +175,6 @@ LANGUAGES: tuple[Language, ...] = (
             # the group of the three swatches of the top bar, then the name of each
             "theme": "Тема",
             "light": "Світла",
-            "paper": "Папір",
             "dark": "Темна",
             "skip": "Перейти до вмісту",
             # the page of a chapter: the way to the whole cheat sheet, then, at its end, the chapter
