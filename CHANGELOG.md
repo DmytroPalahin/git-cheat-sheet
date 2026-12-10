@@ -29,7 +29,12 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
   a word cut in two, and none has now. The renderer marks each word a browser could cut, and the website
   keeps it on one line. A word of more than 24 characters, an address or a path, is still cut where its
   line ends, being wider than a line of a narrow phone; in a table it stays whole, and a table wider
-  than the screen scrolls in its block. The PDFs keep their pages and their lines.
+  than the screen scrolls in its block.
+- PDF: a word of a command goes to the next line whole too. A line ended on the hyphens of
+  `"commit --amend --no-`, with `edit"` under it: in each PDF of 1.2.0 a word of code is cut at a hyphen
+  on 9 to 11 lines, and on none now. An address is whole as well: the two `curl` lines of the templates
+  were cut after `git-cheat-`, and an address copied from a PDF came in two pieces. The PDFs keep their
+  pages: lines move inside them.
 - Website: the search of a browser finds a command across its options again, `git switch -c <branch>`
   for instance. Since 1.2.0 an option and a placeholder were boxes of their own, and the search of
   Chrome does not read a phrase across a box.

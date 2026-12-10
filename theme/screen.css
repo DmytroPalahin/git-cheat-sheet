@@ -284,13 +284,10 @@ main {
   overflow-wrap: break-word;
 }
 
-/* a word of code goes to the next line whole: a line that ends after the hyphens of --no-edit, or
-   after the slash of origin/<branch>, reads as two words. The renderer marks each such word. A
-   long one, an address, is wider than a line of a phone: there a line may end inside it. In a
-   table it stays whole too: its column grows, and a table too wide scrolls in its block.
-   A word is not a box of its own (inline-block): the search of a browser stops at a box */
-.content .word:not(.long),
-.table-wrap .word {
+/* a long word of code, an address, is wider than a line of a phone: a line may end inside it. In
+   a table it stays whole, as a shorter word does: its column grows, and a table too wide scrolls
+   in its block. No word is a box of its own (inline-block): the search of a browser stops at one */
+.table-wrap .long {
   white-space: nowrap;
 }
 

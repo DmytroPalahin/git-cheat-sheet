@@ -156,16 +156,35 @@ def test_a_command_takes_the_width_of_a_phone() -> None:
 
 def test_a_word_of_code_goes_to_the_next_line_whole() -> None:
     """A line ended after the hyphens of --no-edit, or the slash of origin/<branch>: a word read as two."""
-    # a long word is wider than a line of a phone: a line may end inside it, except in a table
-    assert ".content .word:not(.long),\n.table-wrap .word {" in SCREEN
-    assert rule(css=SCREEN, selector=".table-wrap .word") == {"white-space": "nowrap"}
-    # a table grows with its longest word, and one wider than the screen scrolls in its block
+    # on the website and in the PDFs: the rule is in the style sheet they share
+    kept: dict[str, str] = {"white-space": "nowrap"}
+    assert rule(css=BASE, selector=".content .word:not(.long)") == kept
+    # a long word is wider than a line of a phone: a line may end inside it, except in a table,
+    # which grows with its longest word and, wider than the screen, scrolls in its block
+    assert rule(css=SCREEN, selector=".table-wrap .long") == kept
     assert rule(css=BASE, selector=".table-wrap")["overflow-x"] == "auto"
     # the two classes are the ones the renderer writes
     assert (WORD_OPEN, LONG_OPEN) == (
         '<span class="word">',
         '<span class="word long">',
     )
+
+
+def test_a_long_word_of_code_is_whole_on_paper() -> None:
+    """An address was cut after "git-cheat-": copied from a PDF, it came in two pieces."""
+    # a box of its own goes to the next line whole, and is cut inside itself when wider than its line
+    assert rule(css=PRINT, selector=".content .long") == {
+        "display": "inline-block",
+        "max-width": "100%",
+        "overflow-wrap": "anywhere",
+    }
+    # a page does not scroll: kept on one line whatever its length, a long word would leave it
+    unbreakable: list[str] = [
+        found["selector"]
+        for found in RULE.finditer(string=PRINT)
+        if ".long" in found["selector"] and "nowrap" in found["body"]
+    ]
+    assert not unbreakable
 
 
 def test_a_word_kept_whole_fits_a_line_of_a_phone() -> None:
