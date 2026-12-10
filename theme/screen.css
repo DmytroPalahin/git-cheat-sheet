@@ -1,10 +1,12 @@
-/* Website: the top bar, the contents as a commit graph, the page and its copy buttons.
+/* Website: three themes, the top bar, the contents as a commit graph, the page and its copy buttons.
    Quiet on purpose: system fonts, one neutral palette, groups without borders. The orange of Git is
    kept for one thing at a time: the chapter being read, the last commit of a drawing. */
 
-/* ---- colours ----
-   The light palette below; a dark system replaces its colours. Each text colour has a contrast of
-   4.5:1 or more on the surfaces it is read on. */
+/* ---- themes ----
+   Light is the palette below; Paper and Dark replace its colours. A reader picks one with the swatches
+   of the top bar, and the page writes it on <html> (data-theme) before anything is drawn. Until then
+   the page follows the system, light or dark: the colours of Dark stand twice, and a test compares
+   the two blocks. Each text colour has a contrast of 4.5:1 or more on the surfaces it is read on. */
 
 :root {
   color-scheme: light;
@@ -39,8 +41,58 @@
   --radius: 14px;
 }
 
+:root[data-theme="paper"] {
+  color-scheme: light;
+  --accent-strong: #c53b1d;
+  --accent-text: #a83018;
+  --ink: #2e2218;
+  --text: #43342a;
+  --muted: #75624e;
+  --line: #d8c9ad;
+  --surface: #f8f1e3;
+  --surface-2: #f0e6d2;
+  --surface-3: #e6dac1;
+  --code-text: #2e2218;
+  --tok-builtin: #2e2218;
+  --tok-option: #1d5a96;
+  --tok-placeholder: #a83018;
+  --tok-string: #2f6b2f;
+  --tok-comment: #75624e;
+  --tok-operator: #75624e;
+  --note: #1d5a96;
+  --tip: #2f6b2f;
+  --important: #6f3ea8;
+  --warning: #855300;
+  --caution: #b3261e;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --accent-strong: #d43f24;
+  --accent-text: #ff7b5e;
+  --ink: #f5f5f7;
+  --text: #d2d2d7;
+  --muted: #98989f;
+  --line: #3a3a3e;
+  --surface: #000000;
+  --surface-2: #161617;
+  --surface-3: #2a2a2d;
+  --code-text: #f5f5f7;
+  --tok-builtin: #f5f5f7;
+  --tok-option: #6cb6ff;
+  --tok-placeholder: #ff9b7d;
+  --tok-string: #5fd684;
+  --tok-comment: #98989f;
+  --tok-operator: #98989f;
+  --note: #2997ff;
+  --tip: #3fca63;
+  --important: #b58cff;
+  --warning: #e0a526;
+  --caution: #ff6961;
+}
+
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme]) {
     color-scheme: dark;
     --accent-strong: #d43f24;
     --accent-text: #ff7b5e;
@@ -190,6 +242,58 @@ body.screen {
   box-shadow:
     0 0 0 1px var(--hair),
     0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+/* the themes: a swatch each, in the colour of its page, and a ring around the one in use */
+.themes {
+  display: flex;
+  gap: 0.15rem;
+}
+
+/* shown by site.js: without it, a swatch would do nothing */
+.themes[hidden] {
+  display: none;
+}
+
+.swatch {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.swatch::before {
+  content: "";
+  width: 1rem;
+  height: 1rem;
+  background: var(--swatch);
+  border-radius: 50%;
+  /* the edge of a control: a white swatch on a white page is told by it alone */
+  box-shadow: 0 0 0 1px var(--muted);
+  transition: box-shadow 0.15s;
+}
+
+.swatch[aria-pressed="true"]::before {
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 3.5px var(--ink);
+}
+
+.swatch[data-theme="light"] {
+  --swatch: #ffffff;
+}
+
+.swatch[data-theme="paper"] {
+  --swatch: #ecdfc4;
+}
+
+.swatch[data-theme="dark"] {
+  --swatch: #1d1d1f;
 }
 
 /* a pill in the ink of the theme: the one thing to do on the page */
@@ -861,7 +965,8 @@ table.commands tr:hover .copy,
   }
 }
 
-/* a phone: the bar takes two rows, the title, then the languages, and scrolls away with the page */
+/* a phone: the bar takes two rows, the title and the themes, then the languages, and scrolls away
+   with the page */
 @media (max-width: 640px) {
   .topbar {
     position: static;

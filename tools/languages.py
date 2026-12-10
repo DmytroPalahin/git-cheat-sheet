@@ -40,6 +40,11 @@ LANGUAGES: tuple[Language, ...] = (
         labels={
             "contents": "Contents",
             "languages": "Languages",
+            # the group of the three swatches of the top bar, then the name of each
+            "theme": "Theme",
+            "light": "Light",
+            "paper": "Paper",
+            "dark": "Dark",
             "skip": "Skip to the content",
             "appendix": "Appendix",
             "version": "Version",
@@ -69,6 +74,11 @@ LANGUAGES: tuple[Language, ...] = (
         labels={
             "contents": "Sommaire",
             "languages": "Langues",
+            # the group of the three swatches of the top bar, then the name of each
+            "theme": "Thème",
+            "light": "Clair",
+            "paper": "Papier",
+            "dark": "Sombre",
             "skip": "Aller au contenu",
             "appendix": "Annexe",
             "version": "Version",
@@ -98,6 +108,11 @@ LANGUAGES: tuple[Language, ...] = (
         labels={
             "contents": "Содержание",
             "languages": "Языки",
+            # the group of the three swatches of the top bar, then the name of each
+            "theme": "Тема",
+            "light": "Светлая",
+            "paper": "Бумага",
+            "dark": "Тёмная",
             "skip": "Перейти к содержимому",
             "appendix": "Приложение",
             "version": "Версия",
@@ -127,6 +142,11 @@ LANGUAGES: tuple[Language, ...] = (
         labels={
             "contents": "Зміст",
             "languages": "Мови",
+            # the group of the three swatches of the top bar, then the name of each
+            "theme": "Тема",
+            "light": "Світла",
+            "paper": "Папір",
+            "dark": "Темна",
             "skip": "Перейти до вмісту",
             "appendix": "Додаток",
             "version": "Версія",

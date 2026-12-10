@@ -64,6 +64,10 @@ GIT_IS: tuple[str, ...] = (
     "https://www.wikidata.org/wiki/Q186055",
 )
 COMMAND_CELL = '<td class="cmd">'
+# the themes of the website, in the order of their swatches: screen.css has a palette for each
+SITE_THEMES: tuple[str, ...] = ("light", "paper", "dark")
+# the name under which a browser keeps the theme a reader chose
+THEME_KEY = "theme"
 # a heading of the READMEs starts with an emoji, for GitHub and the PDFs: the website leaves it out
 GLYPH: re.Pattern[str] = re.compile(pattern=r"(?P<open>^|<h[1-6]\b[^>]*>)[^\s<>&\w]+\s")
 # The mark of the website: two commits on a line, and a branch whose last commit is orange. In the
@@ -367,6 +371,15 @@ def history() -> str:
     )
 
 
+def stored_theme() -> str:
+    """The theme a reader chose, put on <html> before the page is drawn: no flash of another one."""
+    names: str = json.dumps(obj=list(SITE_THEMES))
+    return (
+        f'<script>try {{ const theme = localStorage.getItem("{THEME_KEY}"); '
+        f"if ({names}.includes(theme)) document.documentElement.dataset.theme = theme; }} catch {{}}</script>"
+    )
+
+
 def site_path(language: Language) -> str:
     return "" if language is LANGUAGES[0] else f"{language.code}/"
 
@@ -523,6 +536,11 @@ def screen_html(meta: Meta) -> str:
         for other in LANGUAGES
     )
     pdf: str = f"{up}downloads/{language.pdf_name}"
+    swatches: str = "\n".join(
+        f'    <button type="button" class="swatch" data-theme="{name}" aria-pressed="false"'
+        f' aria-label="{esc(text=labels[name])}" title="{esc(text=labels[name])}"></button>'
+        for name in SITE_THEMES
+    )
     download: str = (
         f'<a class="button" href="{pdf}">{esc(text=labels["download"])}{ARROW_DOWN}</a>'
     )
@@ -530,6 +548,9 @@ def screen_html(meta: Meta) -> str:
 <header class="topbar">
   <a class="brand" href="{up}{site_path(language=language)}">{MARK}{esc(text=meta.title)}</a>
   <nav aria-label="{esc(text=labels["languages"])}">{nav}</nav>
+  <div class="themes" role="group" aria-label="{esc(text=labels["theme"])}" hidden>
+{swatches}
+  </div>
   {download}
 </header>
 <div class="layout">
@@ -564,7 +585,8 @@ def screen_html(meta: Meta) -> str:
         for other in LANGUAGES
     )
     # a search engine may show the image of the page large, in a feed of recommendations as well
-    head: str = f"""<meta name="robots" content="max-image-preview:large">
+    head: str = f"""{stored_theme()}
+    <meta name="robots" content="max-image-preview:large">
     <link rel="canonical" href="{SITE_URL}{site_path(language=language)}">
 {alternates}
     <link rel="alternate" hreflang="x-default" href="{SITE_URL}">

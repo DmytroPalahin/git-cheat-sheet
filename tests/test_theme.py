@@ -1,10 +1,11 @@
 """The theme of the website and of the PDFs: what keeps a page readable on a phone, with a keyboard, with
-a screen reader and for an eye that needs contrast, in the light and in the dark theme of the website.
+a screen reader and for an eye that needs contrast, in each of the three themes of the website.
 
 No test opens a browser: these read the rules, and the build of a page for what the rules select. The
 width of a page and the behaviour of site.js were checked by hand, see the pull request of each rule.
 """
 
+import json
 import re
 import unicodedata
 from urllib.parse import unquote
@@ -17,11 +18,14 @@ from tools.build import (
     MAIN_ID,
     MARK,
     MARK_PATH,
+    SITE_THEMES,
+    THEME_KEY,
     document_for,
     icon_address,
     meta_for,
     print_html,
     screen_html,
+    stored_theme,
     toc_items,
 )
 from tools.languages import LANGUAGES, SOURCE, Language
@@ -70,8 +74,8 @@ WRITTEN: tuple[str, ...] = (
     "--tok-comment",
     "--tok-operator",
 )
-# the themes of the website: the palette of :root, and the one a dark system asks for
-THEMES: tuple[str, ...] = ("light", "dark")
+# the first theme is the palette of :root; each other one replaces its colours
+LIGHT_THEME, *OTHER_THEMES = SITE_THEMES
 RULE: re.Pattern[str] = re.compile(
     pattern=r"(?m)^[ ]*(?P<selector>[^{}@/]+?) \{(?P<body>[^}]*)\}"
 )
@@ -141,14 +145,21 @@ def rule(css: str, selector: str) -> dict[str, str]:
     return {name.strip(): value.strip() for name, value in declarations}
 
 
+def chosen(theme: str) -> str:
+    """The selector of the palette of a theme a reader picked."""
+    return f':root[data-theme="{theme}"]'
+
+
 def palette(theme: str) -> dict[str, str]:
-    """The colours of the website in one theme: the ones of the PDFs, replaced by the ones of the light
-    theme, replaced for a dark system."""
-    light: dict[str, str] = colours(css=body(css=SCREEN, selector=":root"))
-    dark: dict[str, str] = (
-        {} if theme == "light" else colours(css=media(css=SCREEN, query=DARK))
+    """The colours of the website in one theme: the ones of the PDFs, replaced by the ones of the
+    first theme, replaced by the ones of the theme."""
+    first: dict[str, str] = colours(css=body(css=SCREEN, selector=":root"))
+    own: dict[str, str] = (
+        {}
+        if theme == LIGHT_THEME
+        else colours(css=body(css=SCREEN, selector=chosen(theme=theme)))
     )
-    return PRINTED | light | dark
+    return PRINTED | first | own
 
 
 def mix(colour: str, share: float, under: str) -> str:
@@ -320,7 +331,7 @@ def test_the_accent_is_readable_as_text_in_a_pdf(surface: str) -> None:
     assert contrast(one=PRINTED["--accent-text"], other=PRINTED[surface]) >= READABLE
 
 
-@pytest.mark.parametrize(argnames="theme", argvalues=THEMES)
+@pytest.mark.parametrize(argnames="theme", argvalues=SITE_THEMES)
 def test_the_text_of_a_theme_is_readable(theme: str) -> None:
     """Each colour a word is written in, on each surface it is read on."""
     colour: dict[str, str] = palette(theme=theme)
@@ -336,7 +347,7 @@ def test_the_text_of_a_theme_is_readable(theme: str) -> None:
     assert (button["color"], button["background"]) == ("var(--surface)", "var(--ink)")
 
 
-@pytest.mark.parametrize(argnames="theme", argvalues=THEMES)
+@pytest.mark.parametrize(argnames="theme", argvalues=SITE_THEMES)
 def test_a_callout_is_readable_on_its_tint(theme: str) -> None:
     """The title of a warning had 4.44:1, amber on its amber tint."""
     kinds: list[str] = re.findall(pattern=r"--callout: var\((--[a-z]+)\);", string=BASE)
@@ -359,12 +370,16 @@ def test_a_callout_is_readable_on_its_tint(theme: str) -> None:
             )
 
 
-@pytest.mark.parametrize(argnames="theme", argvalues=THEMES)
+@pytest.mark.parametrize(argnames="theme", argvalues=SITE_THEMES)
 def test_what_is_not_text_is_seen(theme: str) -> None:
-    """The commit of a chapter, the ring of the keyboard: 3:1 with the page."""
+    """The edge of a swatch, the commit of a chapter, the ring of the keyboard: 3:1 with the page."""
     colour: dict[str, str] = palette(theme=theme)
-    commit: dict[str, str] = rule(css=SCREEN, selector=".sidebar li a::before")
-    assert commit["box-shadow"] == "0 0 0 1.5px var(--muted)"
+    edges: dict[str, str] = {
+        ".swatch::before": "0 0 0 1px var(--muted)",
+        ".sidebar li a::before": "0 0 0 1.5px var(--muted)",
+    }
+    for selector, edge in edges.items():
+        assert rule(css=SCREEN, selector=selector)["box-shadow"] == edge
     assert (
         rule(css=SCREEN, selector=":focus-visible")["outline"]
         == "2px solid var(--note)"
@@ -373,13 +388,114 @@ def test_what_is_not_text_is_seen(theme: str) -> None:
         assert contrast(one=colour[drawn], other=colour["--surface"]) >= SEEN, drawn
 
 
-def test_the_dark_theme_replaces_every_colour_of_the_light_one() -> None:
-    """A colour it forgets would stay the one of the light theme: dark text on a dark page."""
-    light: dict[str, str] = colours(css=body(css=SCREEN, selector=":root"))
-    dark: dict[str, str] = colours(css=media(css=SCREEN, query=DARK))
-    assert list(dark) == list(light)
+@pytest.mark.parametrize(argnames="theme", argvalues=OTHER_THEMES)
+def test_a_theme_replaces_every_colour_of_the_first_one(theme: str) -> None:
+    """A colour a theme forgets would stay the one of Light: dark text on a dark page."""
+    first: dict[str, str] = colours(css=body(css=SCREEN, selector=":root"))
+    own: dict[str, str] = colours(css=body(css=SCREEN, selector=chosen(theme=theme)))
+    assert list(own) == list(first)
     # the website replaces every colour of the PDFs but the orange of Git, the same in each theme
-    assert set(PRINTED) - set(light) == {"--accent", "--accent-soft"}
+    assert set(PRINTED) - set(first) == {"--accent", "--accent-soft"}
+
+
+def test_the_themes_are_the_ones_of_the_build() -> None:
+    assert SITE_THEMES == ("light", "paper", "dark")
+    # a palette for each theme but the first, which :root holds, and a swatch for each
+    palettes: list[str] = re.findall(
+        pattern=r'(?m)^:root\[data-theme="(\w+)"\] \{', string=SCREEN
+    )
+    assert palettes == OTHER_THEMES
+    assert re.findall(
+        pattern=r'(?m)^\.swatch\[data-theme="(\w+)"\] \{', string=SCREEN
+    ) == list(SITE_THEMES)
+    # buttons, fields and scroll bars of the browser follow the page
+    schemes: list[str] = [
+        rule(css=SCREEN, selector=":root")["color-scheme"],
+        *(
+            rule(css=SCREEN, selector=chosen(theme=theme))["color-scheme"]
+            for theme in OTHER_THEMES
+        ),
+    ]
+    assert schemes == ["light", "light", "dark"]
+
+
+def test_the_dark_theme_is_the_one_of_a_dark_system() -> None:
+    """Its colours stand twice: picked with its swatch, and followed from the system before a choice."""
+    followed: dict[str, str] = rule(
+        css=media(css=SCREEN, query=DARK), selector=":root:not([data-theme])"
+    )
+    assert followed == rule(css=SCREEN, selector=chosen(theme="dark"))
+    assert followed["--surface"] == "#000000"
+
+
+@pytest.mark.parametrize(
+    argnames="language", argvalues=LANGUAGES, ids=lambda language: language.code
+)
+def test_a_reader_picks_a_theme_with_a_swatch(language: Language) -> None:
+    labels: dict[str, str] = language.labels
+    page: str = screen_html(
+        meta=meta_for(language=language, release="v9.9.9", date="2026-01-01")
+    )
+    # hidden until the script can answer a press: without it a swatch would do nothing
+    group: re.Match[str] | None = re.search(
+        pattern=r'<div class="themes" role="group" aria-label="([^"]*)" hidden>(.*?)</div>',
+        string=page,
+        flags=re.DOTALL,
+    )
+    assert group
+    assert group[1] == labels["theme"]
+    # one button a theme, in the order of the build, named in the language of the page
+    swatch = (
+        r'<button type="button" class="swatch" data-theme="(\w+)" aria-pressed="false"'
+        r' aria-label="([^"]*)" title="([^"]*)"></button>'
+    )
+    assert re.findall(pattern=swatch, string=group[2]) == [
+        (theme, labels[theme], labels[theme]) for theme in SITE_THEMES
+    ]
+    assert group[2].count("<button") == len(SITE_THEMES)
+    assert len({labels[theme] for theme in SITE_THEMES}) == len(SITE_THEMES)
+
+
+def test_the_script_shows_the_swatches_and_keeps_the_choice() -> None:
+    assert rule(css=SCREEN, selector=".themes[hidden]") == {"display": "none"}
+    assert "themes.hidden = false;" in SCRIPT
+    # the one in use is said to a screen reader, and has a ring in the ink of the page
+    assert (
+        'swatch.setAttribute("aria-pressed", String(swatch.dataset.theme === shown));'
+        in SCRIPT
+    )
+    assert (
+        "var(--ink)"
+        in rule(css=SCREEN, selector='.swatch[aria-pressed="true"]::before')[
+            "box-shadow"
+        ]
+    )
+    # kept under the name the page reads it from
+    assert f'localStorage.setItem("{THEME_KEY}", swatch.dataset.theme);' in SCRIPT
+    assert f'localStorage.getItem("{THEME_KEY}")' in stored_theme()
+    # as large as a finger needs
+    button: dict[str, str] = rule(css=SCREEN, selector=".swatch")
+    assert pixels(length=button["width"]) >= TARGET
+    assert pixels(length=button["height"]) >= TARGET
+
+
+@pytest.mark.parametrize(
+    argnames="language", argvalues=LANGUAGES, ids=lambda language: language.code
+)
+def test_the_theme_is_set_before_the_page_is_drawn(language: Language) -> None:
+    """Set by the script of the end, a dark page would first be drawn light."""
+    meta: build.Meta = meta_for(language=language, release="v9.9.9", date="2026-01-01")
+    page: str = screen_html(meta=meta)
+    script: str = stored_theme()
+    assert page.count(script) == 1
+    assert page.index(script) < page.index("<style>") < page.index("<body")
+    # a name the style sheet has no palette for is left where the browser kept it
+    assert f"{json.dumps(obj=list(SITE_THEMES))}.includes(theme)" in script
+    # a browser may refuse to keep anything: the page is then drawn as the system asks
+    assert script.startswith("<script>try {")
+    assert script.endswith("} catch {}</script>")
+    # a PDF has one theme
+    assert script not in print_html(meta=meta)
 
 
 def test_the_bar_of_a_phone_takes_the_colour_of_the_page() -> None:
@@ -393,6 +509,9 @@ def test_the_bar_of_a_phone_takes_the_colour_of_the_page() -> None:
     assert re.findall(pattern=colour, string=page) == [
         (palette(theme=theme)["--surface"], theme) for theme in ("light", "dark")
     ]
+    # then the one of the theme a reader picks
+    assert "document.querySelectorAll('meta[name=\"theme-color\"]')" in SCRIPT
+    assert 'getPropertyValue("--surface")' in SCRIPT
 
 
 def test_the_icon_of_a_tab_is_the_mark_of_the_project() -> None:
