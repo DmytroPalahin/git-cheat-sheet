@@ -2,7 +2,8 @@
 
     python -m tools.build html [--lang en ...]   print-ready HTML only (no browser needed)
     python -m tools.build pdf  [--lang en ...]   HTML, then PDF with headless Chrome or Chromium
-    python -m tools.build site [--no-pdf]        the website, PDFs included
+    python -m tools.build site [--no-pdf]        the website, PDFs included: the cheat sheet on one
+                                                 page, and a page for each of its chapters
 
 Outputs go to dist/ (or --out). The version comes from $CHEATSHEET_VERSION, else from a clean checkout of a
 release tag, else it is the pyproject.toml version, the last release, marked -dev. The date comes from
@@ -27,7 +28,8 @@ import subprocess
 import sys
 import tempfile
 import tomllib
-from urllib.parse import quote
+from typing import TYPE_CHECKING
+from urllib.parse import quote, unquote
 
 from tools import (
     GIT_VERSION,
@@ -48,6 +50,9 @@ from tools.markdown import (
 )
 from tools.slug import slugify
 from tools.social import THEMES, image_of, png_size
+
+if TYPE_CHECKING:
+    from tools.markdown import Chapter, Heading
 
 THEME: Path = ROOT / "theme"
 # the image a shared link to the website shows: the social preview of the repository, as the site serves it
@@ -90,6 +95,8 @@ ICON = (
 ARROW_DOWN = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 7.5 8 11l3.5-3.5M3 13.5h10"/></svg>'
 ARROW_RIGHT = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3.5 4.5 4.5L6 12.5"/></svg>'
 TAG: re.Pattern[str] = re.compile(pattern=r"<[^>]+>")
+# a link of the text to an anchor of the cheat sheet
+FRAGMENT: re.Pattern[str] = re.compile(pattern=r'href="#(?P<anchor>[^"]*)"')
 # a smaller file is an empty or broken PDF, not the cheat sheet
 MIN_PDF_BYTES = 10_000
 MARGIN_FONT = (
@@ -231,28 +238,52 @@ def page(
     )
 
 
-def toc_items(document: Document, *, link_class: str = "", glyphs: bool = True) -> str:
+def title_of(heading: Heading) -> str:
+    """The title of a chapter as the website writes it: without the emoji it starts with."""
+    return GLYPH.sub(repl="", string=heading.html, count=1)
+
+
+def toc_items(
+    document: Document,
+    *,
+    link_class: str = "",
+    glyphs: bool = True,
+    links: dict[str, str] | None = None,
+    here: str = "",
+) -> str:
     """Chapters as <ol> lists; an appendix starts a new list under its own label.
 
-    Without glyphs, a title loses the emoji it starts with.
+    Without glyphs, a title loses the emoji it starts with. A line leads to the anchor of its
+    chapter, or where the links say. On the page of a chapter (here, its anchor) the line of that
+    chapter says so, and the ones before it are marked as read.
     """
     labels: dict[str, str] = document.labels
+    headings: list[Heading] = document.toc()
+    reached: int = next(
+        (index for index, heading in enumerate(headings) if heading.anchor == here), -1
+    )
     out: list[str] = ["<ol>"]
-    for heading in document.toc():
-        title: str = (
-            heading.html if glyphs else GLYPH.sub(repl="", string=heading.html, count=1)
-        )
+    for index, heading in enumerate(headings):
+        title: str = heading.html if glyphs else title_of(heading=heading)
+        href: str = (links or {}).get(heading.anchor, f"#{heading.anchor}")
+        classes: list[str] = [link_class] if link_class and heading.level > 1 else []
+        current: str = ""
+        if index < reached:
+            classes.append("done")
+        elif index == reached:
+            classes.append("active")
+            current = ' aria-current="page"'
+        attrs: str = (f' class="{" ".join(classes)}"' if classes else "") + current
         if heading.level == 1:
             out.append("</ol>")
             out.append(
                 f'<p class="toc-part"><span>{esc(text=labels["appendix"])}</span>'
-                f'<a href="#{heading.anchor}">{title}</a></p>'
+                f'<a{attrs} href="{href}">{title}</a></p>'
             )
             out.append("<ol>")
             continue
-        css_class: str = f' class="{link_class}"' if link_class else ""
         out.append(
-            f'<li><a{css_class} href="#{heading.anchor}"><span class="num">{esc(text=heading.number)}</span>'
+            f'<li><a{attrs} href="{href}"><span class="num">{esc(text=heading.number)}</span>'
             f'<span class="t">{title}</span></a></li>'
         )
     out.append("</ol>")
@@ -389,17 +420,21 @@ def site_path(language: Language, address: str = "") -> str:
     )
 
 
-def shared_link(meta: Meta) -> str:
-    """What a chat or a social network shows for a link to the page: Open Graph, and the card of X."""
+def shared_link(meta: Meta, *, address: str = "", title: str = "") -> str:
+    """What a chat or a social network shows for a link to a page: Open Graph, and the card of X.
+
+    The page of the cheat sheet is a website; the page of a chapter, at its address, an article
+    with its own title.
+    """
     language: Language = meta.language
     width, height = png_size(path=SHARED_IMAGE)
     site_name: str = extract_title(text=read_source(path=LANGUAGES[0].readme))
     properties: list[tuple[str, str]] = [
-        ("og:type", "website"),
+        ("og:type", "article" if address else "website"),
         ("og:site_name", site_name),
-        ("og:title", meta.title),
+        ("og:title", title or meta.title),
         ("og:description", meta.tagline),
-        ("og:url", f"{SITE_URL}{site_path(language=language)}"),
+        ("og:url", f"{SITE_URL}{site_path(language=language, address=address)}"),
         ("og:locale", language.locale),
         *(
             ("og:locale:alternate", other.locale)
@@ -550,25 +585,27 @@ def structured_data(meta: Meta, document: Document, *, description: str) -> str:
     return f'<script type="application/ld+json">\n{written}\n    </script>'
 
 
-def way_up(language: Language) -> str:
+def way_up(language: Language, address: str = "") -> str:
     """From a page, the way back to the root of the website."""
-    return "../" * site_path(language=language).count("/")
+    return "../" * site_path(language=language, address=address).count("/")
 
 
-def download_link(meta: Meta) -> str:
+def download_link(meta: Meta, *, address: str = "") -> str:
     """The pill that gives the PDF of the language of a page."""
     language: Language = meta.language
-    pdf: str = f"{way_up(language=language)}downloads/{language.pdf_name}"
+    pdf: str = (
+        f"{way_up(language=language, address=address)}downloads/{language.pdf_name}"
+    )
     return f'<a class="button" href="{pdf}">{esc(text=language.labels["download"])}{ARROW_DOWN}</a>'
 
 
-def top_bar(meta: Meta) -> str:
-    """The bar of a page: the cheat sheet, its languages, the themes and the PDF."""
+def top_bar(meta: Meta, *, address: str = "") -> str:
+    """The bar of a page: the cheat sheet, the same page in each language, the themes and the PDF."""
     language: Language = meta.language
     labels: dict[str, str] = language.labels
-    up: str = way_up(language=language)
+    up: str = way_up(language=language, address=address)
     nav: str = "\n".join(
-        f'<a href="{up}{site_path(language=other)}" hreflang="{other.code}" lang="{other.code}"'
+        f'<a href="{up}{site_path(language=other, address=address)}" hreflang="{other.code}" lang="{other.code}"'
         f"{' aria-current="page"' if other is language else ''}>{esc(text=other.name)}</a>"
         for other in LANGUAGES
     )
@@ -583,16 +620,19 @@ def top_bar(meta: Meta) -> str:
   <div class="themes" role="group" aria-label="{esc(text=labels["theme"])}" hidden>
 {swatches}
   </div>
-  {download_link(meta=meta)}
+  {download_link(meta=meta, address=address)}
 </header>"""
 
 
-def side_bar(labels: dict[str, str], *, items: str) -> str:
-    """The contents beside the text: a line of script closes them on a narrow screen, before the text is drawn."""
+def side_bar(labels: dict[str, str], *, items: str, above: str = "") -> str:
+    """The contents beside the text, under what a page puts above them.
+
+    A line of script closes them on a narrow screen, before the text is drawn.
+    """
     return f"""  <nav class="sidebar" aria-label="{esc(text=labels["contents"])}">
     <details open>
       <summary class="toc-title">{esc(text=labels["contents"])}</summary>
-{items}
+{above}{items}
     </details>
     <script>document.currentScript.previousElementSibling.open = !matchMedia("{NARROW}").matches;</script>
   </nav>"""
@@ -605,30 +645,44 @@ def site_footer(meta: Meta) -> str:
       · <a href="{REPO_URL}/blob/main/CHANGELOG.md">{esc(text=meta.version)}</a></footer>"""
 
 
-def head_of(meta: Meta, *, data: str) -> str:
-    """What a page says of itself before its text: the theme to take, its address, its translations,
-    what a shared link shows, and what a machine reads (data)."""
-    alternates: str = "\n".join(
-        f'    <link rel="alternate" hreflang="{other.code}" href="{SITE_URL}{site_path(language=other)}">'
-        for other in LANGUAGES
-    )
-    # a search engine may show the image of the page large, in a feed of recommendations as well
-    return f"""{stored_theme()}
-    <meta name="robots" content="max-image-preview:large">
-    <link rel="canonical" href="{SITE_URL}{site_path(language=meta.language)}">
-{alternates}
-    <link rel="alternate" hreflang="x-default" href="{SITE_URL}">
-{shared_link(meta=meta)}
-    {data}"""
+def head_of(meta: Meta, *, address: str = "", title: str = "", data: str = "") -> str:
+    """What a page says of itself before its text: the theme to take, its address, the same page in
+    each language, what a shared link shows, and what a machine reads (data)."""
+    lines: list[str] = [
+        stored_theme(),
+        # a search engine may show the image of the page large, in a feed of recommendations as well
+        '    <meta name="robots" content="max-image-preview:large">',
+        f'    <link rel="canonical" href="{SITE_URL}{site_path(language=meta.language, address=address)}">',
+        *(
+            f'    <link rel="alternate" hreflang="{other.code}"'
+            f' href="{SITE_URL}{site_path(language=other, address=address)}">'
+            for other in LANGUAGES
+        ),
+        (
+            f'    <link rel="alternate" hreflang="x-default"'
+            f' href="{SITE_URL}{site_path(language=LANGUAGES[0], address=address)}">'
+        ),
+        shared_link(meta=meta, address=address, title=title),
+    ]
+    if data:
+        lines.append(f"    {data}")
+    return "\n".join(lines)
 
 
 def framed(
-    meta: Meta, *, side: str, main: str, head: str, title: str, description: str
+    meta: Meta,
+    *,
+    side: str,
+    main: str,
+    head: str,
+    title: str,
+    description: str = "",
+    address: str = "",
 ) -> str:
     """A page of the website: the top bar, the contents beside the text, and the script."""
     labels: dict[str, str] = meta.language.labels
     body: str = f"""<a class="skip" href="#{MAIN_ID}">{esc(text=labels["skip"])}</a>
-{top_bar(meta=meta)}
+{top_bar(meta=meta, address=address)}
 <div class="layout">
 {side}
 {main}
@@ -680,6 +734,115 @@ def screen_html(meta: Meta) -> str:
         title=title,
         description=description,
     )
+
+
+def links_from(chapters: dict[str, Chapter], *, here: str) -> dict[str, str]:
+    """Where each anchor of the cheat sheet is, seen from the page of a chapter (here, its address).
+
+    The first heading of a chapter is its page. Any other anchor is a fragment: of the page being
+    read, or of the page of the chapter that holds it.
+    """
+    links: dict[str, str] = {}
+    for address, chapter in chapters.items():
+        page_of_chapter: str = f"../{address}/"
+        for anchor in chapter.anchors:
+            if anchor == chapter.heading.anchor:
+                links[anchor] = page_of_chapter
+            elif address == here:
+                links[anchor] = f"#{anchor}"
+            else:
+                links[anchor] = f"{page_of_chapter}#{anchor}"
+    return links
+
+
+def chapter_text(chapter: Chapter, *, links: dict[str, str]) -> str:
+    """The text of the page of a chapter: no emoji before a title, and a link to an anchor of the
+    cheat sheet leads where that anchor is."""
+    return FRAGMENT.sub(
+        repl=lambda link: (
+            f'href="{links.get(unquote(string=link["anchor"]), "#" + link["anchor"])}"'
+        ),
+        string=GLYPH.sub(repl=r"\g<open>", string=chapter.html),
+    )
+
+
+def pager(
+    labels: dict[str, str],
+    *,
+    before: Heading | None,
+    after: Heading | None,
+    links: dict[str, str],
+) -> str:
+    """The end of the page of a chapter: the way to the chapter before, and to the next one."""
+    ways: list[str] = []
+    for way, heading in (("previous", before), ("next", after)):
+        if heading is None:
+            continue
+        number: str = (
+            f'<span class="num">{esc(text=heading.number)}</span>'
+            if heading.number
+            else ""
+        )
+        ways.append(
+            f'  <a class="{way}" rel="{way[:4]}" href="{links[heading.anchor]}">'
+            f'<span class="way">{esc(text=labels[way])}</span>'
+            f'<span class="t">{number}{title_of(heading=heading)}</span></a>'
+        )
+    return "\n".join(
+        [
+            f'<nav class="pager" aria-label="{esc(text=labels["neighbours"])}">',
+            *ways,
+            "</nav>",
+        ]
+    )
+
+
+def chapter_pages(meta: Meta) -> dict[str, str]:
+    """The page of each chapter of a language, by its address under the one of the language.
+
+    Around the text of the chapter: the contents, where each chapter leads to its page and the way
+    to the whole cheat sheet stands first, and at the end the chapter before and the next one.
+    """
+    labels: dict[str, str] = meta.language.labels
+    document: Document = document_for(language=meta.language)
+    chapters: dict[str, Chapter] = dict(
+        zip(addresses(), document.chapters(), strict=True)
+    )
+    headings: list[Heading | None] = [
+        None,
+        *(chapter.heading for chapter in chapters.values()),
+        None,
+    ]
+    whole: str = f'<p class="toc-whole"><a href="../">{esc(text=labels["whole"])}{ARROW_RIGHT}</a></p>\n'
+    pages: dict[str, str] = {}
+    for index, (address, chapter) in enumerate(chapters.items(), start=1):
+        links: dict[str, str] = links_from(chapters=chapters, here=address)
+        title: str = f"{plain(markup=chapter.heading.html)} — {meta.title}"
+        main: str = f"""  <main id="{MAIN_ID}">
+    <div class="content chapter">
+{chapter_text(chapter=chapter, links=links)}
+    </div>
+{pager(labels=labels, before=headings[index - 1], after=headings[index + 1], links=links)}
+    {site_footer(meta=meta)}
+  </main>"""
+        pages[address] = framed(
+            meta=meta,
+            address=address,
+            side=side_bar(
+                labels=labels,
+                items=toc_items(
+                    document=document,
+                    glyphs=False,
+                    links=links,
+                    here=chapter.heading.anchor,
+                ),
+                above=whole,
+            ),
+            main=main,
+            head=head_of(meta=meta, address=address, title=title),
+            title=title,
+        )
+    return pages
 
 
 def sitemap(date: str) -> str:
@@ -785,12 +948,18 @@ def build_site(out: Path, release: str, date: str, *, with_pdf: bool) -> Path:
     if site.exists():
         shutil.rmtree(path=site)
     for language in LANGUAGES:
+        meta: Meta = meta_for(language=language, release=release, date=date)
         write(
             path=site / site_path(language=language) / "index.html",
-            text=screen_html(
-                meta=meta_for(language=language, release=release, date=date)
-            ),
+            text=screen_html(meta=meta),
         )
+        for address, chapter in chapter_pages(meta=meta).items():
+            write(
+                path=site
+                / site_path(language=language, address=address)
+                / "index.html",
+                text=chapter,
+            )
     shutil.copy2(src=SHARED_IMAGE, dst=site / SHARED_IMAGE_NAME)
     write(path=site / SITEMAP_NAME, text=sitemap(date=date))
     if with_pdf:

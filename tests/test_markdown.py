@@ -8,7 +8,13 @@ from typing import TYPE_CHECKING
 import pytest
 
 from tools import REPO_URL, ROOT
-from tools.build import document_for, meta_for, print_html, screen_html
+from tools.build import (
+    chapter_pages,
+    document_for,
+    meta_for,
+    print_html,
+    screen_html,
+)
 from tools.languages import LANGUAGES, Language
 from tools.markdown import (
     LONG_WORD,
@@ -353,11 +359,9 @@ def test_print_and_screen_pages(language: Language) -> None:
 
 def test_languages_are_named_without_flags(language: Language) -> None:
     flag: re.Pattern[str] = re.compile(pattern="[\U0001f1e6-\U0001f1ff]")
-    assert not flag.search(
-        string=screen_html(
-            meta=meta_for(language=language, release="v9.9.9", date="2026-01-01")
-        )
-    )
+    meta: Meta = meta_for(language=language, release="v9.9.9", date="2026-01-01")
+    for page in (screen_html(meta=meta), *chapter_pages(meta=meta).values()):
+        assert not flag.search(string=page)
     for path in language.sources:
         assert not flag.search(string=path.read_text(encoding="utf-8")), path.name
 
@@ -370,7 +374,12 @@ def test_pages_link_the_project_instead_of_naming_a_person(language: Language) -
     assert copyright_line is not None
     holder: str = copyright_line[1]
     meta: Meta = meta_for(language=language, release="v9.9.9", date="2026-01-01")
-    for page in (print_html(meta=meta), screen_html(meta=meta)):
+    pages: list[str] = [
+        print_html(meta=meta),
+        screen_html(meta=meta),
+        *chapter_pages(meta=meta).values(),
+    ]
+    for page in pages:
         assert holder not in page
         assert 'name="author"' not in page
         assert f'<a href="{REPO_URL}">github.com/' in page

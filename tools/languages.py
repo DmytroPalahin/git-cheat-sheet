@@ -46,6 +46,12 @@ LANGUAGES: tuple[Language, ...] = (
             "paper": "Paper",
             "dark": "Dark",
             "skip": "Skip to the content",
+            # the page of a chapter: the way to the whole cheat sheet, then, at its end, the chapter
+            # before and the next one, and the name of these two links
+            "whole": "All on one page",
+            "previous": "Previous",
+            "next": "Next",
+            "neighbours": "Other chapters",
             "appendix": "Appendix",
             "version": "Version",
             "updated": "Updated",
@@ -80,6 +86,12 @@ LANGUAGES: tuple[Language, ...] = (
             "paper": "Papier",
             "dark": "Sombre",
             "skip": "Aller au contenu",
+            # the page of a chapter: the way to the whole cheat sheet, then, at its end, the chapter
+            # before and the next one, and the name of these two links
+            "whole": "Tout sur une page",
+            "previous": "Précédent",
+            "next": "Suivant",
+            "neighbours": "Autres chapitres",
             "appendix": "Annexe",
             "version": "Version",
             "updated": "Mis à jour",
@@ -114,6 +126,12 @@ LANGUAGES: tuple[Language, ...] = (
             "paper": "Бумага",
             "dark": "Тёмная",
             "skip": "Перейти к содержимому",
+            # the page of a chapter: the way to the whole cheat sheet, then, at its end, the chapter
+            # before and the next one, and the name of these two links
+            "whole": "Всё на одной странице",
+            "previous": "Назад",
+            "next": "Далее",
+            "neighbours": "Другие главы",
             "appendix": "Приложение",
             "version": "Версия",
             "updated": "Обновлено",
@@ -148,6 +166,12 @@ LANGUAGES: tuple[Language, ...] = (
             "paper": "Папір",
             "dark": "Темна",
             "skip": "Перейти до вмісту",
+            # the page of a chapter: the way to the whole cheat sheet, then, at its end, the chapter
+            # before and the next one, and the name of these two links
+            "whole": "Шпаргалка на одній сторінці",
+            "previous": "Назад",
+            "next": "Далі",
+            "neighbours": "Інші розділи",
             "appendix": "Додаток",
             "version": "Версія",
             "updated": "Оновлено",

@@ -1,5 +1,6 @@
 // Website behaviour: the theme a reader picks, a copy button on each command, the contents closed on a
-// narrow screen, and the chapter being read marked in the contents.
+// narrow screen, and the chapter being read marked in the contents. The page of a chapter names it in
+// its contents itself (build.py): the script only keeps it in sight.
 (() => {
     const labels = document.body.dataset;
 
@@ -105,6 +106,21 @@
     fold();
     narrow.addEventListener("change", fold);
 
+    // beside the page the contents scroll on their own: a marked chapter stays in sight
+    const keep = (link) => {
+        if (narrow.matches) return;
+        const frame = sidebar.getBoundingClientRect();
+        const box = link.getBoundingClientRect();
+        if (box.top < frame.top || box.bottom > frame.bottom) {
+            sidebar.scrollTop += box.top - frame.top - frame.height / 2;
+        }
+    };
+    // the page of a chapter: its line of the contents already says so
+    const here = sidebar.querySelector('[aria-current="page"]');
+    if (here) keep(here);
+
+    // The anchors of the page itself: every chapter on the page of the whole cheat sheet, the
+    // chapters of the appendix on its page, none on the page of a chapter.
     const links = new Map();
     for (const link of sidebar.querySelectorAll("a[href^='#']")) {
         const heading = document.getElementById(decodeURIComponent(link.hash.slice(1)));
@@ -115,6 +131,7 @@
         });
     }
     const headings = [...links.keys()];
+    if (!headings.length) return;
 
     // The current chapter is the last heading that passed under the top bar. A band of the window, as
     // before, missed a short chapter on a tall window: its heading never entered the band.
@@ -142,13 +159,7 @@
         if (!link) return;
         link.classList.add("active");
         link.setAttribute("aria-current", "location");
-        if (narrow.matches) return;
-        // the contents scroll on their own beside the page: keep the marked chapter in sight
-        const frame = sidebar.getBoundingClientRect();
-        const box = link.getBoundingClientRect();
-        if (box.top < frame.top || box.bottom > frame.bottom) {
-            sidebar.scrollTop += box.top - frame.top - frame.height / 2;
-        }
+        keep(link);
     };
     // a browser sends one scroll event per frame at most: nothing to slow down here
     window.addEventListener("scroll", mark, { passive: true });

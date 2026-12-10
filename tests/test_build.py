@@ -4,6 +4,7 @@ import html
 import json
 from pathlib import Path
 import re
+from urllib.parse import unquote, urljoin, urlsplit
 from xml.etree import ElementTree as ET
 
 import pytest
@@ -18,9 +19,12 @@ from tools.build import (
     article_id,
     build_date,
     build_site,
+    chapter_pages,
     document_for,
+    links_from,
     main,
     meta_for,
+    plain,
     project_version,
     screen_html,
     site_path,
@@ -39,6 +43,14 @@ CARD_WIDTH = 1200
 CANONICAL: re.Pattern[str] = re.compile(
     pattern=r'<link rel="canonical" href="(?P<address>[^"]+)">'
 )
+ALTERNATE: re.Pattern[str] = re.compile(
+    pattern=r'<link rel="alternate" hreflang="(?P<language>[^"]+)" href="(?P<address>[^"]+)">'
+)
+TITLE: re.Pattern[str] = re.compile(pattern=r"<title>(?P<title>[^<]*)</title>")
+# a link of the text of a page, and where it leads
+LINK: re.Pattern[str] = re.compile(pattern=r'<a [^>]*?href="(?P<address>[^"]*)"')
+# a host that is no one's: the address of a page is worked out against it
+HOST = "https://website.test/"
 STRUCTURED: re.Pattern[str] = re.compile(
     pattern=r'<script type="application/ld\+json">(?P<json>.*?)</script>',
     flags=re.DOTALL,
@@ -223,23 +235,201 @@ def test_a_chapter_is_under_the_address_of_its_language() -> None:
     assert site_path(language=french, address="stash") == "fr/stash/"
 
 
-def test_the_site_has_one_page_per_language(tmp_path: Path) -> None:
-    site: Path = build_site(
-        out=tmp_path, release="v9.9.9", date="2026-01-01", with_pdf=False
+@pytest.fixture(scope="module")
+def site(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """The website without its PDFs, built once for the tests that only read it."""
+    return build_site(
+        out=tmp_path_factory.mktemp(basename="built"),
+        release="v9.9.9",
+        date="2026-01-01",
+        with_pdf=False,
     )
-    pages: dict[str, Path] = {
-        language.code: site / language.code / "index.html" for language in LANGUAGES
+
+
+def pages_of(site: Path) -> dict[str, str]:
+    """Each page of a built website, by its address under the root: «», «stash/», «fr/stash/»."""
+    return {
+        path.parent.relative_to(site).as_posix().removeprefix(".").rstrip("/")
+        + ("" if path.parent == site else "/"): path.read_text(encoding="utf-8")
+        for path in site.rglob("*.html")
     }
-    pages["en"] = site / "index.html"
-    assert sorted(
-        path.relative_to(site).as_posix() for path in site.rglob("*.html")
-    ) == (sorted(path.relative_to(site).as_posix() for path in pages.values()))
-    for code, path in pages.items():
-        text: str = path.read_text(encoding="utf-8")
-        assert f'<html lang="{code}">' in text
-        assert "v9.9.9" in text
-        assert "2026-01-01" in text
+
+
+def chapters_of(language: Language) -> dict[str, str]:
+    return chapter_pages(
+        meta=meta_for(language=language, release="v9.9.9", date="2026-01-01")
+    )
+
+
+def test_the_site_has_the_cheat_sheet_and_each_chapter_in_each_language(
+    site: Path,
+) -> None:
+    pages: dict[str, str] = pages_of(site=site)
+    expected: dict[str, Language] = {
+        site_path(language=language, address=address): language
+        for language in LANGUAGES
+        for address in ("", *addresses())
+    }
+    assert sorted(pages) == sorted(expected)
+    for address, language in expected.items():
+        assert f'<html lang="{language.code}">' in pages[address]
+        assert "v9.9.9" in pages[address]
+    for language in LANGUAGES:
+        assert "2026-01-01" in pages[site_path(language=language)]
     assert not (site / "downloads").exists()
+
+
+def test_a_link_of_a_page_finds_what_it_leads_to(site: Path) -> None:
+    """A page of the website, with the anchor the link names; a PDF is not built here."""
+    pages: dict[str, str] = pages_of(site=site)
+    anchors: dict[str, set[str]] = {
+        address: set(re.findall(pattern=r' id="([^"]+)"', string=page))
+        for address, page in pages.items()
+    }
+    downloads: set[str] = {f"downloads/{language.pdf_name}" for language in LANGUAGES}
+    for address, page in pages.items():
+        inside: int = 0
+        for link in LINK.finditer(string=page):
+            there = urlsplit(
+                url=urljoin(base=HOST + address, url=html.unescape(link["address"]))
+            )
+            if not there.geturl().startswith(HOST):
+                continue
+            inside += 1
+            target: str = there.path.removeprefix("/")
+            if target in downloads:
+                continue
+            assert target in pages, f"{address}: {link['address']} is not a page"
+            if there.fragment:
+                assert unquote(string=there.fragment) in anchors[target], (
+                    f"{address}: {link['address']} names no heading"
+                )
+        # the top bar alone has five: the cheat sheet, and each language
+        assert inside > len(LANGUAGES), address
+
+
+@pytest.mark.parametrize(
+    argnames="language", argvalues=LANGUAGES, ids=lambda language: language.code
+)
+def test_the_pages_of_the_chapters_hold_the_text_of_the_cheat_sheet(
+    language: Language,
+) -> None:
+    pages: dict[str, str] = chapters_of(language=language)
+    assert list(pages) == list(addresses())
+    whole: str = screen_page(language=language)
+    # each command is on one of them, once
+    commands: int = sum(page.count(COMMAND_CELL) for page in pages.values())
+    assert commands == whole.count(COMMAND_CELL) > 0
+    chapters = document_for(language=language).chapters()
+    for page, chapter in zip(pages.values(), chapters, strict=True):
+        # the title of the chapter is the one first heading of the page, without its emoji
+        first: list[str] = re.findall(pattern=r"(?s)<h1\b[^>]*>(.*?)</h1>", string=page)
+        assert len(first) == 1
+        assert plain(markup=first[0]).endswith(plain(markup=chapter.heading.html))
+        assert (
+            f'<h1 id="{chapter.heading.anchor}"' in page or 'class="part-title"' in page
+        )
+
+
+@pytest.mark.parametrize(
+    argnames="language", argvalues=LANGUAGES, ids=lambda language: language.code
+)
+def test_the_page_of_a_chapter_names_itself_and_its_translations(
+    language: Language,
+) -> None:
+    meta = meta_for(language=language, release="v9.9.9", date="2026-01-01")
+    chapters = document_for(language=language).chapters()
+    for (address, page), chapter in zip(
+        chapters_of(language=language).items(), chapters, strict=True
+    ):
+        here: str = SITE_URL + site_path(language=language, address=address)
+        canonical: re.Match[str] | None = CANONICAL.search(string=page)
+        assert canonical is not None
+        assert canonical["address"] == here
+        # the same chapter in each language, this one included; without a language, the English one
+        assert dict(ALTERNATE.findall(string=page)) == {
+            **{
+                other.code: SITE_URL + site_path(language=other, address=address)
+                for other in LANGUAGES
+            },
+            "x-default": SITE_URL + site_path(language=LANGUAGES[0], address=address),
+        }
+        title: re.Match[str] | None = TITLE.search(string=page)
+        assert title is not None
+        # the chapter first: a result of a search cuts the end of a long title
+        name: str = plain(markup=chapter.heading.html)
+        assert html.unescape(title["title"]) == f"{name} — {meta.title}"
+        properties: dict[str, str] = dict(META.findall(string=page))
+        assert properties["og:url"] == here
+        assert properties["og:type"] == "article"
+        assert properties["og:title"] == title["title"]
+
+
+@pytest.mark.parametrize(
+    argnames="language", argvalues=LANGUAGES, ids=lambda language: language.code
+)
+def test_the_contents_of_the_page_of_a_chapter_lead_to_the_pages(
+    language: Language,
+) -> None:
+    pages: dict[str, str] = chapters_of(language=language)
+    found: list[str] = list(pages)
+    for index, page in enumerate(pages.values()):
+        start: int = page.index('<nav class="sidebar"')
+        contents: str = page[start : page.index("</nav>", start)]
+        # first, the way to the whole cheat sheet: the page of the language
+        assert '<p class="toc-whole"><a href="../">' in contents
+        lines: list[tuple[str, str]] = [
+            (state, href)
+            for state, href in re.findall(
+                pattern=r'<a(?P<state>[^>]*) href="(?P<href>[^"#]*)">', string=contents
+            )
+            if href != "../"
+        ]
+        assert [href for _, href in lines] == [f"../{address}/" for address in found]
+        # the chapters before it are read, it is the page, the others are to come
+        assert [state for state, _ in lines] == [
+            *[' class="done"'] * index,
+            ' class="active" aria-current="page"',
+            *[""] * (len(found) - index - 1),
+        ]
+        ways: dict[str, str] = dict(
+            re.findall(
+                pattern=r'rel="(prev|next)" href="([^"]*)"',
+                string=page[page.index('<nav class="pager"') :],
+            )
+        )
+        expected: dict[str, str] = {}
+        if index:
+            expected["prev"] = f"../{found[index - 1]}/"
+        if index + 1 < len(found):
+            expected["next"] = f"../{found[index + 1]}/"
+        assert ways == expected
+
+
+def test_an_anchor_is_found_from_the_page_of_any_chapter() -> None:
+    chapters = dict(
+        zip(addresses(), document_for(language=LANGUAGES[0]).chapters(), strict=True)
+    )
+    first, second = list(chapters)[:2]
+    title, inside = chapters[second].anchors[:2]
+    from_the_first: dict[str, str] = links_from(chapters=chapters, here=first)
+    from_itself: dict[str, str] = links_from(chapters=chapters, here=second)
+    # the title of a chapter is its page, from anywhere
+    assert from_the_first[title] == from_itself[title] == f"../{second}/"
+    # a heading under it: a fragment of the page being read, or of the page of its chapter
+    assert from_itself[inside] == f"#{inside}"
+    assert from_the_first[inside] == f"../{second}/#{inside}"
+
+
+def test_a_link_to_another_chapter_leads_to_its_page() -> None:
+    """The chapter on .gitignore sends to the appendix: an anchor of the whole cheat sheet, a page here."""
+    english: Language = LANGUAGES[0]
+    guide = document_for(language=english).chapters()[-1]
+    assert f'href="#{guide.heading.anchor}"' in screen_page(language=english)
+    page: str = chapters_of(language=english)["gitignore-gitattributes"]
+    text: str = page[page.index('<div class="content chapter">') :]
+    assert f'href="../{addresses()[-1]}/"' in text[: text.index('<nav class="pager"')]
+    assert f'href="#{guide.heading.anchor}"' not in page
 
 
 def test_a_shared_link_shows_an_image_that_the_site_serves(tmp_path: Path) -> None:
