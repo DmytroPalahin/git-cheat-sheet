@@ -12,11 +12,13 @@ from tools.build import (
     build_date,
     build_site,
     main,
+    meta_for,
     project_version,
+    screen_html,
     site_path,
     version,
 )
-from tools.languages import LANGUAGES
+from tools.languages import LANGUAGES, Language
 from tools.social import png_size
 
 META: re.Pattern[str] = re.compile(
@@ -155,6 +157,28 @@ def test_a_shared_link_shows_an_image_that_the_site_serves(tmp_path: Path) -> No
             str(object=width),
             str(object=height),
         )
+
+
+def screen_page(language: Language) -> str:
+    return screen_html(
+        meta=meta_for(language=language, release="v9.9.9", date="2026-01-01")
+    )
+
+
+@pytest.mark.parametrize(
+    argnames="language", argvalues=LANGUAGES, ids=lambda language: language.code
+)
+def test_a_page_is_written_as_the_w3c_validator_reads_it(language: Language) -> None:
+    """Its two remarks on the pages of 1.2.1: a space in an address, a slash that closes nothing."""
+    page: str = screen_page(language=language)
+    head: str = page[: page.index("</head>")]
+    icon: re.Match[str] | None = re.search(
+        pattern=r'<link rel="icon" href="(?P<address>[^"]+)">', string=head
+    )
+    assert icon is not None
+    assert icon["address"].startswith("data:image/svg+xml,")
+    assert " " not in icon["address"]
+    assert "/>" not in head
 
 
 def test_the_sitemap_lists_the_page_of_each_language(tmp_path: Path) -> None:
