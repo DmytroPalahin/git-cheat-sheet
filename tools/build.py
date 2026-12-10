@@ -84,10 +84,24 @@ CALLED: re.Pattern[str] = re.compile(
 )
 # what a result of a search shows of a description before it cuts it
 SUMMARY_LIMIT = 160
-# the themes of the website, in the order of their swatches: screen.css has a palette for each
-SITE_THEMES: tuple[str, ...] = ("light", "paper", "dark")
+# the themes of the website: screen.css has a palette for each
+SITE_THEMES: tuple[str, ...] = ("light", "dark")
+# what a reader chooses with the switch of the top bar, in its order: a theme, or the one of the system
+THEME_CHOICES: tuple[str, ...] = (*SITE_THEMES, "system")
 # the name under which a browser keeps the theme a reader chose
 THEME_KEY = "theme"
+# A choice of the switch, drawn with one line in a square of 16: a sun, a moon, a screen on its foot.
+THEME_ICONS: dict[str, str] = {
+    "light": (
+        '<circle cx="8" cy="8" r="2.75"/><path d="M8 1.25v1.25M8 13.5v1.25M1.25 8H2.5M13.5 8h1.25'
+        'M3.23 3.23l.88.88M11.89 11.89l.88.88M3.23 12.77l.88-.88M11.89 4.11l.88-.88"/>'
+    ),
+    "dark": '<path d="M13.25 9.75A5.75 5.75 0 1 1 6.25 2.75a5 5 0 0 0 7 7z"/>',
+    "system": (
+        '<rect x="1.75" y="2.75" width="12.5" height="8.5" rx="1.75"/>'
+        '<path d="M5.75 13.75h4.5M8 11.25v2.5"/>'
+    ),
+}
 # a heading of the READMEs starts with an emoji, for GitHub and the PDFs: the website leaves it out
 GLYPH: re.Pattern[str] = re.compile(pattern=r"(?P<open>^|<h[1-6]\b[^>]*>)[^\s<>&\w]+\s")
 # The mark of the website: two commits on a line, and a branch whose last commit is orange. In the
@@ -681,16 +695,17 @@ def top_bar(meta: Meta, *, address: str = "") -> str:
         f"{' aria-current="page"' if other is language else ''}>{esc(text=other.name)}</a>"
         for other in LANGUAGES
     )
-    swatches: str = "\n".join(
-        f'    <button type="button" class="swatch" data-theme="{name}" aria-pressed="false"'
-        f' aria-label="{esc(text=labels[name])}" title="{esc(text=labels[name])}"></button>'
-        for name in SITE_THEMES
+    choices: str = "\n".join(
+        f'    <button type="button" class="theme" data-theme="{name}" aria-pressed="false"'
+        f' aria-label="{esc(text=labels[name])}" title="{esc(text=labels[name])}">'
+        f'<svg viewBox="0 0 16 16" aria-hidden="true">{THEME_ICONS[name]}</svg></button>'
+        for name in THEME_CHOICES
     )
     return f"""<header class="topbar">
   <a class="brand" href="{up}{site_path(language=language)}">{MARK}{esc(text=meta.title)}</a>
   <nav aria-label="{esc(text=labels["languages"])}">{nav}</nav>
   <div class="themes" role="group" aria-label="{esc(text=labels["theme"])}" hidden>
-{swatches}
+{choices}
   </div>
   {download_link(meta=meta, address=address)}
 </header>"""

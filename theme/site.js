@@ -4,17 +4,18 @@
 (() => {
     const labels = document.body.dataset;
 
-    // A swatch of the top bar for each theme. The page follows the system, light or dark, until a
-    // reader picks one: the browser keeps the choice, and the page applies it before it is drawn
-    // (build.py). Without this script there is no swatch to press: they stay hidden.
+    // The switch of the top bar: light, dark, or the theme of the system. The page follows the system
+    // until a reader picks light or dark: the browser keeps that choice, and the page applies it
+    // before it is drawn (build.py). The system is picked by keeping nothing: the page follows it
+    // again. Without this script there is no choice to press: the switch stays hidden.
     const root = document.documentElement;
     const themes = document.querySelector(".themes");
     if (themes) {
         const system = window.matchMedia("(prefers-color-scheme: dark)");
         const show = () => {
-            const shown = root.dataset.theme || (system.matches ? "dark" : "light");
-            for (const swatch of themes.querySelectorAll(".swatch")) {
-                swatch.setAttribute("aria-pressed", String(swatch.dataset.theme === shown));
+            const chosen = root.dataset.theme || "system";
+            for (const choice of themes.querySelectorAll(".theme")) {
+                choice.setAttribute("aria-pressed", String(choice.dataset.theme === chosen));
             }
             // the bar of the browser of a phone takes the colour of the page
             const surface = getComputedStyle(root).getPropertyValue("--surface").trim();
@@ -23,11 +24,14 @@
             }
         };
         themes.addEventListener("click", (event) => {
-            const swatch = event.target.closest(".swatch");
-            if (!swatch) return;
-            root.dataset.theme = swatch.dataset.theme;
+            const choice = event.target.closest(".theme");
+            if (!choice) return;
+            const theme = choice.dataset.theme;
+            if (theme === "system") delete root.dataset.theme;
+            else root.dataset.theme = theme;
             try {
-                localStorage.setItem("theme", swatch.dataset.theme);
+                if (theme === "system") localStorage.removeItem("theme");
+                else localStorage.setItem("theme", theme);
             } catch {
                 // a browser that keeps nothing: the theme lasts as long as the page
             }

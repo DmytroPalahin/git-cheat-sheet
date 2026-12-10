@@ -40,11 +40,11 @@ LANGUAGES: tuple[Language, ...] = (
         labels={
             "contents": "Contents",
             "languages": "Languages",
-            # the group of the three swatches of the top bar, then the name of each
+            # the switch of the theme in the top bar, then the name of each of its choices
             "theme": "Theme",
             "light": "Light",
-            "paper": "Paper",
             "dark": "Dark",
+            "system": "System",
             "skip": "Skip to the content",
             # the page of a chapter: the way to the whole cheat sheet, then, at its end, the chapter
             # before and the next one, and the name of these two links
@@ -85,11 +85,11 @@ LANGUAGES: tuple[Language, ...] = (
         labels={
             "contents": "Sommaire",
             "languages": "Langues",
-            # the group of the three swatches of the top bar, then the name of each
+            # the switch of the theme in the top bar, then the name of each of its choices
             "theme": "Thème",
             "light": "Clair",
-            "paper": "Papier",
             "dark": "Sombre",
+            "system": "Système",
             "skip": "Aller au contenu",
             # the page of a chapter: the way to the whole cheat sheet, then, at its end, the chapter
             # before and the next one, and the name of these two links
@@ -130,11 +130,11 @@ LANGUAGES: tuple[Language, ...] = (
         labels={
             "contents": "Содержание",
             "languages": "Языки",
-            # the group of the three swatches of the top bar, then the name of each
+            # the switch of the theme in the top bar, then the name of each of its choices
             "theme": "Тема",
             "light": "Светлая",
-            "paper": "Бумага",
             "dark": "Тёмная",
+            "system": "Системная",
             "skip": "Перейти к содержимому",
             # the page of a chapter: the way to the whole cheat sheet, then, at its end, the chapter
             # before and the next one, and the name of these two links
@@ -175,11 +175,11 @@ LANGUAGES: tuple[Language, ...] = (
         labels={
             "contents": "Зміст",
             "languages": "Мови",
-            # the group of the three swatches of the top bar, then the name of each
+            # the switch of the theme in the top bar, then the name of each of its choices
             "theme": "Тема",
             "light": "Світла",
-            "paper": "Папір",
             "dark": "Темна",
+            "system": "Системна",
             "skip": "Перейти до вмісту",
             # the page of a chapter: the way to the whole cheat sheet, then, at its end, the chapter
             # before and the next one, and the name of these two links
