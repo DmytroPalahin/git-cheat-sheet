@@ -457,8 +457,11 @@ def test_a_reader_picks_a_theme_with_a_swatch(language: Language) -> None:
 
 
 def test_the_script_shows_the_swatches_and_keeps_the_choice() -> None:
-    assert rule(css=SCREEN, selector=".themes[hidden]") == {"display": "none"}
     assert "themes.hidden = false;" in SCRIPT
+    # hidden, the group keeps its room: nothing moves when it appears. It is laid out, as the rule
+    # of the group says (a browser would give it none), and neither seen nor reached
+    assert rule(css=SCREEN, selector=".themes")["display"] == "flex"
+    assert rule(css=SCREEN, selector=".themes[hidden]") == {"visibility": "hidden"}
     # the one in use is said to a screen reader, and has a ring in the ink of the page
     assert (
         'swatch.setAttribute("aria-pressed", String(swatch.dataset.theme === shown));'
