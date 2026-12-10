@@ -42,6 +42,10 @@ CHANGELOG = """# Changelog
 ACCEPTED = (
     "✓ HEAD can be tagged v{version}: pyproject.toml, CHANGELOG.md and main agree"
 )
+NOT_COMMITTED = (
+    "✗ pyproject.toml or CHANGELOG.md has changes that are not committed: "
+    "a tag names a commit"
+)
 # what the environment of a hook, or of `make check`, would say to the make and the git of a test
 INHERITED: tuple[str, ...] = (
     "MAKEFLAGS",
@@ -69,6 +73,21 @@ def published(repo: Path) -> None:
     git(repo, "add", "--all")
     git(repo, "commit", "-q", "-m", "chore: a commit of main")
     git(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
+
+
+def write_release(repo: Path, version: str) -> None:
+    """What the pull request of a release writes: the version, and its section of the changelog."""
+    (repo / "pyproject.toml").write_text(
+        data=PROJECT.format(version=version), encoding="utf-8"
+    )
+    changelog: Path = repo / "CHANGELOG.md"
+    section: str = f"## [{version}] - 2026-02-01\n\n### Added\n\n- Something new.\n"
+    changelog.write_text(
+        data=changelog.read_text(encoding="utf-8").replace(
+            "## [Unreleased]\n", f"## [Unreleased]\n\n{section}"
+        ),
+        encoding="utf-8",
+    )
 
 
 def release_check(repo: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
@@ -122,6 +141,45 @@ def test_the_commit_of_a_release_can_be_tagged(repository: Path) -> None:
     assert done.returncode == 0, done.stderr
     assert done.stdout.strip() == ACCEPTED.format(version=RELEASED)
     assert done.stderr == ""
+
+
+@pytest.mark.parametrize(
+    argnames="staged", argvalues=[False, True], ids=["in the folder", "staged"]
+)
+def test_a_release_that_is_not_committed_is_refused(
+    repository: Path, staged: bool
+) -> None:
+    """The target reads the folder. It said that HEAD could be tagged with the version of a release
+    written and not committed: the tag would have named the commit of the version before."""
+    write_release(repo=repository, version=NEXT)
+    if staged:
+        git(repository, "add", "--all")
+    refused: subprocess.CompletedProcess[str] = release_check(
+        repository, f"VERSION={NEXT}"
+    )
+    assert refused.returncode != 0
+    assert refused.stdout == ""
+    assert refused.stderr.splitlines()[0] == NOT_COMMITTED
+    # committed and on main, the same two files are what the tag names
+    published(repo=repository)
+    done: subprocess.CompletedProcess[str] = release_check(
+        repository, f"VERSION={NEXT}"
+    )
+    assert done.returncode == 0, done.stderr
+    assert done.stdout.strip() == ACCEPTED.format(version=NEXT)
+
+
+@pytest.mark.parametrize(argnames="name", argvalues=["pyproject.toml", "CHANGELOG.md"])
+def test_each_file_the_target_reads_has_to_be_committed(
+    repository: Path, name: str
+) -> None:
+    read: Path = repository / name
+    read.write_text(data=read.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+    refused: subprocess.CompletedProcess[str] = release_check(
+        repository, f"VERSION={RELEASED}"
+    )
+    assert refused.returncode != 0
+    assert refused.stderr.splitlines()[0] == NOT_COMMITTED
 
 
 def test_another_file_of_the_folder_does_not_stop_a_tag(repository: Path) -> None:
