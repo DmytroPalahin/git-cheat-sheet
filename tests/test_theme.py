@@ -9,7 +9,7 @@ import re
 
 import pytest
 
-from tools import ROOT
+from tools import ROOT, build
 from tools.build import MAIN_ID, document_for, meta_for, screen_html
 from tools.languages import LANGUAGES, SOURCE, Language
 from tools.markdown import LONG_OPEN, LONG_WORD, WORD_OPEN
@@ -277,6 +277,26 @@ def test_the_contents_stay_on_a_narrow_screen() -> None:
     assert contents["position"] == "static"
     # the script folds the contents at the width where the style sheet moves them
     assert f'matchMedia("{NARROW}")' in SCRIPT
+
+
+@pytest.mark.parametrize(
+    argnames="language", argvalues=LANGUAGES, ids=lambda language: language.code
+)
+def test_the_contents_close_before_a_phone_draws_the_page(language: Language) -> None:
+    """Closed by the script at the end of the page, they moved every line drawn under them."""
+    page: str = screen_html(
+        meta=meta_for(language=language, release="v9.9.9", date="2026-01-01")
+    )
+    assert build.NARROW == NARROW
+    # the line of script is the first thing after the contents, and nothing of the text is read yet
+    closing: str = (
+        "</details>\n    <script>document.currentScript.previousElementSibling.open = "
+        f'!matchMedia("{NARROW}").matches;</script>'
+    )
+    assert page.count(closing) == 1
+    assert page.index(closing) < page.index(f'<main id="{MAIN_ID}">')
+    # the script of the end sets them again, for a window that changed while the page loaded
+    assert "    fold();\n" in SCRIPT
 
 
 @pytest.mark.parametrize(

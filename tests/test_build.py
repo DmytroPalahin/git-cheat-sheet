@@ -1,22 +1,30 @@
 import datetime as dt
+import html
+import json
 from pathlib import Path
 import re
 from xml.etree import ElementTree as ET
 
 import pytest
 
-from tools import SITE_URL, build
+from tools import PUBLISHED, REPO_URL, ROOT, SITE_URL, build
 from tools.build import (
+    COMMAND_CELL,
     SITEMAP_NAME,
     SITEMAP_NAMESPACE,
+    article_id,
     build_date,
     build_site,
+    document_for,
     main,
+    meta_for,
     project_version,
+    screen_html,
     site_path,
+    structured_data,
     version,
 )
-from tools.languages import LANGUAGES
+from tools.languages import LANGUAGES, Language
 from tools.social import png_size
 
 META: re.Pattern[str] = re.compile(
@@ -27,6 +35,18 @@ CARD_WIDTH = 1200
 CANONICAL: re.Pattern[str] = re.compile(
     pattern=r'<link rel="canonical" href="(?P<address>[^"]+)">'
 )
+STRUCTURED: re.Pattern[str] = re.compile(
+    pattern=r'<script type="application/ld\+json">(?P<json>.*?)</script>',
+    flags=re.DOTALL,
+)
+RELEASE: re.Pattern[str] = re.compile(
+    pattern=r"(?m)^## \[\d+\.\d+\.\d+\] - (?P<date>\d{4}-\d{2}-\d{2})$"
+)
+# what a result of a search shows before it cuts: a title, then a description
+TITLE_LIMIT = 60
+SUMMARY_LIMIT = 160
+# a description shorter than this leaves half of its two lines empty
+SUMMARY_FLOOR = 100
 
 
 def git_answers(
@@ -155,6 +175,171 @@ def test_a_shared_link_shows_an_image_that_the_site_serves(tmp_path: Path) -> No
             str(object=width),
             str(object=height),
         )
+
+
+def screen_page(language: Language) -> str:
+    return screen_html(
+        meta=meta_for(language=language, release="v9.9.9", date="2026-01-01")
+    )
+
+
+def described(page: str) -> dict[str, dict[str, object]]:
+    """What the page says of itself for a machine: each thing of its JSON-LD block, by its type."""
+    blocks: list[str] = STRUCTURED.findall(string=page)
+    assert len(blocks) == 1
+    data: dict[str, object] = json.loads(s=blocks[0])
+    assert data["@context"] == "https://schema.org"
+    graph: object = data["@graph"]
+    assert isinstance(graph, list)
+    return {thing["@type"]: thing for thing in graph}
+
+
+@pytest.mark.parametrize(
+    argnames="language", argvalues=LANGUAGES, ids=lambda language: language.code
+)
+def test_a_page_describes_itself_to_a_search_engine(language: Language) -> None:
+    page: str = screen_page(language=language)
+    address: str = SITE_URL + site_path(language=language)
+    things: dict[str, dict[str, object]] = described(page=page)
+    assert sorted(things) == ["TechArticle", "WebSite"]
+    assert things["WebSite"]["url"] == SITE_URL
+    assert things["WebSite"]["inLanguage"] == [other.code for other in LANGUAGES]
+    article: dict[str, object] = things["TechArticle"]
+    # the addresses are the ones the page gives elsewhere
+    properties: dict[str, str] = dict(META.findall(string=page))
+    found: re.Match[str] | None = CANONICAL.search(string=page)
+    assert found is not None
+    assert article["url"] == article["mainEntityOfPage"] == found["address"] == address
+    assert article["@id"] == article_id(language=language)
+    assert article["isPartOf"] == {"@id": things["WebSite"]["@id"]}
+    assert article["inLanguage"] == language.code
+    assert article["description"] == html.unescape(s=properties["description"])
+    image: object = article["image"]
+    assert isinstance(image, dict)
+    assert image["url"] == properties["og:image"]
+    assert (str(object=image["width"]), str(object=image["height"])) == (
+        properties["og:image:width"],
+        properties["og:image:height"],
+    )
+    assert (article["datePublished"], article["dateModified"]) == (
+        PUBLISHED,
+        "2026-01-01",
+    )
+    assert article["version"] == "9.9.9"
+    pdf: object = article["encoding"]
+    assert isinstance(pdf, dict)
+    assert pdf["contentUrl"] == f"{SITE_URL}downloads/{language.pdf_name}"
+    # the author is the project: a page names no person (test_markdown.py)
+    assert article["author"] == article["publisher"]
+    author: object = article["author"]
+    assert isinstance(author, dict)
+    assert (author["@type"], author["url"]) == ("Organization", REPO_URL)
+
+
+@pytest.mark.parametrize(
+    argnames="language", argvalues=LANGUAGES, ids=lambda language: language.code
+)
+def test_the_chapters_a_page_names_are_anchors_it_has(language: Language) -> None:
+    page: str = screen_page(language=language)
+    address: str = SITE_URL + site_path(language=language)
+    chapters: object = described(page=page)["TechArticle"]["hasPart"]
+    assert isinstance(chapters, list)
+    assert len(chapters) == len(re.findall(pattern=r'<li><a href="#', string=page)) + 1
+    for chapter in chapters:
+        assert chapter["url"].startswith(f"{address}#")
+        anchor: str = chapter["url"].removeprefix(f"{address}#")
+        assert f' id="{anchor}"' in page
+        # the words of the heading: no tag, no entity, no emoji in front
+        name: str = chapter["name"]
+        assert name
+        assert "<" not in name
+        assert "&amp;" not in name
+        assert name[0].isalnum() or name[0] == "."
+
+
+def test_a_page_names_its_translations() -> None:
+    source, *translations = LANGUAGES
+    work: dict[str, object] = described(page=screen_page(language=source))[
+        "TechArticle"
+    ]
+    assert work["workTranslation"] == [
+        {"@id": article_id(language=language)} for language in translations
+    ]
+    assert "translationOfWork" not in work
+    for language in translations:
+        article: dict[str, object] = described(page=screen_page(language=language))[
+            "TechArticle"
+        ]
+        assert article["translationOfWork"] == {"@id": work["@id"]}
+        assert "workTranslation" not in article
+
+
+def test_a_tag_in_a_description_does_not_end_the_block() -> None:
+    """Written as it is, </script> would end the block in the middle of its JSON."""
+    language: Language = LANGUAGES[0]
+    document: build.Document = document_for(language=language)
+    document.render()
+    text = "the end of a block is written </script>, and <branch> is a placeholder"
+    written: str = structured_data(
+        meta=meta_for(language=language, release="v9.9.9", date="2026-01-01"),
+        document=document,
+        description=text,
+    )
+    # the two tags of the block itself, and no other
+    assert written.count("<") == len(["<script", "</script"])
+    assert described(page=written)["TechArticle"]["description"] == text
+
+
+def test_the_cheat_sheet_is_published_since_its_first_release() -> None:
+    releases: list[str] = RELEASE.findall(
+        string=(ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    )
+    assert min(releases) == releases[-1] == PUBLISHED
+
+
+@pytest.mark.parametrize(
+    argnames="language", argvalues=LANGUAGES, ids=lambda language: language.code
+)
+def test_the_title_and_the_description_fit_a_search_result(language: Language) -> None:
+    page: str = screen_page(language=language)
+    meta: build.Meta = meta_for(language=language, release="v9.9.9", date="2026-01-01")
+    found: re.Match[str] | None = re.search(
+        pattern=r"<title>(.*?)</title>", string=page
+    )
+    assert found is not None
+    title: str = html.unescape(s=found[1])
+    assert title.startswith(meta.title)
+    assert len(meta.title) < len(title) <= TITLE_LIMIT
+    properties: dict[str, str] = dict(META.findall(string=page))
+    summary: str = html.unescape(s=properties["description"])
+    assert SUMMARY_FLOOR <= len(summary) <= SUMMARY_LIMIT
+    # what it counts is what the page holds
+    commands: int = page.count(COMMAND_CELL)
+    assert commands >= 10
+    assert summary.startswith(f"{commands // 10 * 10}+ ")
+    assert f" {len(LANGUAGES)} " in summary
+    assert "{" not in title + summary
+    # a shared link keeps the short title and the tagline: a card has less room than a result
+    assert properties["og:title"] == meta.title
+    assert html.unescape(s=properties["og:description"]) == meta.tagline
+    # the image may be shown large, in a feed of recommendations too
+    assert properties["robots"] == "max-image-preview:large"
+
+
+@pytest.mark.parametrize(
+    argnames="language", argvalues=LANGUAGES, ids=lambda language: language.code
+)
+def test_a_page_is_written_as_the_w3c_validator_reads_it(language: Language) -> None:
+    """Its two remarks on the pages of 1.2.1: a space in an address, a slash that closes nothing."""
+    page: str = screen_page(language=language)
+    head: str = page[: page.index("</head>")]
+    icon: re.Match[str] | None = re.search(
+        pattern=r'<link rel="icon" href="(?P<address>[^"]+)">', string=head
+    )
+    assert icon is not None
+    assert icon["address"].startswith("data:image/svg+xml,")
+    assert " " not in icon["address"]
+    assert "/>" not in head
 
 
 def test_the_sitemap_lists_the_page_of_each_language(tmp_path: Path) -> None:

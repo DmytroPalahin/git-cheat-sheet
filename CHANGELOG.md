@@ -8,6 +8,30 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
 
 ## [Unreleased]
 
+### Added
+
+- Website: a page describes itself to a search engine. A JSON-LD block, with the words of schema.org,
+  says that it is a technical article about Git, in which language, since when and under which licence,
+  where its PDF is, which anchors are its chapters and which pages translate it. The author is the
+  project: a page still names no person.
+- Website: a title and a description written for a result of a search, `Git Cheat Sheet: commands,
+  workflows, recovery and a PDF` instead of `Git Cheat Sheet`. The description names the number of
+  commands, which the build counts, the languages and the PDF. A shared link keeps the short title and
+  the tagline.
+- Website: a search engine may show the image of a page large (`max-image-preview:large`), in a feed of
+  recommendations too.
+- `CONTRIBUTING.md` says where a page is measured as a search engine reads it: the W3C validator, the
+  Rich Results Test, PageSpeed Insights.
+
+### Fixed
+
+- Website, on a phone: the page no longer jumps while it loads. The contents were drawn open, then closed
+  by the script at the end of the page, and every line under them moved up: PageSpeed Insights measured a
+  layout shift of 0.806, where 0.1 is the limit of a good page, and gave 76 for the speed on a phone. A
+  line of script right under the contents now closes them before the text is drawn, and the shift is 0.
+- Website: the W3C validator accepts a page without a remark. The address of the icon of the tab had
+  spaces in it, an error, and seven tags ended with a slash that closes nothing.
+
 ## [1.2.1] - 2026-12-10
 
 ### Added

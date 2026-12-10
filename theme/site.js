@@ -60,7 +60,10 @@
     const contents = sidebar?.querySelector("details");
     if (!sidebar || !contents) return;
 
-    // below this width the contents are a block above the page (screen.css): closed until asked for
+    // Below this width the contents are a block above the page (screen.css): closed until asked for.
+    // The page closes them itself, in a line of script right under them, before a phone draws the
+    // text: closed only here, at the end of the page, they moved every line already drawn. Here they
+    // are set again, which changes nothing unless the window took another width while the page loaded.
     const narrow = window.matchMedia("(max-width: 960px)");
     const fold = () => {
         contents.open = !narrow.matches;

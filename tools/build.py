@@ -16,8 +16,10 @@ import argparse
 from dataclasses import dataclass
 import datetime as dt
 import html
+import json
 import os
 from pathlib import Path
+import re
 import shutil
 from string import Template
 import subprocess
@@ -25,10 +27,23 @@ import sys
 import tempfile
 import tomllib
 
-from tools import GIT_VERSION, REPO_URL, ROOT, SITE_URL
+from tools import (
+    GIT_VERSION,
+    LICENSE_URL,
+    PUBLISHED,
+    REPO_URL,
+    ROOT,
+    SITE_URL,
+)
 from tools.chrome import find_chrome
 from tools.languages import LANGUAGES, Language, by_code
-from tools.markdown import Document, extract_tagline, extract_title, read_source
+from tools.markdown import (
+    Document,
+    extract_tagline,
+    extract_title,
+    read_source,
+    strip_leading_emoji,
+)
 from tools.social import THEMES, image_of, png_size
 
 THEME: Path = ROOT / "theme"
@@ -40,6 +55,15 @@ SITEMAP_NAME = "sitemap.xml"
 SITEMAP_NAMESPACE = "http://www.sitemaps.org/schemas/sitemap/0.9"
 # the anchor of the text of a page, where its first link leads past the top bar and the contents
 MAIN_ID = "main"
+# below this width the contents are a block above the text (screen.css), closed until asked for
+NARROW = "(max-width: 960px)"
+# what Git is, for a machine: its website, and its entry in Wikidata
+GIT_IS: tuple[str, ...] = (
+    "https://git-scm.com/",
+    "https://www.wikidata.org/wiki/Q186055",
+)
+COMMAND_CELL = '<td class="cmd">'
+TAG: re.Pattern[str] = re.compile(pattern=r"<[^>]+>")
 # a smaller file is an empty or broken PDF, not the cheat sheet
 MIN_PDF_BYTES = 10_000
 MARGIN_FONT = (
@@ -156,22 +180,22 @@ def page(
     body: str,
     css: str,
     body_class: str,
+    title: str = "",
+    description: str = "",
     head: str = "",
     body_attrs: str = "",
-    script: str = "",
 ) -> str:
     template = Template(template=(THEME / "page.html").read_text(encoding="utf-8"))
     return template.substitute(
         lang=meta.language.code,
-        title=esc(text=meta.title),
-        description=esc(text=meta.tagline),
+        title=esc(text=title or meta.title),
+        description=esc(text=description or meta.tagline),
         version=esc(text=meta.version),
         head=head,
         css=css,
         body_class=body_class,
         body_attrs=body_attrs,
         body=body,
-        script=script,
     )
 
 
@@ -305,12 +329,121 @@ def shared_link(meta: Meta) -> str:
     return "\n".join(lines)
 
 
+def search_result(meta: Meta, content: str) -> tuple[str, str]:
+    """The title and the description a search engine shows for the page.
+
+    The commands are counted, then rounded down to ten: «330+» stays true when one is added.
+    """
+    labels: dict[str, str] = meta.language.labels
+    commands: int = content.count(COMMAND_CELL) // 10 * 10
+    return (
+        labels["headline"].format(title=meta.title),
+        labels["summary"].format(commands=commands, languages=len(LANGUAGES)),
+    )
+
+
+def plain(markup: str) -> str:
+    """The words of a heading: no tag, no entity, no emoji in front."""
+    return strip_leading_emoji(
+        text=html.unescape(s=TAG.sub(repl="", string=markup)).strip()
+    )
+
+
+def article_id(language: Language) -> str:
+    return f"{SITE_URL}{site_path(language=language)}#article"
+
+
+def structured_data(meta: Meta, document: Document, *, description: str) -> str:
+    """The page described for a machine: JSON-LD, with the words of schema.org.
+
+    What a search engine cannot read in the text: that the page is a technical article about Git,
+    since when and under which licence, where its PDF is, which anchors are its chapters, and which
+    pages are its translations. The first language is the work, the others translate it. The author
+    is the project, with the address of its repository: a page names no person.
+    """
+    language: Language = meta.language
+    address: str = f"{SITE_URL}{site_path(language=language)}"
+    width, height = png_size(path=SHARED_IMAGE)
+    site_name: str = extract_title(text=read_source(path=LANGUAGES[0].readme))
+    project: dict[str, str] = {
+        "@type": "Organization",
+        "name": site_name,
+        "url": REPO_URL,
+    }
+    article: dict[str, object] = {
+        "@type": "TechArticle",
+        "@id": article_id(language=language),
+        "url": address,
+        "mainEntityOfPage": address,
+        "isPartOf": {"@id": f"{SITE_URL}#website"},
+        "headline": meta.title,
+        "description": description,
+        "inLanguage": language.code,
+        "image": {
+            "@type": "ImageObject",
+            "url": f"{SITE_URL}{SHARED_IMAGE_NAME}",
+            "width": width,
+            "height": height,
+        },
+        "datePublished": PUBLISHED,
+        "dateModified": meta.date,
+        "version": meta.version.removeprefix("v"),
+        "author": project,
+        "publisher": project,
+        "license": LICENSE_URL,
+        "isAccessibleForFree": True,
+        "about": {"@type": "Thing", "name": "Git", "sameAs": list(GIT_IS)},
+        "dependencies": f"Git {GIT_VERSION}",
+        "encoding": {
+            "@type": "MediaObject",
+            "contentUrl": f"{SITE_URL}downloads/{language.pdf_name}",
+            "encodingFormat": "application/pdf",
+        },
+        "hasPart": [
+            {
+                "@type": "WebPageElement",
+                "name": plain(markup=heading.html),
+                "url": f"{address}#{heading.anchor}",
+            }
+            for heading in document.toc()
+        ],
+    }
+    others: list[dict[str, str]] = [
+        {"@id": article_id(language=other)}
+        for other in LANGUAGES
+        if other is not language
+    ]
+    if language is LANGUAGES[0]:
+        article["workTranslation"] = others
+    else:
+        article["translationOfWork"] = {"@id": article_id(language=LANGUAGES[0])}
+    graph: dict[str, object] = {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "WebSite",
+                "@id": f"{SITE_URL}#website",
+                "url": SITE_URL,
+                "name": site_name,
+                "inLanguage": [other.code for other in LANGUAGES],
+            },
+            article,
+        ],
+    }
+    # in a script, «<» could end the block: written as its escape, it is the same JSON
+    written: str = json.dumps(obj=graph, ensure_ascii=False, indent=2).replace(
+        "<", "\\u003c"
+    )
+    return f'<script type="application/ld+json">\n{written}\n    </script>'
+
+
 def screen_html(meta: Meta) -> str:
     language: Language = meta.language
     labels: dict[str, str] = language.labels
     up: str = "../" if site_path(language=language) else ""
     document: Document = document_for(language=language)
     content: str = document.render()
+    title, description = search_result(meta=meta, content=content)
     nav: str = "\n".join(
         f'<a href="{up}{site_path(language=other)}" hreflang="{other.code}" lang="{other.code}"'
         f"{' aria-current="page"' if other is language else ''}>{esc(text=other.name)}</a>"
@@ -329,6 +462,7 @@ def screen_html(meta: Meta) -> str:
       <summary class="toc-title">{esc(text=labels["contents"])}</summary>
 {toc_items(document=document)}
     </details>
+    <script>document.currentScript.previousElementSibling.open = !matchMedia("{NARROW}").matches;</script>
   </nav>
   <main id="{MAIN_ID}">
     <section class="hero">
@@ -352,20 +486,24 @@ def screen_html(meta: Meta) -> str:
         f'    <link rel="alternate" hreflang="{other.code}" href="{SITE_URL}{site_path(language=other)}">'
         for other in LANGUAGES
     )
-    head: str = f"""<link rel="canonical" href="{SITE_URL}{site_path(language=language)}">
+    # a search engine may show the image of the page large, in a feed of recommendations as well
+    head: str = f"""<meta name="robots" content="max-image-preview:large">
+    <link rel="canonical" href="{SITE_URL}{site_path(language=language)}">
 {alternates}
     <link rel="alternate" hreflang="x-default" href="{SITE_URL}">
-{shared_link(meta=meta)}"""
+{shared_link(meta=meta)}
+    {structured_data(meta=meta, document=document, description=description)}"""
     script: str = f"<script>\n{read_theme('site.js')}\n</script>"
     attrs: str = f'data-copy="{esc(text=labels["copy"])}" data-copied="{esc(text=labels["copied"])}"'
     return page(
         meta=meta,
-        body=body,
+        body=f"{body}\n    {script}",
         css=read_theme("base.css", "screen.css"),
         body_class="screen",
+        title=title,
+        description=description,
         head=head,
         body_attrs=attrs,
-        script=script,
     )
 
 
