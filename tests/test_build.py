@@ -765,11 +765,8 @@ def test_a_page_is_written_as_the_w3c_validator_reads_it(language: Language) -> 
     assert "/>" not in head
 
 
-def test_the_sitemap_lists_the_page_of_each_language(tmp_path: Path) -> None:
-    site: Path = build_site(
-        out=tmp_path, release="v9.9.9", date="2026-01-01", with_pdf=False
-    )
-    # the file the build wrote a line above, not one received from elsewhere
+def test_the_sitemap_lists_each_page_of_the_website(site: Path) -> None:
+    # the file the build wrote, not one received from elsewhere
     root: ET.Element = ET.fromstring(  # noqa: S314
         text=(site / SITEMAP_NAME).read_text(encoding="utf-8")
     )
@@ -782,17 +779,20 @@ def test_the_sitemap_lists_the_page_of_each_language(tmp_path: Path) -> None:
         )
         for url in root.findall(path="s:url", namespaces=space)
     ]
-    # the address a page gives for itself, and the date it prints
+    # the address a page gives for itself, and the date the cheat sheet prints: the cheat sheet of
+    # a language, then its chapters as they are read
     canonical: list[str] = []
     for language in LANGUAGES:
-        page: str = (site / site_path(language=language) / "index.html").read_text(
-            encoding="utf-8"
-        )
-        found: re.Match[str] | None = CANONICAL.search(string=page)
-        assert found is not None
-        canonical.append(found["address"])
+        for address in ("", *addresses()):
+            page: str = (
+                site / site_path(language=language, address=address) / "index.html"
+            ).read_text(encoding="utf-8")
+            found: re.Match[str] | None = CANONICAL.search(string=page)
+            assert found is not None
+            canonical.append(found["address"])
     assert listed == [(address, "2026-01-01") for address in canonical]
-    assert len(set(canonical)) == len(LANGUAGES)
+    # every page the build wrote, each once
+    assert len(set(canonical)) == len(canonical) == len(pages_of(site=site))
     assert all(address.startswith(SITE_URL) for address in canonical)
 
 

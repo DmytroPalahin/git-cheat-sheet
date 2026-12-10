@@ -944,16 +944,18 @@ def chapter_pages(meta: Meta) -> dict[str, str]:
 
 
 def sitemap(date: str) -> str:
-    """The page of each language and the day it last changed, the date the page prints.
+    """Each page of the website and the day it last changed, the date the cheat sheet prints.
 
-    A page names its translations itself (hreflang), so the sitemap does not repeat them.
+    The cheat sheet of a language, then its chapters, in the order they are read. A page names
+    its translations itself (hreflang), so the sitemap does not repeat them.
     """
     urls: str = "\n".join(
         f"  <url>\n"
-        f"    <loc>{esc(text=SITE_URL + site_path(language=language))}</loc>\n"
+        f"    <loc>{esc(text=SITE_URL + site_path(language=language, address=address))}</loc>\n"
         f"    <lastmod>{esc(text=date)}</lastmod>\n"
         f"  </url>"
         for language in LANGUAGES
+        for address in ("", *addresses())
     )
     return (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
