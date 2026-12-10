@@ -25,7 +25,9 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
 - Website: three themes, Light, Paper and Dark, picked with three swatches of the top bar, beside the
   languages. A page follows the system, light or dark, until a reader picks one; the browser keeps the
   choice, without a cookie, and the page applies it before it is drawn. The swatches are named in the
-  language of the page, and the one in use is said to a screen reader.
+  language of the page, and the one in use is said to a screen reader. Shown by the script, without
+  which they would do nothing, they keep their room until then: nothing of the page moves when they
+  appear.
 - Website: the contents are a commit graph. A line with a commit for each chapter: the chapters already
   read are filled, the one being read is `HEAD`, in orange. The top of a page draws a short history,
   two branches merged back into `main`, once; a reader who asked for less motion sees it drawn at once.

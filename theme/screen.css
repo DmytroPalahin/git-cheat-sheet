@@ -250,9 +250,11 @@ body.screen {
   gap: 0.15rem;
 }
 
-/* shown by site.js: without it, a swatch would do nothing */
+/* shown by site.js: without it, a swatch would do nothing. Until then the group keeps its room,
+   unseen and out of reach: taking none, it moved the languages beside it when it appeared, and on a
+   phone every line under the bar */
 .themes[hidden] {
-  display: none;
+  visibility: hidden;
 }
 
 .swatch {
