@@ -195,6 +195,11 @@ make screenshot THEME=dark                       # one theme
   fails, and `make screenshot` refuses to draw a frame that would show the top of the page.
 - Build the picture again when the theme or the two chapters it shows change, on the machine that builds
   the social preview: the fonts are the ones of the machine. Two runs on one commit give the same files.
+- The picture is taken of a page at rest, like the social preview. Chrome draws as soon as a page is
+  loaded, and the website still moves then: the ring of the theme in use takes 0.15 s to appear, and now
+  and then the picture showed it half drawn. Chrome first runs the clock of the page 10 s ahead, at once
+  (`AT_REST` in `tools/chrome.py`). A test adds the times the style sheets give to their transitions and
+  animations, and fails when they take more than half of it.
 - The picture shows the English website in the four READMEs. Each README describes it in its language
   (`alt`), and a test fails when one of them has no picture or the description of another.
 
