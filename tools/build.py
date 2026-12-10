@@ -16,8 +16,10 @@ import argparse
 from dataclasses import dataclass
 import datetime as dt
 import html
+import json
 import os
 from pathlib import Path
+import re
 import shutil
 from string import Template
 import subprocess
@@ -25,10 +27,23 @@ import sys
 import tempfile
 import tomllib
 
-from tools import GIT_VERSION, REPO_URL, ROOT, SITE_URL
+from tools import (
+    GIT_VERSION,
+    LICENSE_URL,
+    PUBLISHED,
+    REPO_URL,
+    ROOT,
+    SITE_URL,
+)
 from tools.chrome import find_chrome
 from tools.languages import LANGUAGES, Language, by_code
-from tools.markdown import Document, extract_tagline, extract_title, read_source
+from tools.markdown import (
+    Document,
+    extract_tagline,
+    extract_title,
+    read_source,
+    strip_leading_emoji,
+)
 from tools.social import THEMES, image_of, png_size
 
 THEME: Path = ROOT / "theme"
@@ -42,7 +57,13 @@ SITEMAP_NAMESPACE = "http://www.sitemaps.org/schemas/sitemap/0.9"
 MAIN_ID = "main"
 # below this width the contents are a block above the text (screen.css), closed until asked for
 NARROW = "(max-width: 960px)"
+# what Git is, for a machine: its website, and its entry in Wikidata
+GIT_IS: tuple[str, ...] = (
+    "https://git-scm.com/",
+    "https://www.wikidata.org/wiki/Q186055",
+)
 COMMAND_CELL = '<td class="cmd">'
+TAG: re.Pattern[str] = re.compile(pattern=r"<[^>]+>")
 # a smaller file is an empty or broken PDF, not the cheat sheet
 MIN_PDF_BYTES = 10_000
 MARGIN_FONT = (
@@ -321,6 +342,101 @@ def search_result(meta: Meta, content: str) -> tuple[str, str]:
     )
 
 
+def plain(markup: str) -> str:
+    """The words of a heading: no tag, no entity, no emoji in front."""
+    return strip_leading_emoji(
+        text=html.unescape(s=TAG.sub(repl="", string=markup)).strip()
+    )
+
+
+def article_id(language: Language) -> str:
+    return f"{SITE_URL}{site_path(language=language)}#article"
+
+
+def structured_data(meta: Meta, document: Document, *, description: str) -> str:
+    """The page described for a machine: JSON-LD, with the words of schema.org.
+
+    What a search engine cannot read in the text: that the page is a technical article about Git,
+    since when and under which licence, where its PDF is, which anchors are its chapters, and which
+    pages are its translations. The first language is the work, the others translate it. The author
+    is the project, with the address of its repository: a page names no person.
+    """
+    language: Language = meta.language
+    address: str = f"{SITE_URL}{site_path(language=language)}"
+    width, height = png_size(path=SHARED_IMAGE)
+    site_name: str = extract_title(text=read_source(path=LANGUAGES[0].readme))
+    project: dict[str, str] = {
+        "@type": "Organization",
+        "name": site_name,
+        "url": REPO_URL,
+    }
+    article: dict[str, object] = {
+        "@type": "TechArticle",
+        "@id": article_id(language=language),
+        "url": address,
+        "mainEntityOfPage": address,
+        "isPartOf": {"@id": f"{SITE_URL}#website"},
+        "headline": meta.title,
+        "description": description,
+        "inLanguage": language.code,
+        "image": {
+            "@type": "ImageObject",
+            "url": f"{SITE_URL}{SHARED_IMAGE_NAME}",
+            "width": width,
+            "height": height,
+        },
+        "datePublished": PUBLISHED,
+        "dateModified": meta.date,
+        "version": meta.version.removeprefix("v"),
+        "author": project,
+        "publisher": project,
+        "license": LICENSE_URL,
+        "isAccessibleForFree": True,
+        "about": {"@type": "Thing", "name": "Git", "sameAs": list(GIT_IS)},
+        "dependencies": f"Git {GIT_VERSION}",
+        "encoding": {
+            "@type": "MediaObject",
+            "contentUrl": f"{SITE_URL}downloads/{language.pdf_name}",
+            "encodingFormat": "application/pdf",
+        },
+        "hasPart": [
+            {
+                "@type": "WebPageElement",
+                "name": plain(markup=heading.html),
+                "url": f"{address}#{heading.anchor}",
+            }
+            for heading in document.toc()
+        ],
+    }
+    others: list[dict[str, str]] = [
+        {"@id": article_id(language=other)}
+        for other in LANGUAGES
+        if other is not language
+    ]
+    if language is LANGUAGES[0]:
+        article["workTranslation"] = others
+    else:
+        article["translationOfWork"] = {"@id": article_id(language=LANGUAGES[0])}
+    graph: dict[str, object] = {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "WebSite",
+                "@id": f"{SITE_URL}#website",
+                "url": SITE_URL,
+                "name": site_name,
+                "inLanguage": [other.code for other in LANGUAGES],
+            },
+            article,
+        ],
+    }
+    # in a script, «<» could end the block: written as its escape, it is the same JSON
+    written: str = json.dumps(obj=graph, ensure_ascii=False, indent=2).replace(
+        "<", "\\u003c"
+    )
+    return f'<script type="application/ld+json">\n{written}\n    </script>'
+
+
 def screen_html(meta: Meta) -> str:
     language: Language = meta.language
     labels: dict[str, str] = language.labels
@@ -375,7 +491,8 @@ def screen_html(meta: Meta) -> str:
     <link rel="canonical" href="{SITE_URL}{site_path(language=language)}">
 {alternates}
     <link rel="alternate" hreflang="x-default" href="{SITE_URL}">
-{shared_link(meta=meta)}"""
+{shared_link(meta=meta)}
+    {structured_data(meta=meta, document=document, description=description)}"""
     script: str = f"<script>\n{read_theme('site.js')}\n</script>"
     attrs: str = f'data-copy="{esc(text=labels["copy"])}" data-copied="{esc(text=labels["copied"])}"'
     return page(
