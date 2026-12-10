@@ -8,6 +8,19 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
 
 ## [Unreleased]
 
+### Changed
+
+- Website: the theme is chosen with a switch of three, light, dark or system, in the place of the
+  swatches of the top bar. The system is a choice like the two others, and the one of a first visit:
+  picking it forgets what the browser kept, and the page follows the system again. A swatch, once
+  pressed, could not be undone. The switch is drawn like the one of the languages: a sun, a moon and a
+  screen, and a raised segment that slides to the choice in use, which is drawn full.
+
+### Removed
+
+- Website: the Paper theme. The website keeps the two themes a system has, Light and Dark. A browser
+  that kept Paper follows the system.
+
 ### Fixed
 
 - `make release-check` refuses to say that HEAD can be tagged while `pyproject.toml` or `CHANGELOG.md`
@@ -20,8 +33,9 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
   drawings of the dark picture out of 40 were another file. Chrome now asks the page for less motion,
   for the social preview too, and the website then moves nothing. The pictures of the repository do not
   change.
-- Website: for a reader who asked the system for less motion, the ring of the theme in use and the copy
-  button of a command are there at once. Only the drawing of the top of the page was stopped for them.
+- Website: for a reader who asked the system for less motion, nothing moves: the copy button of a
+  command is there at once, and the switch of the theme does not slide. Only the drawing of the top of
+  the page was stopped for them.
 
 ## [1.3.0] - 2026-12-10
 
