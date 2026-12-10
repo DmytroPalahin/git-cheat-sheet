@@ -110,8 +110,12 @@ flowchart LR
    copy buttons, `hreflang` alternates and the image of a shared link. Below 640 px a command takes the
    width of the page and its description goes under it. It is read without the script too:
    `theme/site.js` only adds the copy buttons, folds the contents on a narrow screen and marks the
-   current chapter. Next to the pages the build writes `sitemap.xml`, their addresses and the date they
-   print, for the search engines.
+   current chapter. The contents are first closed by a line of script right under them, before a phone
+   draws the text: closed at the end of the page, they moved every line already drawn. Next to the pages
+   the build writes `sitemap.xml`, their addresses and the date they print, for the search engines. For
+   them too, a page has a title and a description that fit a result, and a JSON-LD block (schema.org)
+   that says what the text does not: a technical article about Git, its language, dates and licence, its
+   PDF, its chapters with their anchors, and its translations.
 
 ## 🌍 Languages and translation checks
 
