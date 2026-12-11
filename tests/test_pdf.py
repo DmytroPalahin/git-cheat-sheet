@@ -1,0 +1,141 @@
+"""What the build reads in a PDF the browser printed.
+
+No test prints a PDF: the browser is replaced by a file written the way it writes one.
+"""
+
+from collections.abc import Callable
+from pathlib import Path
+
+import pytest
+
+from tools.pdf import UnreadableError, pages_of
+
+HEADER = b"%PDF-1.4\n%\xd3\xeb\xe9\xe1\n"
+BROWSER = (
+    b"<</Title (Old title)\n/Creator (Mozilla/5.0 \\(X11; Linux x86_64\\) HeadlessChrome/1.0)\n"
+    b"/Producer (Skia/PDF m1)\n/CreationDate (D:20260101120000+00'00')\n"
+    b"/ModDate (D:20260101120000+00'00')>>"
+)
+
+
+def written(objects: dict[int, bytes], *, root: int, info: int = 1) -> bytes:
+    """A PDF as the browser writes one: objects one after the other, a table, where it starts."""
+    data: bytes = HEADER
+    offsets: dict[int, int] = {}
+    for number, entries in objects.items():
+        offsets[number] = len(data)
+        data += b"%d 0 obj\n%s\nendobj\n" % (number, entries)
+    count: int = max(objects) + 1
+    table: int = len(data)
+    data += b"xref\n0 %d\n0000000000 65535 f \n" % count
+    for number in range(1, count):
+        data += (
+            b"%010d 00000 n \n" % offsets[number]
+            if number in offsets
+            else b"0000000000 00001 f \n"
+        )
+    data += b"trailer\n<</Size %d\n/Root %d 0 R\n/Info %d 0 R>>\n" % (count, root, info)
+    return data + b"startxref\n%d\n%%%%EOF\n" % table
+
+
+def printed(places: dict[str, int], *, pages: int = 6) -> bytes:
+    """A printed file of some pages, with named places: each name, and the page it is on.
+
+    The pages hang under two nodes of a tree, and their numbers are not in the order they are read:
+    the order of a file is the one of its tree.
+    """
+    first: int = 10
+    numbers: list[int] = [first + pages - 1 - rank for rank in range(pages)]
+    half: int = pages // 2
+    objects: dict[int, bytes] = {1: BROWSER}
+    for number in numbers:
+        objects[number] = b"<</Type /Page\n/Parent 3 0 R>>"
+
+    def kids(group: list[int]) -> bytes:
+        return b" ".join(b"%d 0 R" % number for number in group)
+
+    objects[3] = b"<</Type /Pages\n/Count %d\n/Kids [%s]\n/Parent 5 0 R>>" % (
+        half,
+        kids(numbers[:half]),
+    )
+    objects[4] = b"<</Type /Pages\n/Count %d\n/Kids [%s]\n/Parent 5 0 R>>" % (
+        pages - half,
+        kids(numbers[half:]),
+    )
+    objects[5] = b"<</Type /Pages\n/Count %d\n/Kids [3 0 R 4 0 R]>>" % pages
+    objects[6] = (
+        b"<<"
+        + b"\n".join(
+            b"/%s [%d 0 R /XYZ 0 841.91998 0]" % (name.encode(), numbers[page - 1])
+            for name, page in places.items()
+        )
+        + b">>"
+    )
+    objects[7] = b"<</Type /Catalog\n/Pages 5 0 R\n/Dests 6 0 R\n/Lang (en)>>"
+    return written(objects=dict(sorted(objects.items())), root=7)
+
+
+def file_of(tmp_path: Path, data: bytes) -> Path:
+    pdf: Path = tmp_path / "sheet.pdf"
+    pdf.write_bytes(data)
+    return pdf
+
+
+# --------------------------------------------------------------------------- the file
+
+
+def test_a_pdf_says_the_page_of_each_named_place(tmp_path: Path) -> None:
+    places: dict[str, int] = {"toc": 2, "h1": 3, "h12": 6, "h13": 6}
+    assert (
+        pages_of(pdf=file_of(tmp_path=tmp_path, data=printed(places=places))) == places
+    )
+
+
+def test_a_name_of_a_pdf_is_read_with_its_codes(tmp_path: Path) -> None:
+    """A browser writes a character that is no letter of a name as its code: #2D is a hyphen."""
+    data: bytes = printed(places={"caf#C3#A9#2Dau#2Dlait": 4})
+    assert pages_of(pdf=file_of(tmp_path=tmp_path, data=data)) == {"café-au-lait": 4}
+
+
+@pytest.mark.parametrize(
+    argnames=("broken", "said"),
+    argvalues=[
+        (lambda data: data.replace(b"startxref", b"startxrfe"), "startxref"),
+        (lambda data: data.replace(b"xref\n0 ", b"xref\n1 "), "one table"),
+        (lambda data: data.replace(b"trailer\n", b"trailers\n"), "trailer"),
+        (lambda data: data.replace(b"/Dests 6 0 R", b"/Destz 6 0 R"), "/Dests"),
+        (lambda data: data.replace(b"/Root 7 0 R", b"/Root 7 1 R"), "/Root"),
+        (lambda data: data.replace(b"5 0 obj\n", b"5 0 jbo\n"), "object 5"),
+        (
+            lambda data: data.replace(b"/Kids [3 0 R 4 0 R]", b"/Kidz [3 0 R 4 0 R]"),
+            "/Kids",
+        ),
+        (lambda data: data.replace(b"/toc [14 0 R", b"/toc [99 0 R"), "does not have"),
+        (
+            lambda data: data.replace(b"/toc [14 0 R /XYZ 0 841.91998 0]", b" " * 32),
+            "no place",
+        ),
+        (
+            lambda data: data.replace(b" 00000 n \n", b" 00001 n \n", 1),
+            "more than once",
+        ),
+    ],
+)
+def test_a_file_written_another_way_is_refused(
+    tmp_path: Path, broken: Callable[[bytes], bytes], said: str
+) -> None:
+    """Nothing is guessed in a file that is not the one the browser of the build writes."""
+    data: bytes = printed(places={"toc": 2})
+    changed: bytes = broken(data)
+    # one thing is wrong in the file: nothing moved, and its table still says where the rest is
+    assert changed != data
+    assert len(changed) == len(data) or said == "trailer"
+    with pytest.raises(expected_exception=UnreadableError, match=said):
+        pages_of(pdf=file_of(tmp_path=tmp_path, data=changed))
+
+
+def test_a_row_of_the_table_is_twenty_bytes(tmp_path: Path) -> None:
+    data: bytes = printed(places={"toc": 2})
+    short: bytes = data.replace(b"0000000000 65535 f \n", b"0000000000 65535 f\n")
+    with pytest.raises(expected_exception=UnreadableError, match="row 0"):
+        pages_of(pdf=file_of(tmp_path=tmp_path, data=short))
