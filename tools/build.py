@@ -48,6 +48,7 @@ from tools.markdown import (
     read_source,
     strip_leading_emoji,
 )
+from tools.pdf import describe, pages_of
 from tools.slug import slugify
 from tools.social import THEMES, image_of, png_size
 
@@ -102,7 +103,7 @@ THEME_ICONS: dict[str, str] = {
         '<path d="M5.75 13.75h4.5M8 11.25v2.5"/>'
     ),
 }
-# a heading of the READMEs starts with an emoji, for GitHub and the PDFs: the website leaves it out
+# a heading of the READMEs starts with an emoji, for GitHub: the website and the PDFs leave it out
 GLYPH: re.Pattern[str] = re.compile(pattern=r"(?P<open>^|<h[1-6]\b[^>]*>)[^\s<>&\w]+\s")
 # The mark of the website: two commits on a line, and a branch whose last commit is orange. In the
 # top bar it takes the ink of the theme; as the icon of a tab, the one of the system.
@@ -126,9 +127,10 @@ TAG: re.Pattern[str] = re.compile(pattern=r"<[^>]+>")
 FRAGMENT: re.Pattern[str] = re.compile(pattern=r'href="#(?P<anchor>[^"]*)"')
 # a smaller file is an empty or broken PDF, not the cheat sheet
 MIN_PDF_BYTES = 10_000
-MARGIN_FONT = (
-    '600 7.2pt "Inter", -apple-system, "Segoe UI", "Noto Sans", Arial, sans-serif'
-)
+# the line at the foot of a page of a PDF: the grey and the font of the palette (theme/base.css)
+MARGIN_TEXT = "color: var(--muted); font: 500 7.2pt var(--font-sans);"
+# the contents of a PDF, where each chapter leads back
+CONTENTS_ID = "toc"
 
 
 # --------------------------------------------------------------------------- metadata
@@ -277,12 +279,14 @@ def toc_items(
     glyphs: bool = True,
     links: dict[str, str] | None = None,
     here: str = "",
+    pages: dict[str, int] | None = None,
 ) -> str:
     """Chapters as <ol> lists; an appendix starts a new list under its own label.
 
     Without glyphs, a title loses the emoji it starts with. A line leads to the anchor of its
     chapter, or where the links say. On the page of a chapter (here, its anchor) the line of that
-    chapter says so, and the ones before it are marked as read.
+    chapter says so, and the ones before it are marked as read. On paper a line ends with the page
+    of its chapter (pages, by anchor), once the chapters are laid out.
     """
     labels: dict[str, str] = document.labels
     headings: list[Heading] = document.toc()
@@ -301,84 +305,190 @@ def toc_items(
             classes.append("active")
             current = ' aria-current="page"'
         attrs: str = (f' class="{" ".join(classes)}"' if classes else "") + current
+        page_of_chapter: str = (
+            f'<span class="page">{pages[heading.anchor]}</span>' if pages else ""
+        )
         if heading.level == 1:
             out.append("</ol>")
             out.append(
                 f'<p class="toc-part"><span>{esc(text=labels["appendix"])}</span>'
-                f'<a{attrs} href="{href}">{title}</a></p>'
+                f'<a{attrs} href="{href}">{title}{page_of_chapter}</a></p>'
             )
             out.append("<ol>")
             continue
         out.append(
             f'<li><a{attrs} href="{href}"><span class="num">{esc(text=heading.number)}</span>'
-            f'<span class="t">{title}</span></a></li>'
+            f'<span class="t">{title}</span>{page_of_chapter}</a></li>'
         )
     out.append("</ol>")
     return "\n".join(out)
 
 
-def cover_graph() -> str:
-    """A decorative commit graph: main, a feature branch and a fix branch merged back."""
-    main, feature, fix = "#f05032", "#60a5fa", "#34d399"
-    node = 'r="11" fill="#0f172a" stroke-width="5"'
-    return f"""<svg class="cover-graph" viewBox="0 0 640 240" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-  <g fill="none" stroke-width="5" stroke-linecap="round">
-    <path d="M20 130 H620" stroke="{main}"/>
-    <path d="M130 130 C180 130 180 50 230 50 H390 C440 50 440 130 490 130" stroke="{feature}"/>
-    <path d="M270 130 C305 130 305 205 340 205 H380 C415 205 415 130 450 130" stroke="{fix}"/>
-  </g>
-  <g>
-    <circle cx="60" cy="130" {node} stroke="{main}"/>
-    <circle cx="130" cy="130" {node} stroke="{main}"/>
-    <circle cx="230" cy="50" {node} stroke="{feature}"/>
-    <circle cx="310" cy="50" {node} stroke="{feature}"/>
-    <circle cx="390" cy="50" {node} stroke="{feature}"/>
-    <circle cx="270" cy="130" {node} stroke="{main}"/>
-    <circle cx="340" cy="205" {node} stroke="{fix}"/>
-    <circle cx="380" cy="205" {node} stroke="{fix}"/>
-    <circle cx="450" cy="130" {node} stroke="{main}"/>
-    <circle cx="490" cy="130" {node} stroke="{main}"/>
-    <circle cx="580" cy="130" r="15" fill="{main}" stroke="#fff" stroke-width="5"/>
-  </g>
-</svg>"""
-
-
 # --------------------------------------------------------------------------- print (PDF) document
 
 
-def print_html(meta: Meta) -> str:
+def cover(meta: Meta) -> str:
+    """The first page of a PDF, drawn as the top of a page of the website.
+
+    Its bar holds the mark and the languages: each one leads to its PDF on the website, which is
+    always the last one built. Under the title, the way to the cheat sheet online and to its source.
+    """
+    language: Language = meta.language
+    labels: dict[str, str] = language.labels
+    online: str = f"{SITE_URL}{site_path(language=language)}"
+    languages: str = "\n".join(
+        f'      <a href="{SITE_URL}downloads/{other.pdf_name}" hreflang="{other.code}" lang="{other.code}"'
+        f"{' aria-current="page"' if other is language else ''}>{esc(text=other.name)}</a>"
+        for other in LANGUAGES
+    )
+    return f"""<section class="cover">
+  <header class="cover-bar">
+    <span class="cover-brand">{MARK}{esc(text=meta.title)}</span>
+    <nav class="cover-languages" aria-label="{esc(text=labels["languages"])}">
+{languages}
+    </nav>
+  </header>
+  <div class="cover-top">
+    <h1 class="cover-title">{esc(text=meta.title)}</h1>
+    <p class="cover-tagline">{esc(text=meta.tagline)}</p>
+    <p class="cover-links">
+      <a href="{online}">{esc(text=labels["online"])}{ARROW_RIGHT}</a>
+      <a href="{REPO_URL}">{esc(text=labels["source"])}{ARROW_RIGHT}</a>
+    </p>
+    {history()}
+    <p class="cover-meta"><span>{esc(text=labels["version"])} {esc(text=meta.version)} ·</span> <span>{esc(text=labels["updated"])} {esc(text=meta.date)} ·</span> <span>Git {esc(text=GIT_VERSION)}</span></p>
+  </div>
+  <footer class="cover-footer">
+    <a href="{LICENSE_URL}">{esc(text=labels["license"])}</a>
+    <a href="{online}">{esc(text=online.removeprefix("https://").rstrip("/"))}</a>
+  </footer>
+</section>"""
+
+
+def title_of_anchor(anchor: str) -> re.Pattern[str]:
+    """The title that has an anchor, in the text of the cheat sheet: what opens it, its words, what closes it.
+
+    The label above the title of the appendix is part of what opens it.
+    """
+    return re.compile(
+        pattern=(
+            rf'(?P<open><h[12]\b[^>]*\bid="{re.escape(pattern=anchor)}"[^>]*>'
+            r'(?:<span class="part-label">[^<]*</span>)?)'
+            r"(?P<title>.*?)(?P<close></h[12]>)"
+        ),
+        flags=re.DOTALL,
+    )
+
+
+def online_of(language: Language, chapters: dict[str, Chapter]) -> dict[str, str]:
+    """Where the website has each title of the contents, by its anchor.
+
+    A chapter is a page there. A chapter of the appendix is a place in the page of the appendix.
+    """
+    root: str = f"{SITE_URL}{site_path(language=language)}"
+    places: dict[str, str] = {}
+    for address, chapter in chapters.items():
+        places[chapter.heading.anchor] = f"{root}{address}/"
+        for section in chapter.sections:
+            places[section.anchor] = f"{root}{address}/#{quote(string=section.anchor)}"
+    return places
+
+
+def print_text(document: Document, *, language: Language) -> str:
+    """The text of a PDF: no emoji before a title, and two links at the top of each chapter.
+
+    Its title leads to the chapter on the website, where a command is copied with a button. On the
+    line of its number, a link leads back to the contents. That one holds no text, and the style
+    sheet writes its label: a reader of PDFs lists the titles of a file (its outline), and the
+    title of a chapter stands there alone.
+    """
+    label: str = esc(text=language.labels["contents"])
+    back: str = f'<a class="up" href="#{CONTENTS_ID}" data-label="{label}" aria-label="{label}"></a>'
+    content: str = GLYPH.sub(repl=r"\g<open>", string=document.render())
+    if f'id="{CONTENTS_ID}"' in content:
+        raise ValueError(
+            f"a heading has the anchor of the contents, «{CONTENTS_ID}»: a way back would lead to it"
+        )
+    places: dict[str, str] = online_of(
+        language=language, chapters=chapters_at(document=document)
+    )
+    for anchor, href in places.items():
+        content, found = title_of_anchor(anchor=anchor).subn(
+            repl=lambda title, href=href: title_link(found=title, href=href).replace(
+                title["open"], title["open"] + back, 1
+            ),
+            string=content,
+        )
+        if found != 1:
+            raise ValueError(
+                f"the title «{anchor}» is {found} times in the text: one leads to the website"
+            )
+    return content
+
+
+def short_ids(document: Document) -> dict[str, str]:
+    """A short name for each heading of a PDF, by its anchor: `h` and its rank in the document.
+
+    An anchor is the title of its heading, as GitHub writes it. A PDF names with it each place a
+    link leads to, such a name may be 127 bytes long, and a letter of a Cyrillic title takes
+    twelve: a reader of PDFs warned about the Russian and the Ukrainian files.
+    """
+    return {
+        anchor: f"h{rank}" for rank, anchor in enumerate(document.anchors(), start=1)
+    }
+
+
+def shortened(markup: str, *, ids: dict[str, str]) -> str:
+    """The page of a PDF where each heading has its short name, and each link to it leads there."""
+    for anchor, short in ids.items():
+        markup, found = re.subn(
+            pattern=rf'\bid="{re.escape(pattern=anchor)}"',
+            repl=f'id="{short}"',
+            string=markup,
+        )
+        if found != 1:
+            raise ValueError(
+                f"the anchor «{anchor}» is {found} times in the page: one heading has it"
+            )
+    return FRAGMENT.sub(
+        repl=lambda link: (
+            f'href="#{ids.get(unquote(string=link["anchor"]), link["anchor"])}"'
+        ),
+        string=markup,
+    )
+
+
+def print_html(meta: Meta, *, pages: dict[str, int] | None = None) -> str:
+    """The page a PDF is printed from: the cover, the contents, then each chapter on a new page.
+
+    The contents give the page of each chapter once the chapters are laid out (pages, by anchor).
+    """
     labels: dict[str, str] = meta.language.labels
     document: Document = document_for(language=meta.language)
-    content: str = document.render()
-    cover: str = f"""<section class="cover">
-  <div class="cover-kicker">Git · {esc(text=meta.language.name)}</div>
-  {cover_graph()}
-  <h1 class="cover-title">{esc(text=meta.title)}</h1>
-  <p class="cover-tagline">{esc(text=meta.tagline)}</p>
-  <div class="cover-meta">
-    <div><span>{esc(text=labels["version"])}</span><strong>{esc(text=meta.version)}</strong></div>
-    <div><span>{esc(text=labels["updated"])}</span><strong>{esc(text=meta.date)}</strong></div>
-    <div><span>Git</span><strong>{esc(text=GIT_VERSION)}</strong></div>
-  </div>
-  <div class="cover-footer"><span>{esc(text=labels["license"])}</span>
-    <a href="{REPO_URL}">{esc(text=REPO_URL.removeprefix("https://"))}</a></div>
-</section>"""
-    toc: str = f"""<nav class="toc"><div class="toc-title">{esc(text=labels["contents"])}</div>
-{toc_items(document=document)}
+    toc: str = f"""<nav class="toc" id="{CONTENTS_ID}"><div class="toc-title">{esc(text=labels["contents"])}</div>
+<div class="toc-list">
+{toc_items(document=document, glyphs=False, pages=pages)}
+</div>
 </nav>"""
     footer: str = css_string(text=f"{meta.title} · {meta.version}")
     page_rules: str = f"""@page {{
   size: A4;
   margin: 16mm 15mm 18mm;
-  @bottom-left {{ content: {footer}; color: #94a3b8; font: {MARGIN_FONT}; }}
-  @bottom-right {{ content: counter(page) " / " counter(pages); color: #94a3b8; font: {MARGIN_FONT}; }}
+  @bottom-left {{ content: {footer}; {MARGIN_TEXT} }}
+  @bottom-right {{ content: counter(page) " / " counter(pages); {MARGIN_TEXT} }}
 }}
 @page :first {{
   margin: 0;
   @bottom-left {{ content: none; }}
   @bottom-right {{ content: none; }}
 }}"""
-    body: str = f'{cover}\n{toc}\n<main class="content">\n{content}\n</main>'
+    body: str = shortened(
+        markup=(
+            f"{cover(meta=meta)}\n{toc}\n"
+            f'<main class="content">\n{print_text(document=document, language=meta.language)}\n</main>'
+        ),
+        ids=short_ids(document=document),
+    )
     return page(
         meta=meta,
         body=body,
@@ -794,8 +904,8 @@ def chapters_at(document: Document) -> dict[str, Chapter]:
     return dict(zip(addresses(), document.chapters(), strict=True))
 
 
-def title_link(found: re.Match[str], *, address: str) -> str:
-    """A title as a link to the page at an address, with the arrow that says it is one.
+def title_link(found: re.Match[str], *, href: str) -> str:
+    """A title as a link to a page, with the arrow that says it is one.
 
     The arrow stays on the line of the last word: a browser ends a line before a drawing even
     after a space that does not break, so the two are in one piece that does not wrap. A last word
@@ -805,7 +915,7 @@ def title_link(found: re.Match[str], *, address: str) -> str:
     if "<" in last or ">" in last:
         start, space, last = found["title"], "", ""
     return (
-        f'{found["open"]}<a href="{address}/">{start}{space}'
+        f'{found["open"]}<a href="{href}">{start}{space}'
         f'<span class="end">{last}{ARROW_RIGHT}</span></a>{found["close"]}'
     )
 
@@ -816,16 +926,8 @@ def titles_linked(content: str, *, chapters: dict[str, Chapter]) -> str:
     The label above the title of the appendix stays out of the link.
     """
     for address, chapter in chapters.items():
-        title: re.Pattern[str] = re.compile(
-            pattern=(
-                rf'(?P<open><h[12]\b[^>]*\bid="{re.escape(pattern=chapter.heading.anchor)}"[^>]*>'
-                r'(?:<span class="part-label">[^<]*</span>)?)'
-                r"(?P<title>.*?)(?P<close></h[12]>)"
-            ),
-            flags=re.DOTALL,
-        )
-        content, found = title.subn(
-            repl=partial(title_link, address=address), string=content
+        content, found = title_of_anchor(anchor=chapter.heading.anchor).subn(
+            repl=partial(title_link, href=f"{address}/"), string=content
         )
         if found != 1:
             raise ValueError(
@@ -1101,9 +1203,39 @@ def build_html(
     ]
 
 
+def pages_of_chapters(pdf: Path, document: Document) -> dict[str, int]:
+    """The page of each chapter of a printed PDF, by its anchor."""
+    places: dict[str, int] = pages_of(pdf=pdf)
+    ids: dict[str, str] = short_ids(document=document)
+    return {heading.anchor: places[ids[heading.anchor]] for heading in document.toc()}
+
+
+def description_of(meta: Meta, document: Document) -> dict[str, str]:
+    """What a PDF says of itself: its title, the project as its author, its sentence, its chapters.
+
+    As on the website, the author is the project and no person. What made the file is the cheat
+    sheet at its version, where a browser writes its own name.
+    """
+    return {
+        "Title": meta.title,
+        "Author": extract_title(text=read_source(path=LANGUAGES[0].readme)),
+        "Subject": meta.tagline,
+        "Keywords": ", ".join(
+            ["Git", *(plain(markup=heading.html) for heading in document.toc())]
+        ),
+        "Creator": f"git-cheat-sheet {meta.version} ({REPO_URL})",
+    }
+
+
 def build_pdf(
     languages: list[Language], out: Path, release: str, date: str
 ) -> list[Path]:
+    """Print the PDF of each language, twice: the contents give the page of each chapter.
+
+    The first print lays the chapters out, and the file says where each one starts. The second one
+    writes those pages in the contents, in room the first print already kept: a chapter that is
+    then on another page stops the build.
+    """
     chrome: str = find_chrome()
     pdfs: list[Path] = []
     for source, language in zip(
@@ -1113,7 +1245,21 @@ def build_pdf(
     ):
         target: Path = out / "pdf" / language.pdf_name
         target.parent.mkdir(parents=True, exist_ok=True)
+        meta: Meta = meta_for(language=language, release=release, date=date)
+        document: Document = document_for(language=language)
         print_pdf(chrome=chrome, source=source, target=target)
+        pages: dict[str, int] = pages_of_chapters(pdf=target, document=document)
+        write(path=source, text=print_html(meta=meta, pages=pages))
+        print_pdf(chrome=chrome, source=source, target=target)
+        if pages_of_chapters(pdf=target, document=document) != pages:
+            raise SystemExit(
+                f"error: {target.name}: a chapter is not on the page its contents give"
+            )
+        describe(
+            pdf=target,
+            entries=description_of(meta=meta, document=document),
+            date=meta.date,
+        )
         print(
             f"✓ {target.relative_to(ROOT) if target.is_relative_to(ROOT) else target}"
         )

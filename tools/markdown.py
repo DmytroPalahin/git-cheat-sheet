@@ -555,6 +555,11 @@ class Document:
         self._prepare()
         return [heading for heading in self.headings if heading.level <= CHAPTER_LEVEL]
 
+    def anchors(self) -> list[str]:
+        """The anchor of every heading, in the order of the document."""
+        self._prepare()
+        return [heading.anchor for heading in self.headings]
+
     def chapters(self) -> list[Chapter]:
         """The document cut into pages: each chapter of a part, and a part with a title as a whole.
 

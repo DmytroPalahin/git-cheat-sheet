@@ -334,6 +334,25 @@ def test_text_before_the_first_chapter_is_refused(tmp_path: Path) -> None:
         document.chapters()
 
 
+def test_a_document_lists_the_anchor_of_every_heading(tmp_path: Path) -> None:
+    """The contents list the chapters. A PDF names every heading: each one has its anchor."""
+    source: Path = tmp_path / "sheet.md"
+    source.write_text(
+        data=(
+            "<!-- start:content -->\n## One\n\n### Inside\n\n#### Deeper\n\n## Two\n\n### Inside\n"
+            "<!-- end:content -->\n"
+        ),
+        encoding="utf-8",
+    )
+    document = Document(labels={})
+    document.add(source=source)
+    # in the order of the document, and before it is rendered; a title met twice has two anchors
+    assert document.anchors() == ["one", "inside", "deeper", "two", "inside-1"]
+    assert [heading.anchor for heading in document.toc()] == ["one", "two"]
+    rendered: str = document.render()
+    assert [f'id="{anchor}"' in rendered for anchor in document.anchors()] == [True] * 5
+
+
 def test_callouts_are_rendered(language: Language) -> None:
     page: str = print_html(
         meta=meta_for(language=language, release="v9.9.9", date="2026-01-01")
@@ -382,6 +401,9 @@ def test_pages_link_the_project_instead_of_naming_a_person(language: Language) -
     for page in pages:
         assert holder not in page
         assert 'name="author"' not in page
+        assert f'<a href="{REPO_URL}">' in page
+    # a page of the website writes the address of the repository; the cover of a PDF, a label
+    for page in pages[1:]:
         assert f'<a href="{REPO_URL}">github.com/' in page
 
 

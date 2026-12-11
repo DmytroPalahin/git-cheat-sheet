@@ -1,29 +1,34 @@
-/* Shared design system of the PDFs and the website: colors, typography and content blocks. */
+/* Shared design system of the PDFs and the website: colors, typography and content blocks.
+   Quiet on purpose: one neutral palette, groups without borders, and the orange of Git kept for one
+   thing at a time. The colours are the ones of the light theme of the website (theme/screen.css): a
+   PDF is that theme on paper, and a test compares the two palettes. The fonts are the ones of the
+   PDFs, which carry them; the website asks for the ones of the system. */
 
 :root {
   --accent: #f05032;          /* Git orange: lines and decoration */
-  --accent-strong: #d43f24;   /* under white text, 4.6:1 (the orange itself gives 3.6:1) */
-  --accent-text: #c93a20;     /* as text on a surface, 4.5:1 or more on each of them */
-  --accent-soft: #fde8e3;
-  --ink: #0f172a;
-  --text: #1f2937;
-  --muted: #64748b;
-  --line: #e5e7eb;
+  --accent-text: #bf3418;     /* as text on a surface, 4.5:1 or more on each of them */
+  --ink: #1d1d1f;
+  --text: #333336;
+  --muted: #6e6e73;
+  --line: #d2d2d7;
   --surface: #ffffff;
-  --surface-2: #f6f8fa;
-  --surface-3: #eef1f5;
-  --code-text: #111827;
-  --tok-builtin: #7c3aed;
-  --tok-option: #1d4ed8;
-  --tok-placeholder: #c2410c;
-  --tok-string: #047857;
-  --tok-comment: #6b7280;
-  --tok-operator: #9333ea;
-  --note: #0969da;
-  --tip: #1a7f37;
-  --important: #8250df;
-  --warning: #9a6700;
-  --caution: #cf222e;
+  --surface-2: #f5f5f7;
+  --surface-3: #e8e8ed;
+  --code-text: #1d1d1f;
+  --tok-builtin: #1d1d1f;
+  --tok-option: #0a5cb8;
+  --tok-placeholder: #bf3418;
+  --tok-string: #19753a;
+  --tok-comment: #6e6e73;
+  --tok-operator: #6e6e73;
+  --note: #0066cc;
+  --tip: #19753a;
+  --important: #7d3fd0;
+  --warning: #8f5f00;
+  --caution: #c9252d;
+  /* a line inside a group, and the line of a commit graph: the ink, thinned */
+  --hair: color-mix(in srgb, var(--ink) 10%, transparent);
+  --rail: color-mix(in srgb, var(--ink) 28%, transparent);
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", "Helvetica Neue", Arial,
     sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
   --font-mono: "JetBrains Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace,
@@ -66,47 +71,42 @@ strong {
 
 /* ---- headings ---- */
 
+/* a chapter: its number as a short hash, then its title */
 .content h2 {
-  display: flex;
-  align-items: center;
-  gap: 0.6em;
-  margin: 0 0 0.9em;
-  padding-bottom: 0.45em;
+  display: block;
+  margin: 0 0 0.75em;
   color: var(--ink);
-  font-size: 1.75em;
-  font-weight: 750;
-  letter-spacing: -0.015em;
-  line-height: 1.2;
-  border-bottom: 2px solid var(--line);
+  font-size: 2.35em;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
 }
 
 .content h2[data-num]::before {
   content: attr(data-num);
-  display: inline-grid;
-  place-items: center;
-  min-width: 2.1em;
-  height: 2.1em;
-  padding: 0 0.35em;
-  color: #fff;
-  background: var(--accent-strong);
-  border-radius: 0.45em;
-  font-size: 0.55em;
-  font-weight: 700;
-  letter-spacing: 0;
+  display: block;
+  margin-bottom: 0.55em;
+  color: var(--accent-text);
+  font-family: var(--font-mono);
+  font-size: 0.38em;
+  font-weight: 600;
+  letter-spacing: 0.04em;
 }
 
 .content h3 {
-  margin: 1.6em 0 0.6em;
+  margin: 1.6em 0 0.5em;
   color: var(--ink);
-  font-size: 1.15em;
-  font-weight: 700;
+  font-size: 1.22em;
+  font-weight: 650;
+  letter-spacing: -0.015em;
   line-height: 1.3;
 }
 
 .content h4 {
-  margin: 1.2em 0 0.4em;
+  margin: 1.3em 0 0.4em;
   color: var(--ink);
   font-size: 1em;
+  font-weight: 650;
 }
 
 .content p,
@@ -124,25 +124,25 @@ strong {
   border-top: 1px solid var(--line);
 }
 
-/* ---- inline code ---- */
+/* ---- inline code: a quiet chip ---- */
 
 .content :not(pre) > code,
 .content td code {
-  padding: 0.08em 0.35em;
+  padding: 0.1em 0.38em;
   color: var(--ink);
-  background: var(--surface-3);
-  border-radius: 4px;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  border-radius: 0.4em;
   font-family: var(--font-mono);
   font-size: 0.86em;
   white-space: break-spaces;
 }
 
-/* ---- command listings ---- */
+/* ---- commands: a group of rows, without a border ---- */
 
 table.commands {
   width: 100%;
-  margin: 0.7em 0 1em;
-  border: 1px solid var(--line);
+  margin: 0.65em 0 1em;
+  background: var(--surface-2);
   border-radius: var(--radius);
   border-collapse: separate;
   border-spacing: 0;
@@ -150,9 +150,9 @@ table.commands {
 }
 
 table.commands td {
-  padding: 0.38em 0.7em;
+  padding: 0.38em 0.85em;
   vertical-align: top;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--hair);
 }
 
 table.commands tr:last-child td {
@@ -161,8 +161,6 @@ table.commands tr:last-child td {
 
 table.commands td.cmd {
   width: 56%;
-  background: var(--surface-2);
-  border-right: 1px solid var(--line);
 }
 
 table.commands td.cmd code {
@@ -189,12 +187,10 @@ table.commands tr.note td {
 /* ---- code blocks ---- */
 
 pre.code {
-  margin: 0.7em 0 1em;
-  padding: 0.8em 1em;
+  margin: 0.65em 0 1em;
+  padding: 0.85em 1.05em;
   color: var(--code-text);
   background: var(--surface-2);
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--accent);
   border-radius: var(--radius);
   font-family: var(--font-mono);
   font-size: 0.82em;
@@ -218,7 +214,7 @@ pre.code code {
 /* pygments tokens */
 .nf {
   color: var(--tok-builtin);
-  font-weight: 650;
+  font-weight: 700;
 }
 
 .na {
@@ -264,10 +260,11 @@ pre.code code {
 
 /* ---- tables ---- */
 
+/* a group like the commands: its head in grey, a thin line between two rows */
 .table-wrap {
-  margin: 0.7em 0 1em;
+  margin: 0.65em 0 1em;
   overflow-x: auto;
-  border: 1px solid var(--line);
+  background: var(--surface-2);
   border-radius: var(--radius);
 }
 
@@ -278,37 +275,33 @@ pre.code code {
 }
 
 .table-wrap th {
-  padding: 0.5em 0.75em;
-  color: var(--ink);
-  background: var(--surface-3);
-  border-bottom: 1px solid var(--line);
-  font-weight: 650;
+  padding: 0.52em 0.85em 0.42em;
+  color: var(--muted);
+  border-bottom: 1px solid var(--hair);
+  font-size: 0.88em;
+  font-weight: 600;
   text-align: left;
 }
 
 .table-wrap td {
-  padding: 0.42em 0.75em;
+  padding: 0.38em 0.85em;
   vertical-align: top;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--hair);
 }
 
 .table-wrap tr:last-child td {
   border-bottom: 0;
 }
 
-.table-wrap tbody tr:nth-child(even) td {
-  background: color-mix(in srgb, var(--surface-2) 70%, transparent);
-}
-
-/* ---- callouts (GitHub alerts) ---- */
+/* ---- callouts (GitHub alerts): a tinted group, its kind in its colour ---- */
 
 .callout {
   --callout: var(--note);
-  margin: 0.9em 0;
-  padding: 0.6em 0.95em;
-  background: color-mix(in srgb, var(--callout) 7%, var(--surface));
-  border-left: 4px solid var(--callout);
-  border-radius: 0 var(--radius) var(--radius) 0;
+  margin: 0.8em 0 1em;
+  padding: 0.7em 1em;
+  background: color-mix(in srgb, var(--callout) 9%, var(--surface));
+  border-radius: var(--radius);
+  font-size: 0.96em;
 }
 
 .callout > p {
@@ -320,11 +313,14 @@ pre.code code {
   align-items: center;
   gap: 0.45em;
   color: var(--callout);
-  font-weight: 700;
+  font-size: 0.9em;
+  font-weight: 650;
+  letter-spacing: 0.01em;
 }
 
+/* the word of the title says the kind: no emoji before it */
 .callout-icon {
-  font-size: 0.95em;
+  display: none;
 }
 
 .callout-tip {
@@ -347,10 +343,11 @@ pre.code code {
 
 .part-label {
   display: block;
-  margin-bottom: 0.4em;
+  margin-bottom: 0.9em;
   color: var(--accent-text);
-  font-size: 0.42em;
-  font-weight: 700;
-  letter-spacing: 0.14em;
+  font-family: var(--font-mono);
+  font-size: 0.3em;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
