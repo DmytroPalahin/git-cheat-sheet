@@ -42,6 +42,7 @@ For day-to-day contribution steps, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 │   ├── markdown.py                         Markdown → HTML: anchors, links, callouts, highlighting
 │   ├── slug.py                             GitHub-compatible heading anchors
 │   ├── build.py                            HTML, PDF (headless Chrome) and website
+│   ├── pdf.py                              a printed PDF: the page of each chapter, its description
 │   ├── chrome.py                           the browser of the PDFs and of the two pictures
 │   ├── i18n.py                             structural comparison of translations
 │   ├── changelog.py                        Keep a Changelog validation and release notes
@@ -112,23 +113,30 @@ flowchart LR
    may cut it, as it is wider than a line of a phone, and a PDF keeps it whole in a box of its own. The
    mark adds no character: what a reader copies, or searches for, is the command.
 6. **Output.** The print page has a cover, a two-column table of contents and CSS paged-media margin boxes
-   for running footers and page numbers. Headless Chrome prints it with a PDF outline (bookmarks). The
+   for running footers and page numbers. Headless Chrome prints it with a PDF outline (bookmarks). It
+   is printed twice: Chrome cannot write in the contents the page a line leads to, so `tools/pdf.py`
+   reads in the first file where each chapter starts, and the second print writes those pages. The
+   same module then writes the description of the file again (author, subject, keywords, and the day
+   of the commit as its date): the same commit gives the same file. A heading has a short name in a
+   PDF (`h12`), since a PDF allows a name of 127 bytes and an anchor in Cyrillic is longer. The
    screen page adds the contents beside the text (a block that opens above it below 960 px), two
    themes, copy buttons, `hreflang` alternates and the image of a shared link. Below 640 px a command
    takes the width of the page and its description goes under it. It is read without the script too:
    `theme/site.js` only adds the copy buttons and the switch of the themes, folds the contents on a
    narrow screen and marks the current chapter. The contents are first closed by a line of script right
    under them, before a phone draws the text: closed at the end of the page, they moved every line
-   already drawn. The website has a look of its own, in `theme/screen.css` alone: the fonts of the
-   system, a neutral palette, groups without borders, and no emoji in a title (GitHub and the PDFs keep
-   them). The orange of Git marks one thing at a time: the contents are drawn as a commit graph, where
-   the chapters already read are filled and the one being read is `HEAD`. A theme is a palette: Light
+   already drawn. The website and the PDFs have one look, in `theme/base.css`: a neutral palette,
+   groups without borders, and no emoji in a title (GitHub keeps them). The website asks for the fonts
+   of the system; a PDF carries its own. The orange of Git marks one thing at a time: the contents are
+   drawn as a commit graph, where the chapters already read are filled and the one being read is `HEAD`.
+   A PDF is the Light theme on paper: its cover is the top of a page of the website, its contents the
+   same graph with the page of each chapter, and the title of a chapter leads to its page online. A theme is a palette: Light
    and Dark, each with a contrast of 4.5:1 or more for every colour of text on every surface it is
    read on, which the tests compute. A page follows the system, light or dark, until a reader picks a
    theme with the switch of the top bar: the browser keeps the choice (`localStorage`, no cookie), and a
    line of script in the head applies it before anything is drawn. The third choice of the switch is
    the system again, and keeps nothing. `base.css` and `print.css` are untouched by a theme: a PDF has
-   one look. Next to the pages
+   one look, and a test keeps its colours those of Light. Next to the pages
    the build writes `sitemap.xml`, their addresses and the date they print, for the search engines. For
    them too, a page has a title and a description that fit a result, and a JSON-LD block (schema.org)
    that says what the text does not: a technical article about Git, its language, dates and licence, its
@@ -260,7 +268,8 @@ dependency and its own Markdown dialect.
 
 **Headless Chrome for PDFs rather than LaTeX or WeasyPrint.** The same HTML and CSS feed the website and
 the PDFs, colour emoji and Cyrillic work out of the box, and Chrome is preinstalled on GitHub runners.
-The trade-off is limited paged-media support, worked around with margin boxes and `break-*` rules.
+The trade-off is limited paged-media support, worked around with margin boxes and `break-*` rules, and
+with a second print for the pages of the contents.
 
 **Structural translation checks rather than translation software.** Comparing skeletons catches the
 errors that matter in a cheat sheet (a missing or changed command) while leaving wording to humans.
