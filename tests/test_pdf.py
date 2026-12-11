@@ -6,6 +6,7 @@ replaced by a file written the way it writes one.
 """
 
 from collections.abc import Callable
+import html
 from pathlib import Path
 import re
 from urllib.parse import quote, unquote
@@ -19,6 +20,7 @@ from tools.build import (
     build_pdf,
     chapter_pages,
     chapters_at,
+    description_of,
     document_for,
     history,
     meta_for,
@@ -490,6 +492,37 @@ def test_the_style_of_a_pdf_writes_no_colour_of_its_own() -> None:
     assert "mask-image: linear-gradient(to right, transparent, #000 45%);" in PRINT
 
 
+@pytest.mark.parametrize(
+    argnames="language", argvalues=LANGUAGES, ids=lambda language: language.code
+)
+def test_a_pdf_describes_itself(language: Language) -> None:
+    document: Document = document_for(language=language)
+    said: dict[str, str] = description_of(
+        meta=meta(language=language), document=document
+    )
+    assert list(said) == ["Title", "Author", "Subject", "Keywords", "Creator"]
+    assert said["Title"] == meta(language=language).title
+    assert said["Subject"] == meta(language=language).tagline
+    # as on the website, the author is the project: a file names no person
+    assert said["Author"] == meta(language=LANGUAGES[0]).title
+    holder: re.Match[str] | None = re.search(
+        pattern=r"Copyright \(c\) [\d-]+ (.+)",
+        string=(ROOT / "LICENSE").read_text(encoding="utf-8"),
+    )
+    assert holder
+    assert not [value for value in said.values() if holder[1] in value]
+    # its keywords: Git, then the title of each chapter, as a reader writes it: no emoji in front,
+    # no tag, and a character where the page has its entity
+    chapters: list[str] = [
+        html.unescape(s=title_of(heading=heading)) for heading in document.toc()
+    ]
+    assert said["Keywords"] == ", ".join(["Git", *chapters])
+    assert len(chapters) > len(LANGUAGES)
+    assert not [title for title in chapters if "<" in title or "&amp;" in title]
+    assert all(title[0].isalnum() or title[0] == "." for title in chapters)
+    assert said["Creator"] == f"git-cheat-sheet v9.9.9 ({REPO_URL})"
+
+
 # --------------------------------------------------------------------------- the build of a PDF
 
 
@@ -504,7 +537,7 @@ def places_of(source: Path, *, moved: int = 0) -> dict[str, int]:
     }
 
 
-def test_a_pdf_is_printed_twice(
+def test_a_pdf_is_printed_twice_and_described(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     language: Language = LANGUAGES[0]
@@ -538,6 +571,13 @@ def test_a_pdf_is_printed_twice(
     ]
     # the page it was printed from stays in dist/html, with its pages
     assert (tmp_path / "html" / "en.html").read_text(encoding="utf-8") == second
+    # the file is described: the project, its sentence, the day of the build
+    data: bytes = pdf.read_bytes()
+    assert b"/Author (Git Cheat Sheet)" in data
+    assert b"/Creator (git-cheat-sheet v9.9.9 (" not in data
+    assert b"/Creator (git-cheat-sheet v9.9.9 \\(" in data
+    assert b"/CreationDate (D:20260101000000Z)" in data
+    assert b"Mozilla" not in data
 
 
 def test_a_chapter_the_contents_moved_stops_the_build(

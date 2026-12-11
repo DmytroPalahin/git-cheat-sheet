@@ -48,7 +48,7 @@ from tools.markdown import (
     read_source,
     strip_leading_emoji,
 )
-from tools.pdf import pages_of
+from tools.pdf import describe, pages_of
 from tools.slug import slugify
 from tools.social import THEMES, image_of, png_size
 
@@ -1210,6 +1210,23 @@ def pages_of_chapters(pdf: Path, document: Document) -> dict[str, int]:
     return {heading.anchor: places[ids[heading.anchor]] for heading in document.toc()}
 
 
+def description_of(meta: Meta, document: Document) -> dict[str, str]:
+    """What a PDF says of itself: its title, the project as its author, its sentence, its chapters.
+
+    As on the website, the author is the project and no person. What made the file is the cheat
+    sheet at its version, where a browser writes its own name.
+    """
+    return {
+        "Title": meta.title,
+        "Author": extract_title(text=read_source(path=LANGUAGES[0].readme)),
+        "Subject": meta.tagline,
+        "Keywords": ", ".join(
+            ["Git", *(plain(markup=heading.html) for heading in document.toc())]
+        ),
+        "Creator": f"git-cheat-sheet {meta.version} ({REPO_URL})",
+    }
+
+
 def build_pdf(
     languages: list[Language], out: Path, release: str, date: str
 ) -> list[Path]:
@@ -1238,6 +1255,11 @@ def build_pdf(
             raise SystemExit(
                 f"error: {target.name}: a chapter is not on the page its contents give"
             )
+        describe(
+            pdf=target,
+            entries=description_of(meta=meta, document=document),
+            date=meta.date,
+        )
         print(
             f"✓ {target.relative_to(ROOT) if target.is_relative_to(ROOT) else target}"
         )
