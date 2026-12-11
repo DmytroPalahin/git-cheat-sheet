@@ -1,8 +1,14 @@
-"""Read a PDF the browser printed, without a PDF library.
+"""Read and complete a PDF the browser printed, without a PDF library.
 
 Chrome writes a PDF the plain way (PDF 1.4): objects one after the other, then a table that says
-where each one starts. pages_of() gives the page each named place of such a file is on: the contents
-of a PDF give the page of each chapter, and only the printed file knows it.
+where each one starts. Two things are done on such a file:
+
+- pages_of(): the page each named place of the file is on. The contents of a PDF give the page of
+  each chapter, and only the printed file knows it;
+- describe(): the description of the document, written again. A browser gives a title, its own
+  name and the time of the print. The build gives the author, the subject and the keywords, names
+  the cheat sheet as what made the file, and dates it from the commit: the same commit then gives
+  the same file.
 
 A file written another way is refused, with what was expected: nothing is guessed.
 """
@@ -30,6 +36,9 @@ TRAILER: re.Pattern[bytes] = re.compile(
 # a named place: its name, then the page it is on
 PLACE: re.Pattern[bytes] = re.compile(
     pattern=rb"/(?P<name>[^\s/\[\]<>()]+) \[(?P<page>\d+) 0 R"
+)
+PRODUCER: re.Pattern[bytes] = re.compile(
+    pattern=rb"/Producer (?P<name>\((?:[^()\\]|\\.)*\))"
 )
 # a character of a name written as its code, #2D
 CODE: re.Pattern[bytes] = re.compile(pattern=rb"#(?P<hex>[0-9A-Fa-f]{2})")
@@ -158,3 +167,70 @@ def pages_of(pdf: Path) -> dict[str, int]:
     if not pages:
         raise UnreadableError("the file names no place")
     return pages
+
+
+def text(value: str) -> bytes:
+    """A string of a description: as it is when it is ASCII, else UTF-16 with its mark, in hexadecimal."""
+    if value.isascii() and value.isprintable():
+        return (
+            b"("
+            + re.sub(pattern=rb"([\\()])", repl=rb"\\\1", string=value.encode())
+            + b")"
+        )
+    return (
+        b"<"
+        + (b"\xfe\xff" + value.encode(encoding="utf-16-be")).hex().upper().encode()
+        + b">"
+    )
+
+
+def describe(pdf: Path, *, entries: dict[str, str], date: str) -> None:
+    """Write the description of a PDF again: the entries given, what printed it, and one date.
+
+    The entries are the ones of a description: Title, Author, Subject, Keywords, Creator. The date
+    is a day (2026-12-31), for the creation and the last change. The object of the description is
+    replaced where it stands; every object after it moves, and the table says so.
+    """
+    data: bytes = pdf.read_bytes()
+    table: Table = table_of(data=data)
+    number: int = reference(entries=table.trailer, key=b"Info")
+    start, end = span(data=data, table=table, number=number)
+    written: list[bytes] = [
+        b"/" + key.encode() + b" " + text(value=value) for key, value in entries.items()
+    ]
+    if producer := PRODUCER.search(string=data, pos=start, endpos=end):
+        written.append(b"/Producer " + producer["name"])
+    day: bytes = text(value=f"D:{date.replace('-', '')}000000Z")
+    written += [b"/CreationDate " + day, b"/ModDate " + day]
+    described: bytes = (
+        opening(number=number) + b"<<" + b"\n".join(written) + b">>\nendobj\n"
+    )
+    moved: int = len(described) - (end - start)
+    rows: list[bytes] = []
+    for other in range(table.count):
+        offset: int = table.offsets.get(other, -1)
+        if offset < 0:
+            # a row of an object that is not in use is kept as it is
+            at: int = table.rows + other * ROW_SIZE
+            rows.append(data[at : at + ROW_SIZE])
+            continue
+        rows.append(b"%010d 00000 n \n" % (offset + (moved if offset > start else 0)))
+    after: int = table.rows + table.count * ROW_SIZE
+    result: bytes = (
+        data[:start]
+        + described
+        + data[end : table.rows]
+        + b"".join(rows)
+        + END.sub(
+            repl=b"startxref\n%d\n%%%%EOF\n" % (table.start + moved),
+            string=data[after:],
+        )
+    )
+    # what was written is read again: every object is where the table says
+    again: Table = table_of(data=result)
+    for other, offset in again.offsets.items():
+        if not result.startswith(opening(number=other), offset):
+            raise UnreadableError(
+                f"after the description, object {other} is not where the table says"
+            )
+    pdf.write_bytes(result)

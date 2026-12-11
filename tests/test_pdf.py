@@ -1,14 +1,15 @@
-"""What the build reads in a PDF the browser printed.
+"""What the build reads in a PDF the browser printed, and what it writes there.
 
 No test prints a PDF: the browser is replaced by a file written the way it writes one.
 """
 
 from collections.abc import Callable
 from pathlib import Path
+import re
 
 import pytest
 
-from tools.pdf import UnreadableError, pages_of
+from tools.pdf import UnreadableError, describe, pages_of, table_of, text
 
 HEADER = b"%PDF-1.4\n%\xd3\xeb\xe9\xe1\n"
 BROWSER = (
@@ -139,3 +140,71 @@ def test_a_row_of_the_table_is_twenty_bytes(tmp_path: Path) -> None:
     short: bytes = data.replace(b"0000000000 65535 f \n", b"0000000000 65535 f\n")
     with pytest.raises(expected_exception=UnreadableError, match="row 0"):
         pages_of(pdf=file_of(tmp_path=tmp_path, data=short))
+
+
+def test_a_string_of_a_description_is_written_for_a_reader_of_pdfs() -> None:
+    assert text(value="Git Cheat Sheet") == b"(Git Cheat Sheet)"
+    # what would close the string, or escape what follows, is escaped
+    assert text(value=r"a (b) \ c") == rb"(a \(b\) \\ c)"
+    # a string of another alphabet is UTF-16, after its mark
+    assert text(value="Git — è") == b"<FEFF004700690074002020140020" + b"00E8>"
+    assert (
+        bytes.fromhex(text(value="Шпаргалка")[1:-1].decode()).decode(encoding="utf-16")
+        == "Шпаргалка"
+    )
+
+
+def test_the_description_of_a_pdf_is_written_again(tmp_path: Path) -> None:
+    places: dict[str, int] = {"toc": 2, "h1": 3, "h2": 5}
+    pdf: Path = file_of(tmp_path=tmp_path, data=printed(places=places))
+    entries: dict[str, str] = {
+        "Title": "Шпаргалка по Git",
+        "Author": "Git Cheat Sheet",
+        "Subject": "From the first commit (to history surgery)",
+        "Keywords": "Git, Branches",
+        "Creator": "git-cheat-sheet v9.9.9",
+    }
+    describe(pdf=pdf, entries=entries, date="2026-12-31")
+    data: bytes = pdf.read_bytes()
+    table = table_of(data=data)
+    start: int = table.offsets[1]
+    description: bytes = data[start : data.index(b"\nendobj\n", start)]
+    assert description == (
+        b"1 0 obj\n<</Title " + text(value="Шпаргалка по Git") + b"\n"
+        b"/Author (Git Cheat Sheet)\n"
+        b"/Subject (From the first commit \\(to history surgery\\))\n"
+        b"/Keywords (Git, Branches)\n"
+        b"/Creator (git-cheat-sheet v9.9.9)\n"
+        b"/Producer (Skia/PDF m1)\n"
+        b"/CreationDate (D:20261231000000Z)\n"
+        b"/ModDate (D:20261231000000Z)>>"
+    )
+    # the name of the browser and the time of the print are gone from the file
+    assert b"Mozilla" not in data
+    assert b"D:20260101120000" not in data
+    # every object is where the table says, and the file says the same places
+    for number, offset in table.offsets.items():
+        assert data.startswith(b"%d 0 obj\n" % number, offset)
+    assert pages_of(pdf=pdf) == places
+    # a row of an object that is not in use is kept as it is
+    assert data.count(b"0000000000 00001 f \n") == printed(places=places).count(
+        b"0000000000 00001 f \n"
+    )
+    # written a second time, the file does not change: the same commit gives the same file
+    describe(pdf=pdf, entries=entries, date="2026-12-31")
+    assert pdf.read_bytes() == data
+
+
+def test_a_description_without_a_producer_is_written(tmp_path: Path) -> None:
+    data: bytes = printed(places={"toc": 2}).replace(b"/Producer (Skia/PDF m1)\n", b"")
+    # the objects after the description moved: the file is written again from its objects
+    objects: dict[int, bytes] = {
+        int(found[1]): found[2]
+        for found in re.finditer(
+            pattern=rb"(?s)(\d+) 0 obj\n(.*?)\nendobj\n", string=data
+        )
+    }
+    pdf: Path = file_of(tmp_path=tmp_path, data=written(objects=objects, root=7))
+    describe(pdf=pdf, entries={"Title": "T"}, date="2026-12-31")
+    assert b"/Producer" not in pdf.read_bytes()
+    assert b"<</Title (T)\n/CreationDate (D:20261231000000Z)" in pdf.read_bytes()
