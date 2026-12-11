@@ -168,13 +168,20 @@ So a translator is free to rephrase prose, but cannot lose a command, a row or a
 a pre-commit hook and therefore in CI.
 
 **Adding a language:** add a `Language` entry with its locale and its labels, create `README.<code>.md`
-and `docs/<code>/gitignore-gitattributes.md`, then `make check site`. Six places name the languages by
-hand, outside the registry, and take the new one too: the switcher at the top of every source, the table
-of the PDFs and of the pages of the website in the READMEs (a test names a missing row), the first ground
-rule of `CONTRIBUTING.md`, the two issue forms that list the languages (`content-error.yml` and
-`translation.yml`), the description and the topics of the repository in `make github-settings`, and the
-page of the social preview. The new README also shows the picture of the website, described in its
-language: a test names a README without it.
+and `docs/<code>/gitignore-gitattributes.md`, then `make check site`. Other places name the languages by
+hand, outside the registry, and take the new one too:
+
+- the switcher at the top of every source, and the *Languages* badge of the READMEs;
+- the table of the PDFs and of the pages of the website in the READMEs (a test names a missing row);
+- in `CONTRIBUTING.md`, the ground rule *Every language, one change*, the PDFs of `make pdf` in the
+  development setup, and the scopes of a commit;
+- the two issue forms that list the languages (`content-error.yml` and `translation.yml`);
+- the description and the topics of the repository in `make github-settings`;
+- the page of the social preview;
+- this document: the diagram of the content pipeline, and the first paragraph of this section.
+
+The new README also shows the picture of the website, described in its language: a test names a README
+without it.
 
 ## 🚦 Quality gates
 
