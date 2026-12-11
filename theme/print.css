@@ -82,10 +82,12 @@ body.print {
   margin-top: 68mm;
 }
 
+/* the title stays on one line in the four languages: in Inter, which CI prints with, the Russian
+   one is the longest and takes 96% of the line at this size */
 .cover-title {
   margin: 0;
   color: var(--ink);
-  font-size: 62pt;
+  font-size: 56pt;
   font-weight: 700;
   letter-spacing: -0.035em;
   line-height: 1.03;

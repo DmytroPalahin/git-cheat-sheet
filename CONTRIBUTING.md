@@ -249,7 +249,9 @@ A PDF is the website on paper. [`theme/base.css`](theme/base.css) holds what the
   Mac.
 - **Cover.** The top of a page of the website: its bar, with each language as a link to its PDF, then
   the title, the sentence, the history with `HEAD` in orange and the line of the version. Two links lead
-  to the cheat sheet online and to its source.
+  to the cheat sheet online and to its source. The title is set at 56 pt so that the longest one, in
+  Russian, stays on one line in Inter, which is wider than the font of a Mac: look at the files CI
+  built, in the artifacts of the run, after a change of the cover.
 - **Contents.** A commit graph, as beside a page of the website, and the page of each chapter. Chrome
   cannot write the page a link leads to, so a PDF is printed twice: the first print lays the chapters
   out, [`tools/pdf.py`](tools/pdf.py) reads in the file where each one starts, and the second print
