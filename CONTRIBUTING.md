@@ -263,8 +263,11 @@ A PDF is the website on paper. [`theme/base.css`](theme/base.css) holds what the
   bytes, and an anchor in Cyrillic is longer once a browser has written it.
 - **Description.** `tools/pdf.py` writes it again after the print: the title, the project as the author,
   the sentence as the subject, the chapters as the keywords, and the day of the commit as the date. The
-  browser wrote its own name and the time of the print: the same commit now gives the same file, byte
-  for byte, on one machine.
+  browser wrote its own name and the time of the print: nothing in a file tells the day or the hour of
+  its build any more. Two builds of one commit most often give the same file, byte for byte, and not
+  always: Chrome may draw a glyph a fraction of a pixel away from one print to the next. Release 1.4.0
+  was built twice by CI, and one glyph of the French file stood a sixteenth of a pixel higher in one
+  of the two. Compare what two files say and show, not their bytes.
 - `tools/pdf.py` uses no PDF library. It reads the files Chrome writes (PDF 1.4, one table of objects),
   and refuses any other with what it expected: after an update of Chrome that changes the file, the
   build stops there.

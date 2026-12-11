@@ -7,8 +7,8 @@ where each one starts. Two things are done on such a file:
   each chapter, and only the printed file knows it;
 - describe(): the description of the document, written again. A browser gives a title, its own
   name and the time of the print. The build gives the author, the subject and the keywords, names
-  the cheat sheet as what made the file, and dates it from the commit: the same commit then gives
-  the same file.
+  the cheat sheet as what made the file, and dates it from the commit: nothing in the file tells
+  the day or the hour of its build.
 
 A file written another way is refused, with what was expected: nothing is guessed.
 """

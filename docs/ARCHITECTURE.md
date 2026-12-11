@@ -117,8 +117,10 @@ flowchart LR
    is printed twice: Chrome cannot write in the contents the page a line leads to, so `tools/pdf.py`
    reads in the first file where each chapter starts, and the second print writes those pages. The
    same module then writes the description of the file again (author, subject, keywords, and the day
-   of the commit as its date): the same commit gives the same file. A heading has a short name in a
-   PDF (`h12`), since a PDF allows a name of 127 bytes and an anchor in Cyrillic is longer. The
+   of the commit as its date): nothing in the file tells when it was built. Two builds of one commit
+   most often give the same bytes, and Chrome may still draw a glyph a fraction of a pixel away from
+   one print to the next. A heading has a short name in a PDF (`h12`), since a PDF allows a name of
+   127 bytes and an anchor in Cyrillic is longer. The
    screen page adds the contents beside the text (a block that opens above it below 960 px), two
    themes, copy buttons, `hreflang` alternates and the image of a shared link. Below 640 px a command
    takes the width of the page and its description goes under it. It is read without the script too:

@@ -222,7 +222,7 @@ def test_the_description_of_a_pdf_is_written_again(tmp_path: Path) -> None:
     assert data.count(b"0000000000 00001 f \n") == printed(places=places).count(
         b"0000000000 00001 f \n"
     )
-    # written a second time, the file does not change: the same commit gives the same file
+    # written a second time, the file does not change: a description has nothing of its build
     describe(pdf=pdf, entries=entries, date="2026-12-31")
     assert pdf.read_bytes() == data
 
