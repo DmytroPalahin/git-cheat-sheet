@@ -371,12 +371,8 @@ def test_a_pdf_takes_the_colours_of_the_light_theme() -> None:
         rule(css=BASE, selector=".callout")["background"]
         == rule(css=SCREEN, selector=".callout")["background"]
     )
-
-
-def test_white_text_is_readable_on_the_accent() -> None:
-    """On the orange of Git white text has 3.6:1: the number of a chapter of a PDF takes a darker one."""
+    # the orange of Git is the one colour the website takes as it is: its text takes a darker one
     assert contrast(one=WHITE, other=PRINTED["--accent"]) < READABLE
-    assert contrast(one=WHITE, other=PRINTED["--accent-strong"]) >= READABLE
 
 
 @pytest.mark.parametrize(argnames="surface", argvalues=SURFACES)
@@ -458,7 +454,7 @@ def test_a_theme_replaces_every_colour_of_the_first_one(theme: str) -> None:
     own: dict[str, str] = colours(css=body(css=SCREEN, selector=chosen(theme=theme)))
     assert list(own) == list(first)
     # the website replaces every colour of the PDFs but the orange of Git, the same in each theme
-    assert set(PRINTED) - set(first) == {"--accent", "--accent-soft"}
+    assert set(PRINTED) - set(first) == {"--accent"}
 
 
 def test_the_themes_are_the_ones_of_the_build() -> None:
@@ -951,7 +947,7 @@ def test_the_drawing_of_the_top_is_whole_without_its_animation() -> None:
     argnames="css", argvalues=[BASE, SCREEN, PRINT], ids=["base", "screen", "print"]
 )
 def test_no_text_takes_the_orange_of_the_lines(css: str) -> None:
-    """--accent draws lines; text on it or in it takes --accent-strong or --accent-text."""
+    """--accent draws lines; text in that orange takes --accent-text, which is darker."""
     unreadable: list[str] = []
     for found in RULE.finditer(string=css):
         body: str = found["body"]

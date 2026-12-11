@@ -6,9 +6,7 @@
 
 :root {
   --accent: #f05032;          /* Git orange: lines and decoration */
-  --accent-strong: #d43f24;   /* under white text, 4.6:1 (the orange itself gives 3.6:1) */
   --accent-text: #bf3418;     /* as text on a surface, 4.5:1 or more on each of them */
-  --accent-soft: #fde8e3;
   --ink: #1d1d1f;
   --text: #333336;
   --muted: #6e6e73;
