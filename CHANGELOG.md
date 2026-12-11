@@ -10,12 +10,12 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
 
 ### Fixed
 
-- The notes of 1.4.0 say that the same commit gives the same PDF. That is too strong. Nothing in a file
-  tells the day or the hour of its build, and two builds most often give the same file, byte for byte,
-  but Chrome may draw a glyph a fraction of a pixel away from one print to the next: of the four files
-  of 1.4.0, built once for the release and once for the website, the French one differs by one glyph,
-  a sixteenth of a pixel higher. `CONTRIBUTING.md`, `docs/ARCHITECTURE.md` and `tools/pdf.py` no longer
-  promise the same bytes.
+- The notes of 1.4.0 said that the same commit gives the same PDF. That was too strong, and they are
+  corrected, in this file and in the release. Nothing in a file tells the day or the hour of its build,
+  and two builds most often give the same file, byte for byte, but Chrome may draw a glyph a fraction
+  of a pixel away from one print to the next: of the four files of 1.4.0, built once for the release
+  and once for the website, the French one differs by one glyph, a sixteenth of a pixel higher.
+  `CONTRIBUTING.md`, `docs/ARCHITECTURE.md` and `tools/pdf.py` no longer promise the same bytes.
 
 ## [1.4.0] - 2026-12-11
 
@@ -48,8 +48,10 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
   chapter stands under its number, without an emoji before a title; commands and tables are groups
   without a border, a callout a tinted group, and `git` is bold in the ink of the page. It was a slate
   cover with an orange glow, numbers in orange badges and bordered tables.
-- PDF: the same commit gives the same file. The date of a file is the day of its commit, and what made
-  it is the cheat sheet at its version: a browser wrote the time of the print and its own name.
+- PDF: nothing in a file tells the day or the hour of its build. The date of a file is the day of its
+  commit, and what made it is the cheat sheet at its version: a browser wrote the time of the print and
+  its own name. Two builds of one commit most often give the same file, byte for byte, and not always:
+  Chrome may draw a glyph a fraction of a pixel away from one print to the next.
 
 ### Removed
 
