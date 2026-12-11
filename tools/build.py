@@ -102,7 +102,7 @@ THEME_ICONS: dict[str, str] = {
         '<path d="M5.75 13.75h4.5M8 11.25v2.5"/>'
     ),
 }
-# a heading of the READMEs starts with an emoji, for GitHub and the PDFs: the website leaves it out
+# a heading of the READMEs starts with an emoji, for GitHub: the website and the PDFs leave it out
 GLYPH: re.Pattern[str] = re.compile(pattern=r"(?P<open>^|<h[1-6]\b[^>]*>)[^\s<>&\w]+\s")
 # The mark of the website: two commits on a line, and a branch whose last commit is orange. In the
 # top bar it takes the ink of the theme; as the icon of a tab, the one of the system.
@@ -128,6 +128,8 @@ FRAGMENT: re.Pattern[str] = re.compile(pattern=r'href="#(?P<anchor>[^"]*)"')
 MIN_PDF_BYTES = 10_000
 # the line at the foot of a page of a PDF: the grey and the font of the palette (theme/base.css)
 MARGIN_TEXT = "color: var(--muted); font: 500 7.2pt var(--font-sans);"
+# the contents of a PDF, where each chapter leads back
+CONTENTS_ID = "toc"
 
 
 # --------------------------------------------------------------------------- metadata
@@ -357,12 +359,72 @@ def cover(meta: Meta) -> str:
 </section>"""
 
 
+def title_of_anchor(anchor: str) -> re.Pattern[str]:
+    """The title that has an anchor, in the text of the cheat sheet: what opens it, its words, what closes it.
+
+    The label above the title of the appendix is part of what opens it.
+    """
+    return re.compile(
+        pattern=(
+            rf'(?P<open><h[12]\b[^>]*\bid="{re.escape(pattern=anchor)}"[^>]*>'
+            r'(?:<span class="part-label">[^<]*</span>)?)'
+            r"(?P<title>.*?)(?P<close></h[12]>)"
+        ),
+        flags=re.DOTALL,
+    )
+
+
+def online_of(language: Language, chapters: dict[str, Chapter]) -> dict[str, str]:
+    """Where the website has each title of the contents, by its anchor.
+
+    A chapter is a page there. A chapter of the appendix is a place in the page of the appendix.
+    """
+    root: str = f"{SITE_URL}{site_path(language=language)}"
+    places: dict[str, str] = {}
+    for address, chapter in chapters.items():
+        places[chapter.heading.anchor] = f"{root}{address}/"
+        for section in chapter.sections:
+            places[section.anchor] = f"{root}{address}/#{quote(string=section.anchor)}"
+    return places
+
+
+def print_text(document: Document, *, language: Language) -> str:
+    """The text of a PDF: no emoji before a title, and two links at the top of each chapter.
+
+    Its title leads to the chapter on the website, where a command is copied with a button. On the
+    line of its number, a link leads back to the contents. That one holds no text, and the style
+    sheet writes its label: a reader of PDFs lists the titles of a file (its outline), and the
+    title of a chapter stands there alone.
+    """
+    label: str = esc(text=language.labels["contents"])
+    back: str = f'<a class="up" href="#{CONTENTS_ID}" data-label="{label}" aria-label="{label}"></a>'
+    content: str = GLYPH.sub(repl=r"\g<open>", string=document.render())
+    if f'id="{CONTENTS_ID}"' in content:
+        raise ValueError(
+            f"a heading has the anchor of the contents, «{CONTENTS_ID}»: a way back would lead to it"
+        )
+    places: dict[str, str] = online_of(
+        language=language, chapters=chapters_at(document=document)
+    )
+    for anchor, href in places.items():
+        content, found = title_of_anchor(anchor=anchor).subn(
+            repl=lambda title, href=href: title_link(found=title, href=href).replace(
+                title["open"], title["open"] + back, 1
+            ),
+            string=content,
+        )
+        if found != 1:
+            raise ValueError(
+                f"the title «{anchor}» is {found} times in the text: one leads to the website"
+            )
+    return content
+
+
 def print_html(meta: Meta) -> str:
     """The page a PDF is printed from: the cover, the contents, then each chapter on a new page."""
     labels: dict[str, str] = meta.language.labels
     document: Document = document_for(language=meta.language)
-    content: str = document.render()
-    toc: str = f"""<nav class="toc"><div class="toc-title">{esc(text=labels["contents"])}</div>
+    toc: str = f"""<nav class="toc" id="{CONTENTS_ID}"><div class="toc-title">{esc(text=labels["contents"])}</div>
 <div class="toc-list">
 {toc_items(document=document, glyphs=False)}
 </div>
@@ -379,7 +441,10 @@ def print_html(meta: Meta) -> str:
   @bottom-left {{ content: none; }}
   @bottom-right {{ content: none; }}
 }}"""
-    body: str = f'{cover(meta=meta)}\n{toc}\n<main class="content">\n{content}\n</main>'
+    body: str = (
+        f"{cover(meta=meta)}\n{toc}\n"
+        f'<main class="content">\n{print_text(document=document, language=meta.language)}\n</main>'
+    )
     return page(
         meta=meta,
         body=body,
@@ -795,8 +860,8 @@ def chapters_at(document: Document) -> dict[str, Chapter]:
     return dict(zip(addresses(), document.chapters(), strict=True))
 
 
-def title_link(found: re.Match[str], *, address: str) -> str:
-    """A title as a link to the page at an address, with the arrow that says it is one.
+def title_link(found: re.Match[str], *, href: str) -> str:
+    """A title as a link to a page, with the arrow that says it is one.
 
     The arrow stays on the line of the last word: a browser ends a line before a drawing even
     after a space that does not break, so the two are in one piece that does not wrap. A last word
@@ -806,7 +871,7 @@ def title_link(found: re.Match[str], *, address: str) -> str:
     if "<" in last or ">" in last:
         start, space, last = found["title"], "", ""
     return (
-        f'{found["open"]}<a href="{address}/">{start}{space}'
+        f'{found["open"]}<a href="{href}">{start}{space}'
         f'<span class="end">{last}{ARROW_RIGHT}</span></a>{found["close"]}'
     )
 
@@ -817,16 +882,8 @@ def titles_linked(content: str, *, chapters: dict[str, Chapter]) -> str:
     The label above the title of the appendix stays out of the link.
     """
     for address, chapter in chapters.items():
-        title: re.Pattern[str] = re.compile(
-            pattern=(
-                rf'(?P<open><h[12]\b[^>]*\bid="{re.escape(pattern=chapter.heading.anchor)}"[^>]*>'
-                r'(?:<span class="part-label">[^<]*</span>)?)'
-                r"(?P<title>.*?)(?P<close></h[12]>)"
-            ),
-            flags=re.DOTALL,
-        )
-        content, found = title.subn(
-            repl=partial(title_link, address=address), string=content
+        content, found = title_of_anchor(anchor=chapter.heading.anchor).subn(
+            repl=partial(title_link, href=f"{address}/"), string=content
         )
         if found != 1:
             raise ValueError(

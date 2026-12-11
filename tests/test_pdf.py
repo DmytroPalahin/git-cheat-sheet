@@ -8,26 +8,30 @@ replaced by a file written the way it writes one.
 from collections.abc import Callable
 from pathlib import Path
 import re
-from typing import TYPE_CHECKING
+from urllib.parse import quote, unquote
 
 import pytest
 
-from tools import GIT_VERSION, LICENSE_URL, REPO_URL, SITE_URL, build
+from tools import GIT_VERSION, LICENSE_URL, REPO_URL, ROOT, SITE_URL, build
 from tools.build import (
+    CONTENTS_ID,
     MARGIN_TEXT,
+    chapter_pages,
+    chapters_at,
     document_for,
     history,
     meta_for,
     print_html,
+    print_text,
     screen_html,
     site_path,
+    title_of,
 )
 from tools.languages import LANGUAGES, Language
+from tools.markdown import Document
 from tools.pdf import UnreadableError, describe, pages_of, table_of, text
 
-if TYPE_CHECKING:
-    from tools.markdown import Document
-
+PRINT: str = (ROOT / "theme" / "print.css").read_text(encoding="utf-8")
 HEADER = b"%PDF-1.4\n%\xd3\xeb\xe9\xe1\n"
 BROWSER = (
     b"<</Title (Old title)\n/Creator (Mozilla/5.0 \\(X11; Linux x86_64\\) HeadlessChrome/1.0)\n"
@@ -301,6 +305,110 @@ def test_the_contents_of_a_pdf_are_those_of_the_website(language: Language) -> N
     assert all(title[0].isalnum() or title[0] == "." for title in titles)
 
 
+@pytest.mark.parametrize(
+    argnames="language", argvalues=LANGUAGES, ids=lambda language: language.code
+)
+def test_every_link_of_a_pdf_leads_somewhere(language: Language) -> None:
+    page: str = print_html(meta=meta(language=language))
+    body: str = page[page.index("<body") :]
+    links: list[str] = re.findall(pattern=r'<a\b[^>]*\bhref="([^"]*)"', string=body)
+    inside: list[str] = [link for link in links if link.startswith("#")]
+    outside: list[str] = [link for link in links if not link.startswith("#")]
+    assert len(inside) + len(outside) == len(links) > 0
+    # a link to a place of the file: a heading, or the contents, has that name
+    names: list[str] = re.findall(pattern=r'\bid="([^"]*)"', string=body)
+    assert len(names) == len(set(names))
+    assert not [
+        link for link in inside if unquote(string=link.removeprefix("#")) not in names
+    ]
+    assert CONTENTS_ID in names
+    # a link out of the file is a whole address
+    assert not [link for link in outside if not link.startswith("https://")]
+    # a link to the website: a page it has, or a heading of one of its pages
+    pages: dict[str, str] = chapter_pages(meta=meta(language=language))
+    website: dict[str, str] = {
+        f"{SITE_URL}{site_path(language=language)}": screen_html(
+            meta=meta(language=language)
+        ),
+        **{
+            f"{SITE_URL}{site_path(language=language, address=address)}": text_of_page
+            for address, text_of_page in pages.items()
+        },
+    }
+    files: set[str] = {f"{SITE_URL}downloads/{other.pdf_name}" for other in LANGUAGES}
+    to_website: list[str] = [link for link in outside if link.startswith(SITE_URL)]
+    assert len(to_website) > len(pages)
+    for link in to_website:
+        if link in files:
+            continue
+        address, _, place = link.partition("#")
+        assert address in website, link
+        if place:
+            assert f'id="{unquote(string=place)}"' in website[address], link
+
+
+@pytest.mark.parametrize(
+    argnames="language", argvalues=LANGUAGES, ids=lambda language: language.code
+)
+def test_a_chapter_of_a_pdf_leads_to_the_website_and_back_to_the_contents(
+    language: Language,
+) -> None:
+    document: Document = document_for(language=language)
+    content: str = print_text(document=document, language=language)
+    label: str = language.labels["contents"]
+    # the way back holds no text: the outline of a PDF lists the titles, and reads this one alone
+    back: str = f'<a class="up" href="#{CONTENTS_ID}" data-label="{label}" aria-label="{label}"></a>'
+    assert content.count(back) == len(document.toc())
+    assert ".content .up::before" in PRINT
+    assert 'content: attr(data-label) " ↑";' in PRINT
+    root: str = f"{SITE_URL}{site_path(language=language)}"
+    *chapters, (guide, appendix) = chapters_at(document=document).items()
+    for address, chapter in chapters:
+        heading = chapter.heading
+        start, space, last = title_of(heading=heading).rpartition(" ")
+        assert (
+            f'<h2 id="{heading.anchor}" data-num="{heading.number}">{back}'
+            f'<a href="{root}{address}/">{start}{space}'
+            f'<span class="end">{last}{build.ARROW_RIGHT}</span></a></h2>'
+        ) in content
+    # the appendix is one page of the website: its title leads there, a chapter of it to its place
+    assert re.search(
+        pattern=(
+            rf'<h1 class="part-title" id="{re.escape(pattern=appendix.heading.anchor)}">'
+            rf'<span class="part-label">[^<]+</span>{re.escape(pattern=back)}'
+            rf'<a href="{re.escape(pattern=root + guide)}/">'
+        ),
+        string=content,
+    )
+    assert len(appendix.sections) > 0
+    for section in appendix.sections:
+        assert (
+            f'<h2 id="{section.anchor}" data-num="{section.number}">{back}'
+            f'<a href="{root}{guide}/#{quote(string=section.anchor)}">'
+        ) in content
+    # no title starts with an emoji, as on the website
+    titles: list[str] = re.findall(
+        pattern=r"<h[1-6]\b[^>]*>(?:<span[^>]*>[^<]*</span>)?(?:<a[^>]*>(?:</a>)?)*([^<])",
+        string=content,
+    )
+    assert len(titles) > len(document.toc())
+    assert not [first for first in titles if not (first.isalnum() or first in ".`")]
+
+
+def test_a_heading_named_as_the_contents_is_refused(tmp_path: Path) -> None:
+    """A way back would lead to that heading, and not to the contents."""
+    source: Path = tmp_path / "sheet.md"
+    source.write_text(
+        data="<!-- start:content -->\n## Toc\n\nA word.\n<!-- end:content -->\n",
+        encoding="utf-8",
+    )
+    document = Document(labels=LANGUAGES[0].labels)
+    document.add(source=source)
+    assert document.anchors() == [CONTENTS_ID]
+    with pytest.raises(expected_exception=ValueError, match="anchor of the contents"):
+        print_text(document=document, language=LANGUAGES[0])
+
+
 def test_the_foot_of_a_page_takes_the_palette() -> None:
     assert MARGIN_TEXT == "color: var(--muted); font: 500 7.2pt var(--font-sans);"
     page: str = print_html(meta=meta(language=LANGUAGES[0]))
@@ -308,3 +416,13 @@ def test_the_foot_of_a_page_takes_the_palette() -> None:
     assert '@bottom-right { content: counter(page) " / " counter(pages); ' in page
     # the cover has no foot
     assert "@page :first {\n  margin: 0;" in page
+
+
+def test_the_style_of_a_pdf_writes_no_colour_of_its_own() -> None:
+    """Each colour of a PDF is one of the palette: the mask of the history alone names a colour,
+    the black that shows what it masks."""
+    colours: list[str] = re.findall(
+        pattern=r"#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(", string=PRINT
+    )
+    assert colours == ["#000"]
+    assert "mask-image: linear-gradient(to right, transparent, #000 45%);" in PRINT

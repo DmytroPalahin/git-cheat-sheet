@@ -597,11 +597,17 @@ def test_the_title_of_a_chapter_leads_to_its_page(language: Language) -> None:
         "1",
     ]
     assert len(appendix.sections) > 0
-    # paper has no link to follow: the documents the PDFs are printed from keep their titles
+    # a PDF is read on a screen too: there a title leads to the website, a chapter to its page and
+    # a chapter of the appendix to its place in the page of the appendix (tests/test_pdf.py)
     printed: str = print_html(
         meta=meta_for(language=language, release="v9.9.9", date="2026-01-01")
     )
-    assert not re.search(pattern=titles, string=printed)
+    online = r'(?s)<h(?P<level>[1-6])\b[^>]*>(?:<span[^>]*>[^<]*</span>)?<a class="up"[^>]*></a><a href="https://'
+    assert re.findall(pattern=online, string=printed) == [
+        *["2"] * len(chapters),
+        "1",
+        *["2"] * len(appendix.sections),
+    ]
 
 
 @pytest.mark.parametrize(

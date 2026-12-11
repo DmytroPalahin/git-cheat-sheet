@@ -649,42 +649,47 @@ def symbol(title: str) -> bool:
 @pytest.mark.parametrize(
     argnames="language", argvalues=LANGUAGES, ids=lambda language: language.code
 )
-def test_the_website_leaves_out_the_emoji_of_a_title(language: Language) -> None:
-    """GitHub and the PDFs keep the emoji a title starts with; the website is quieter."""
+def test_the_website_and_the_pdfs_leave_out_the_emoji_of_a_title(
+    language: Language,
+) -> None:
+    """GitHub keeps the emoji a title starts with; the website and the PDFs are quieter."""
     meta: build.Meta = meta_for(language=language, release="v9.9.9", date="2026-01-01")
     titles = r"<h[23]\b[^>]*>(.*?)</h[23]>"
-    printed: list[str] = re.findall(pattern=titles, string=print_html(meta=meta))
-    # the title of a chapter leads to its page: the words are those of the link
-    shown: list[str] = [
-        re.sub(
-            pattern=r'^<a href="[^"]+">(.*)<span class="end">(.*)<svg.*</a>$',
-            repl=r"\1\2",
-            string=title,
-        )
-        for title in re.findall(pattern=titles, string=screen_html(meta=meta))
-    ]
-    assert len(shown) == len(printed)
-    with_one: list[str] = [title for title in printed if symbol(title=title)]
-    assert len(with_one) > len(printed) // 2
+    document = document_for(language=language)
+    loud: list[str] = re.findall(pattern=titles, string=document.render())
+
+    def words(page: str) -> list[str]:
+        """The titles of a page. The title of a chapter leads to its page, and in a PDF back to
+        the contents: its words are those of the link."""
+        return [
+            re.sub(
+                pattern=r'^(?:<a class="up"[^>]*></a>)?<a href="[^"]+">(.*)<span class="end">(.*)<svg.*</a>$',
+                repl=r"\1\2",
+                string=title,
+            )
+            for title in re.findall(pattern=titles, string=page)
+        ]
+
+    shown: list[str] = words(page=screen_html(meta=meta))
+    assert len(shown) == len(loud)
+    with_one: list[str] = [title for title in loud if symbol(title=title)]
+    assert len(with_one) > len(loud) // 2
     assert not [title for title in shown if symbol(title=title)]
     # a title loses its emoji and the space after it, nothing else
     assert [title.split(sep=" ", maxsplit=1)[1] for title in with_one] == [
-        title
-        for title, before in zip(shown, printed, strict=True)
-        if symbol(title=before)
+        title for title, before in zip(shown, loud, strict=True) if symbol(title=before)
     ]
-    # the contents of the website name the chapters as its titles do; a document lists its chapters
-    # once it is rendered
-    document = document_for(language=language)
-    document.render()
+    # a PDF has the titles of the website
+    assert words(page=print_html(meta=meta)) == shown
+    # the contents of the website name the chapters as its titles do
     in_contents = r'<span class="t">(.*?)</span>'
     quiet: list[str] = re.findall(pattern=in_contents, string=screen_html(meta=meta))
-    loud: list[str] = re.findall(
+    listed: list[str] = re.findall(
         pattern=in_contents, string=toc_items(document=document)
     )
-    assert len(quiet) == len(loud) > 0
+    assert len(quiet) == len(listed) > 0
     assert not [title for title in quiet if symbol(title=title)]
-    assert [title for title in loud if symbol(title=title)]
+    assert [title for title in listed if symbol(title=title)]
     assert quiet == re.findall(
         pattern=in_contents, string=toc_items(document=document, glyphs=False)
     )
