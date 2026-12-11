@@ -56,9 +56,15 @@ For day-to-day contribution steps, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 │                                           CODEOWNERS
 ├── Makefile                                developer entry point (`make help`)
 ├── CONTRIBUTING.md                         the manual of the repository: setup, checks, rules, releases
+├── CHANGELOG.md                            the history of the versions: a release takes its notes from it
+├── SECURITY.md, CODE_OF_CONDUCT.md         how to report a vulnerability; how to behave
+├── LICENSE                                 MIT
 ├── pyproject.toml, uv.lock                 tooling dependencies, locked with uv; Ruff, ty and pytest settings
+├── .python-version                         the Python of the environment
+├── .gitignore, .gitattributes              the two templates of templates/, in use here
 ├── .editorconfig                           how an editor writes each kind of file
-└── .pre-commit-config.yaml                 every linter, run locally and in CI
+├── .pre-commit-config.yaml                 every linter, run locally and in CI
+└── .markdownlint-cli2.yaml, .lychee.toml   the Markdown rules; the addresses the link check leaves out
 ```
 
 ## 🔄 Content pipeline
