@@ -401,6 +401,9 @@ def test_pages_link_the_project_instead_of_naming_a_person(language: Language) -
     for page in pages:
         assert holder not in page
         assert 'name="author"' not in page
+        assert f'<a href="{REPO_URL}">' in page
+    # a page of the website writes the address of the repository; the cover of a PDF, a label
+    for page in pages[1:]:
         assert f'<a href="{REPO_URL}">github.com/' in page
 
 

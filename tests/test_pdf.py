@@ -1,6 +1,8 @@
-"""What the build reads in a PDF the browser printed, and what it writes there.
+"""The PDFs: the page each one is printed from, and what the build reads and writes in the file.
 
-No test prints a PDF: the browser is replaced by a file written the way it writes one.
+A PDF is the website on paper: its cover is the top of a page of the website, its contents give the
+page of each chapter, and each of its links leads somewhere. No test prints one: the browser is
+replaced by a file written the way it writes one.
 """
 
 from collections.abc import Callable
@@ -9,6 +11,16 @@ import re
 
 import pytest
 
+from tools import GIT_VERSION, LICENSE_URL, REPO_URL, SITE_URL, build
+from tools.build import (
+    MARGIN_TEXT,
+    history,
+    meta_for,
+    print_html,
+    screen_html,
+    site_path,
+)
+from tools.languages import LANGUAGES, Language
 from tools.pdf import UnreadableError, describe, pages_of, table_of, text
 
 HEADER = b"%PDF-1.4\n%\xd3\xeb\xe9\xe1\n"
@@ -80,6 +92,10 @@ def file_of(tmp_path: Path, data: bytes) -> Path:
     pdf: Path = tmp_path / "sheet.pdf"
     pdf.write_bytes(data)
     return pdf
+
+
+def meta(language: Language) -> build.Meta:
+    return meta_for(language=language, release="v9.9.9", date="2026-01-01")
 
 
 # --------------------------------------------------------------------------- the file
@@ -208,3 +224,60 @@ def test_a_description_without_a_producer_is_written(tmp_path: Path) -> None:
     describe(pdf=pdf, entries={"Title": "T"}, date="2026-12-31")
     assert b"/Producer" not in pdf.read_bytes()
     assert b"<</Title (T)\n/CreationDate (D:20261231000000Z)" in pdf.read_bytes()
+
+
+# --------------------------------------------------------------------------- the page a PDF is printed from
+
+
+@pytest.mark.parametrize(
+    argnames="language", argvalues=LANGUAGES, ids=lambda language: language.code
+)
+def test_the_cover_is_the_top_of_a_page_of_the_website(language: Language) -> None:
+    page: str = print_html(meta=meta(language=language))
+    cover: str = page[page.index('<section class="cover">') : page.index("</section>")]
+    website: str = screen_html(meta=meta(language=language))
+    labels: dict[str, str] = language.labels
+    title: str = meta(language=language).title
+    # its title, its sentence, its history and its line of version are the ones of the website
+    assert f'<h1 class="cover-title">{title}</h1>' in cover
+    sentence: re.Match[str] | None = re.search(
+        pattern=r'<p class="lead">(.*?)</p>', string=website
+    )
+    assert sentence
+    assert f'<p class="cover-tagline">{sentence[1]}</p>' in cover
+    assert history() in cover
+    assert history() in website
+    line: re.Match[str] | None = re.search(
+        pattern=r'<p class="meta">(.*?)</p>', string=website
+    )
+    assert line
+    assert f'<p class="cover-meta">{line[1]}</p>' in cover
+    assert f"Git {GIT_VERSION}" in line[1]
+    # its bar: the mark and the title, then each language as a link to its PDF on the website
+    assert f'<span class="cover-brand">{build.MARK}{title}</span>' in cover
+    for other in LANGUAGES:
+        current: str = ' aria-current="page"' if other is language else ""
+        assert (
+            f'<a href="{SITE_URL}downloads/{other.pdf_name}" hreflang="{other.code}"'
+            f' lang="{other.code}"{current}>{other.name}</a>'
+        ) in cover
+    assert cover.count('aria-current="page"') == 1
+    # what to do next: read it online, in its language, or open its source
+    online: str = f"{SITE_URL}{site_path(language=language)}"
+    assert f'<a href="{online}">{labels["online"]}{build.ARROW_RIGHT}</a>' in cover
+    assert f'<a href="{REPO_URL}">{labels["source"]}{build.ARROW_RIGHT}</a>' in cover
+    # its foot: the licence, and the address of the website for a reader of paper
+    assert f'<a href="{LICENSE_URL}">{labels["license"]}</a>' in cover
+    shown: str = online.removeprefix("https://").rstrip("/")
+    assert f'<a href="{online}">{shown}</a>' in cover
+    assert "/" in shown
+    assert not shown.endswith("/")
+
+
+def test_the_foot_of_a_page_takes_the_palette() -> None:
+    assert MARGIN_TEXT == "color: var(--muted); font: 500 7.2pt var(--font-sans);"
+    page: str = print_html(meta=meta(language=LANGUAGES[0]))
+    assert page.count(MARGIN_TEXT) == 2
+    assert '@bottom-right { content: counter(page) " / " counter(pages); ' in page
+    # the cover has no foot
+    assert "@page :first {\n  margin: 0;" in page

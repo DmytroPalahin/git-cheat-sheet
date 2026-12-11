@@ -126,9 +126,8 @@ TAG: re.Pattern[str] = re.compile(pattern=r"<[^>]+>")
 FRAGMENT: re.Pattern[str] = re.compile(pattern=r'href="#(?P<anchor>[^"]*)"')
 # a smaller file is an empty or broken PDF, not the cheat sheet
 MIN_PDF_BYTES = 10_000
-MARGIN_FONT = (
-    '600 7.2pt "Inter", -apple-system, "Segoe UI", "Noto Sans", Arial, sans-serif'
-)
+# the line at the foot of a page of a PDF: the grey and the font of the palette (theme/base.css)
+MARGIN_TEXT = "color: var(--muted); font: 500 7.2pt var(--font-sans);"
 
 
 # --------------------------------------------------------------------------- metadata
@@ -317,52 +316,52 @@ def toc_items(
     return "\n".join(out)
 
 
-def cover_graph() -> str:
-    """A decorative commit graph: main, a feature branch and a fix branch merged back."""
-    main, feature, fix = "#f05032", "#60a5fa", "#34d399"
-    node = 'r="11" fill="#0f172a" stroke-width="5"'
-    return f"""<svg class="cover-graph" viewBox="0 0 640 240" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-  <g fill="none" stroke-width="5" stroke-linecap="round">
-    <path d="M20 130 H620" stroke="{main}"/>
-    <path d="M130 130 C180 130 180 50 230 50 H390 C440 50 440 130 490 130" stroke="{feature}"/>
-    <path d="M270 130 C305 130 305 205 340 205 H380 C415 205 415 130 450 130" stroke="{fix}"/>
-  </g>
-  <g>
-    <circle cx="60" cy="130" {node} stroke="{main}"/>
-    <circle cx="130" cy="130" {node} stroke="{main}"/>
-    <circle cx="230" cy="50" {node} stroke="{feature}"/>
-    <circle cx="310" cy="50" {node} stroke="{feature}"/>
-    <circle cx="390" cy="50" {node} stroke="{feature}"/>
-    <circle cx="270" cy="130" {node} stroke="{main}"/>
-    <circle cx="340" cy="205" {node} stroke="{fix}"/>
-    <circle cx="380" cy="205" {node} stroke="{fix}"/>
-    <circle cx="450" cy="130" {node} stroke="{main}"/>
-    <circle cx="490" cy="130" {node} stroke="{main}"/>
-    <circle cx="580" cy="130" r="15" fill="{main}" stroke="#fff" stroke-width="5"/>
-  </g>
-</svg>"""
-
-
 # --------------------------------------------------------------------------- print (PDF) document
 
 
+def cover(meta: Meta) -> str:
+    """The first page of a PDF, drawn as the top of a page of the website.
+
+    Its bar holds the mark and the languages: each one leads to its PDF on the website, which is
+    always the last one built. Under the title, the way to the cheat sheet online and to its source.
+    """
+    language: Language = meta.language
+    labels: dict[str, str] = language.labels
+    online: str = f"{SITE_URL}{site_path(language=language)}"
+    languages: str = "\n".join(
+        f'      <a href="{SITE_URL}downloads/{other.pdf_name}" hreflang="{other.code}" lang="{other.code}"'
+        f"{' aria-current="page"' if other is language else ''}>{esc(text=other.name)}</a>"
+        for other in LANGUAGES
+    )
+    return f"""<section class="cover">
+  <header class="cover-bar">
+    <span class="cover-brand">{MARK}{esc(text=meta.title)}</span>
+    <nav class="cover-languages" aria-label="{esc(text=labels["languages"])}">
+{languages}
+    </nav>
+  </header>
+  <div class="cover-top">
+    <h1 class="cover-title">{esc(text=meta.title)}</h1>
+    <p class="cover-tagline">{esc(text=meta.tagline)}</p>
+    <p class="cover-links">
+      <a href="{online}">{esc(text=labels["online"])}{ARROW_RIGHT}</a>
+      <a href="{REPO_URL}">{esc(text=labels["source"])}{ARROW_RIGHT}</a>
+    </p>
+    {history()}
+    <p class="cover-meta"><span>{esc(text=labels["version"])} {esc(text=meta.version)} ·</span> <span>{esc(text=labels["updated"])} {esc(text=meta.date)} ·</span> <span>Git {esc(text=GIT_VERSION)}</span></p>
+  </div>
+  <footer class="cover-footer">
+    <a href="{LICENSE_URL}">{esc(text=labels["license"])}</a>
+    <a href="{online}">{esc(text=online.removeprefix("https://").rstrip("/"))}</a>
+  </footer>
+</section>"""
+
+
 def print_html(meta: Meta) -> str:
+    """The page a PDF is printed from: the cover, the contents, then each chapter on a new page."""
     labels: dict[str, str] = meta.language.labels
     document: Document = document_for(language=meta.language)
     content: str = document.render()
-    cover: str = f"""<section class="cover">
-  <div class="cover-kicker">Git · {esc(text=meta.language.name)}</div>
-  {cover_graph()}
-  <h1 class="cover-title">{esc(text=meta.title)}</h1>
-  <p class="cover-tagline">{esc(text=meta.tagline)}</p>
-  <div class="cover-meta">
-    <div><span>{esc(text=labels["version"])}</span><strong>{esc(text=meta.version)}</strong></div>
-    <div><span>{esc(text=labels["updated"])}</span><strong>{esc(text=meta.date)}</strong></div>
-    <div><span>Git</span><strong>{esc(text=GIT_VERSION)}</strong></div>
-  </div>
-  <div class="cover-footer"><span>{esc(text=labels["license"])}</span>
-    <a href="{REPO_URL}">{esc(text=REPO_URL.removeprefix("https://"))}</a></div>
-</section>"""
     toc: str = f"""<nav class="toc"><div class="toc-title">{esc(text=labels["contents"])}</div>
 {toc_items(document=document)}
 </nav>"""
@@ -370,15 +369,15 @@ def print_html(meta: Meta) -> str:
     page_rules: str = f"""@page {{
   size: A4;
   margin: 16mm 15mm 18mm;
-  @bottom-left {{ content: {footer}; color: #94a3b8; font: {MARGIN_FONT}; }}
-  @bottom-right {{ content: counter(page) " / " counter(pages); color: #94a3b8; font: {MARGIN_FONT}; }}
+  @bottom-left {{ content: {footer}; {MARGIN_TEXT} }}
+  @bottom-right {{ content: counter(page) " / " counter(pages); {MARGIN_TEXT} }}
 }}
 @page :first {{
   margin: 0;
   @bottom-left {{ content: none; }}
   @bottom-right {{ content: none; }}
 }}"""
-    body: str = f'{cover}\n{toc}\n<main class="content">\n{content}\n</main>'
+    body: str = f'{cover(meta=meta)}\n{toc}\n<main class="content">\n{content}\n</main>'
     return page(
         meta=meta,
         body=body,
