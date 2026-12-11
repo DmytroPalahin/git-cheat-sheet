@@ -128,7 +128,7 @@ every file.
 | `actionlint` | the syntax and the expressions of the workflows, and the shell of their `run` steps, read by shellcheck | no |
 | `ruff-check`, `ruff-format` | lint and formatting of the Python code | yes |
 | `ty` | the types, when the commit has Python code, `pyproject.toml` or `uv.lock` | no |
-| `pytest` | the tests, when the commit has a file they read: code, templates, theme, social preview, picture of the READMEs, workflows, rulesets, Markdown | no |
+| `pytest` | the tests, when the commit has a file they read: code, templates, theme, social preview, picture of the READMEs, workflows, rulesets, the hooks file, the `Makefile`, Markdown | no |
 | `zizmor` | the security of the workflows, of `dependabot.yml` and of the hooks file | no |
 | `i18n` | the translations have the structure of the English files | no |
 | `changelog` | `CHANGELOG.md` follows Keep a Changelog | no |
