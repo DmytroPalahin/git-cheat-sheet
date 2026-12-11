@@ -36,6 +36,14 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
 - Website: for a reader who asked the system for less motion, nothing moves: the copy button of a
   command is there at once, and the switch of the theme does not slide. Only the drawing of the top of
   the page was stopped for them.
+- The tests run before a commit that changes the `Makefile` or `.pre-commit-config.yaml` alone. The
+  tests read both, and the `pytest` hook started on neither: such a commit met no test before CI. A test
+  now compares the pattern of the hook with the files the tests read by name.
+- The documents were read again after the switch of the themes. `CONTRIBUTING.md` no longer explains
+  the picture of the READMEs with the ring of a swatch, and names pytest-cov among the tools.
+  `docs/ARCHITECTURE.md` lists every place that names the languages by hand, the *Languages* badge and
+  the scopes of a commit among them, and shows the documents of the root in the layout of the
+  repository.
 
 ## [1.3.0] - 2026-12-10
 

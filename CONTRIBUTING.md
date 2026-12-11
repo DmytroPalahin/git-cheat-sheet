@@ -128,7 +128,7 @@ every file.
 | `actionlint` | the syntax and the expressions of the workflows, and the shell of their `run` steps, read by shellcheck | no |
 | `ruff-check`, `ruff-format` | lint and formatting of the Python code | yes |
 | `ty` | the types, when the commit has Python code, `pyproject.toml` or `uv.lock` | no |
-| `pytest` | the tests, when the commit has a file they read: code, templates, theme, social preview, picture of the READMEs, workflows, rulesets, Markdown | no |
+| `pytest` | the tests, when the commit has a file they read: code, templates, theme, social preview, picture of the READMEs, workflows, rulesets, the hooks file, the `Makefile`, Markdown | no |
 | `zizmor` | the security of the workflows, of `dependabot.yml` and of the hooks file | no |
 | `i18n` | the translations have the structure of the English files | no |
 | `changelog` | `CHANGELOG.md` follows Keep a Changelog | no |
@@ -196,11 +196,12 @@ make screenshot THEME=dark                       # one theme
 - Build the picture again when the theme or the two chapters it shows change, on the machine that builds
   the social preview: the fonts are the ones of the machine. Two runs on one commit give the same files.
 - The picture is taken of a page that does not move, like the social preview. Chrome draws as soon as a
-  page is loaded, and the website was still moving then: the ring of the theme in use takes 0.15 s to
-  appear, and now and then the picture showed it half drawn. Chrome now asks the page for less motion
-  (`STILL` in `tools/chrome.py`), as a reader can, and the style sheet stops every transition and
-  animation for such a reader. A motion added to `theme/screen.css` is stopped in the same block: a test
-  fails otherwise.
+  page is loaded, and a page may still be moving then: a transition of 0.15 s was caught half way, now
+  and then, and the same website gave another file. Chrome asks the page for less motion (`STILL` in
+  `tools/chrome.py`), as a reader can, and the style sheet stops every transition and animation for
+  such a reader: the commit graph that draws itself at the top of the page, the segment of the switch
+  of the themes, the copy button of a command. A motion added to `theme/screen.css` is stopped in the
+  same block: a test fails otherwise.
 - The picture shows the English website in the four READMEs. Each README describes it in its language
   (`alt`), and a test fails when one of them has no picture or the description of another.
 
@@ -451,7 +452,7 @@ Every dependency is pinned, and [Dependabot](.github/dependabot.yml) proposes th
 
 | Kind | Pinned in | Updated by hand with |
 | --- | --- | --- |
-| Python packages: markdown-it-py and Pygments, and the `dev` tools (Ruff, ty, pytest, pre-commit, zizmor, shellcheck) | `pyproject.toml` (lowest versions) and `uv.lock` (exact versions and hashes) | `uv lock --upgrade` |
+| Python packages: markdown-it-py and Pygments, and the `dev` tools (Ruff, ty, pytest with pytest-cov, pre-commit, zizmor, shellcheck) | `pyproject.toml` (lowest versions) and `uv.lock` (exact versions and hashes) | `uv lock --upgrade` |
 | GitHub Actions | the workflows: a commit hash, with the version in a comment | the hash and the comment of each `uses:` line |
 | Hooks of other repositories: pre-commit-hooks, markdownlint-cli2, check-jsonschema, actionlint | the `rev` of `.pre-commit-config.yaml` | `uv run pre-commit autoupdate` |
 

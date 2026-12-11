@@ -165,3 +165,32 @@ def test_the_size_of_every_tracked_file_is_checked() -> None:
         pattern=r"- id: check-added-large-files\n(?: +#.*\n)* +args: \[.*--enforce-all.*\]",
         string=hooks,
     )
+
+
+# a file a test reads by its name: ROOT / "theme" / "screen.css"
+READ: re.Pattern[str] = re.compile(pattern=r'ROOT((?: / "[^"]+")+)')
+# what a build writes is never in a commit
+BUILT: set[str] = {"dist"}
+
+
+def test_the_tests_run_before_a_commit_that_changes_a_file_they_read() -> None:
+    """The pytest hook starts on the files of its pattern: a file a test reads is one of them.
+
+    The Makefile was not: a commit that changed it alone met no test before CI.
+    """
+    hooks: str = (ROOT / ".pre-commit-config.yaml").read_text(encoding="utf-8")
+    hook: re.Match[str] | None = re.search(
+        pattern=r"- id: pytest\n(?: +(?!- id:).*\n)*? +files: (\S+)\n", string=hooks
+    )
+    assert hook
+    started: re.Pattern[str] = re.compile(pattern=hook[1])
+    read: set[str] = set()
+    for test in sorted((ROOT / "tests").glob(pattern="*.py")):
+        for written in READ.findall(string=test.read_text(encoding="utf-8")):
+            read.add("/".join(re.findall(pattern=r'"([^"]+)"', string=written)))
+    # a file this search does not find is not checked: it has to find those this test reads
+    assert {"tests", ".pre-commit-config.yaml", "Makefile"} <= read
+    for name in sorted(read - BUILT):
+        path: Path = ROOT / name
+        assert path.exists(), name
+        assert started.search(string=f"{name}/" if path.is_dir() else name), name

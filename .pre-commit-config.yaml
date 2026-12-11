@@ -83,10 +83,11 @@ repos:
         files: ^(tools/|tests/|pyproject\.toml$|uv\.lock$)
         pass_filenames: false
       - id: pytest
-        name: pytest (tools, templates, rulesets, workflows, pictures, links)
+        name: pytest (tools, templates, rulesets, workflows, hooks, Makefile, pictures, links)
         entry: uv run --quiet pytest -q
         language: unsupported
-        files: ^(tools/|tests/|templates/|theme/|social-preview/|docs/screenshot/|\.github/(rulesets|workflows)/|\.git(ignore|attributes)$|LICENSE$|pyproject\.toml$|uv\.lock$|.*\.md$)
+        # every file a test reads: tests/test_workflows.py compares this pattern with the tests
+        files: ^(tools/|tests/|templates/|theme/|social-preview/|docs/screenshot/|\.github/(rulesets|workflows)/|\.git(ignore|attributes)$|\.pre-commit-config\.yaml$|Makefile$|LICENSE$|pyproject\.toml$|uv\.lock$|.*\.md$)
         pass_filenames: false
       - id: zizmor
         name: zizmor (security of the workflows, dependabot.yml and this file)

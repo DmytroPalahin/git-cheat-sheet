@@ -56,9 +56,15 @@ For day-to-day contribution steps, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 │                                           CODEOWNERS
 ├── Makefile                                developer entry point (`make help`)
 ├── CONTRIBUTING.md                         the manual of the repository: setup, checks, rules, releases
+├── CHANGELOG.md                            the history of the versions: a release takes its notes from it
+├── SECURITY.md, CODE_OF_CONDUCT.md         how to report a vulnerability; how to behave
+├── LICENSE                                 MIT
 ├── pyproject.toml, uv.lock                 tooling dependencies, locked with uv; Ruff, ty and pytest settings
+├── .python-version                         the Python of the environment
+├── .gitignore, .gitattributes              the two templates of templates/, in use here
 ├── .editorconfig                           how an editor writes each kind of file
-└── .pre-commit-config.yaml                 every linter, run locally and in CI
+├── .pre-commit-config.yaml                 every linter, run locally and in CI
+└── .markdownlint-cli2.yaml, .lychee.toml   the Markdown rules; the addresses the link check leaves out
 ```
 
 ## 🔄 Content pipeline
@@ -162,13 +168,20 @@ So a translator is free to rephrase prose, but cannot lose a command, a row or a
 a pre-commit hook and therefore in CI.
 
 **Adding a language:** add a `Language` entry with its locale and its labels, create `README.<code>.md`
-and `docs/<code>/gitignore-gitattributes.md`, then `make check site`. Six places name the languages by
-hand, outside the registry, and take the new one too: the switcher at the top of every source, the table
-of the PDFs and of the pages of the website in the READMEs (a test names a missing row), the first ground
-rule of `CONTRIBUTING.md`, the two issue forms that list the languages (`content-error.yml` and
-`translation.yml`), the description and the topics of the repository in `make github-settings`, and the
-page of the social preview. The new README also shows the picture of the website, described in its
-language: a test names a README without it.
+and `docs/<code>/gitignore-gitattributes.md`, then `make check site`. Other places name the languages by
+hand, outside the registry, and take the new one too:
+
+- the switcher at the top of every source, and the *Languages* badge of the READMEs;
+- the table of the PDFs and of the pages of the website in the READMEs (a test names a missing row);
+- in `CONTRIBUTING.md`, the ground rule *Every language, one change*, the PDFs of `make pdf` in the
+  development setup, and the scopes of a commit;
+- the two issue forms that list the languages (`content-error.yml` and `translation.yml`);
+- the description and the topics of the repository in `make github-settings`;
+- the page of the social preview;
+- this document: the diagram of the content pipeline, and the first paragraph of this section.
+
+The new README also shows the picture of the website, described in its language: a test names a README
+without it.
 
 ## 🚦 Quality gates
 
