@@ -24,6 +24,7 @@ from tools.build import (
     print_html,
     print_text,
     screen_html,
+    short_ids,
     site_path,
     title_of,
 )
@@ -32,6 +33,8 @@ from tools.markdown import Document
 from tools.pdf import UnreadableError, describe, pages_of, table_of, text
 
 PRINT: str = (ROOT / "theme" / "print.css").read_text(encoding="utf-8")
+# the longest name a PDF gives a place: 127 bytes
+NAME_LIMIT = 127
 HEADER = b"%PDF-1.4\n%\xd3\xeb\xe9\xe1\n"
 BROWSER = (
     b"<</Title (Old title)\n/Creator (Mozilla/5.0 \\(X11; Linux x86_64\\) HeadlessChrome/1.0)\n"
@@ -407,6 +410,31 @@ def test_a_heading_named_as_the_contents_is_refused(tmp_path: Path) -> None:
     assert document.anchors() == [CONTENTS_ID]
     with pytest.raises(expected_exception=ValueError, match="anchor of the contents"):
         print_text(document=document, language=LANGUAGES[0])
+
+
+@pytest.mark.parametrize(
+    argnames="language", argvalues=LANGUAGES, ids=lambda language: language.code
+)
+def test_a_place_of_a_pdf_has_a_short_name(language: Language) -> None:
+    """A PDF names a place with the anchor of its heading, in at most 127 bytes.
+
+    A browser writes a letter of a Cyrillic anchor in twelve bytes: the names of the Russian and
+    the Ukrainian files were too long, and a reader of PDFs said so.
+    """
+    document: Document = document_for(language=language)
+    ids: dict[str, str] = short_ids(document=document)
+    assert list(ids) == document.anchors()
+    assert len(set(ids.values())) == len(ids) > len(document.toc())
+    assert all(re.fullmatch(pattern=r"h\d+", string=short) for short in ids.values())
+    assert CONTENTS_ID not in ids.values()
+    page: str = print_html(meta=meta(language=language))
+    names: list[str] = re.findall(pattern=r'\bid="([^"]*)"', string=page)
+    assert sorted(names) == sorted([CONTENTS_ID, *ids.values()])
+    # as a browser writes it in a file: each byte of what is not a letter of a name, six bytes
+    longest: int = max(len(quote(string=name)) * 2 for name in names)
+    assert longest <= NAME_LIMIT
+    if language.code in {"ru", "uk"}:
+        assert max(len(quote(string=anchor)) for anchor in ids) > NAME_LIMIT
 
 
 def test_the_foot_of_a_page_takes_the_palette() -> None:

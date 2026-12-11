@@ -420,6 +420,38 @@ def print_text(document: Document, *, language: Language) -> str:
     return content
 
 
+def short_ids(document: Document) -> dict[str, str]:
+    """A short name for each heading of a PDF, by its anchor: `h` and its rank in the document.
+
+    An anchor is the title of its heading, as GitHub writes it. A PDF names with it each place a
+    link leads to, such a name may be 127 bytes long, and a letter of a Cyrillic title takes
+    twelve: a reader of PDFs warned about the Russian and the Ukrainian files.
+    """
+    return {
+        anchor: f"h{rank}" for rank, anchor in enumerate(document.anchors(), start=1)
+    }
+
+
+def shortened(markup: str, *, ids: dict[str, str]) -> str:
+    """The page of a PDF where each heading has its short name, and each link to it leads there."""
+    for anchor, short in ids.items():
+        markup, found = re.subn(
+            pattern=rf'\bid="{re.escape(pattern=anchor)}"',
+            repl=f'id="{short}"',
+            string=markup,
+        )
+        if found != 1:
+            raise ValueError(
+                f"the anchor «{anchor}» is {found} times in the page: one heading has it"
+            )
+    return FRAGMENT.sub(
+        repl=lambda link: (
+            f'href="#{ids.get(unquote(string=link["anchor"]), link["anchor"])}"'
+        ),
+        string=markup,
+    )
+
+
 def print_html(meta: Meta) -> str:
     """The page a PDF is printed from: the cover, the contents, then each chapter on a new page."""
     labels: dict[str, str] = meta.language.labels
@@ -441,9 +473,12 @@ def print_html(meta: Meta) -> str:
   @bottom-left {{ content: none; }}
   @bottom-right {{ content: none; }}
 }}"""
-    body: str = (
-        f"{cover(meta=meta)}\n{toc}\n"
-        f'<main class="content">\n{print_text(document=document, language=meta.language)}\n</main>'
+    body: str = shortened(
+        markup=(
+            f"{cover(meta=meta)}\n{toc}\n"
+            f'<main class="content">\n{print_text(document=document, language=meta.language)}\n</main>'
+        ),
+        ids=short_ids(document=document),
     )
     return page(
         meta=meta,
