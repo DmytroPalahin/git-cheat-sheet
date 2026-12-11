@@ -452,7 +452,7 @@ Every dependency is pinned, and [Dependabot](.github/dependabot.yml) proposes th
 
 | Kind | Pinned in | Updated by hand with |
 | --- | --- | --- |
-| Python packages: markdown-it-py and Pygments, and the `dev` tools (Ruff, ty, pytest, pre-commit, zizmor, shellcheck) | `pyproject.toml` (lowest versions) and `uv.lock` (exact versions and hashes) | `uv lock --upgrade` |
+| Python packages: markdown-it-py and Pygments, and the `dev` tools (Ruff, ty, pytest with pytest-cov, pre-commit, zizmor, shellcheck) | `pyproject.toml` (lowest versions) and `uv.lock` (exact versions and hashes) | `uv lock --upgrade` |
 | GitHub Actions | the workflows: a commit hash, with the version in a comment | the hash and the comment of each `uses:` line |
 | Hooks of other repositories: pre-commit-hooks, markdownlint-cli2, check-jsonschema, actionlint | the `rev` of `.pre-commit-config.yaml` | `uv run pre-commit autoupdate` |
 
