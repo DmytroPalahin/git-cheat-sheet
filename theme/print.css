@@ -179,7 +179,7 @@ body.print {
   color: inherit;
 }
 
-/* ---- the contents, a commit graph: one line and a commit for each chapter ---- */
+/* ---- the contents, a commit graph: one line, a commit for each chapter, then its page ---- */
 
 .toc {
   break-after: page;
@@ -234,7 +234,7 @@ body.print {
 
 .toc li a {
   display: grid;
-  grid-template-columns: 6.5mm 8mm minmax(0, 1fr);
+  grid-template-columns: 6.5mm 8mm minmax(0, 1fr) auto;
   align-items: baseline;
   padding: 1.6mm 0;
   color: var(--text);
@@ -261,6 +261,14 @@ body.print {
   font-variant-numeric: tabular-nums;
 }
 
+/* the page of a chapter, for a reader of paper: a link does nothing there */
+.toc .page {
+  padding-left: 4mm;
+  color: var(--muted);
+  font-size: 0.92em;
+  font-variant-numeric: tabular-nums;
+}
+
 /* the appendix: a label on the line, then its chapters */
 .toc-part {
   position: relative;
@@ -283,8 +291,15 @@ body.print {
 }
 
 .toc-part a {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
   color: var(--ink);
   font-weight: 600;
+}
+
+.toc-part .page {
+  font-weight: 400;
 }
 
 /* ---- flow ---- */

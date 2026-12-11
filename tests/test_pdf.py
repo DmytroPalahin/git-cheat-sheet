@@ -16,6 +16,7 @@ from tools import GIT_VERSION, LICENSE_URL, REPO_URL, ROOT, SITE_URL, build
 from tools.build import (
     CONTENTS_ID,
     MARGIN_TEXT,
+    build_pdf,
     chapter_pages,
     chapters_at,
     document_for,
@@ -27,6 +28,7 @@ from tools.build import (
     short_ids,
     site_path,
     title_of,
+    toc_items,
 )
 from tools.languages import LANGUAGES, Language
 from tools.markdown import Document
@@ -437,6 +439,38 @@ def test_a_place_of_a_pdf_has_a_short_name(language: Language) -> None:
         assert max(len(quote(string=anchor)) for anchor in ids) > NAME_LIMIT
 
 
+@pytest.mark.parametrize(
+    argnames="language", argvalues=LANGUAGES, ids=lambda language: language.code
+)
+def test_the_contents_of_a_pdf_give_the_page_of_each_chapter(
+    language: Language,
+) -> None:
+    document: Document = document_for(language=language)
+    ids: dict[str, str] = short_ids(document=document)
+    pages: dict[str, int] = {
+        heading.anchor: 3 + 2 * rank for rank, heading in enumerate(document.toc())
+    }
+    page: str = print_html(meta=meta(language=language), pages=pages)
+    contents: str = page[page.index(f'<nav class="toc" id="{CONTENTS_ID}">') :]
+    contents = contents[: contents.index("</nav>")]
+    lines: list[tuple[str, str]] = re.findall(
+        pattern=r'<a href="#([^"]+)">.*?<span class="page">(\d+)</span></a>',
+        string=contents,
+    )
+    assert lines == [
+        (ids[heading.anchor], str(pages[heading.anchor])) for heading in document.toc()
+    ]
+    # before the chapters are laid out, a line has no page; the website never has one
+    assert '<span class="page">' not in print_html(meta=meta(language=language))
+    assert '<span class="page">' not in toc_items(document=document, glyphs=False)
+    assert '<span class="page">' not in screen_html(meta=meta(language=language))
+    # the contents keep the room of a page: a line is as long with it as without it
+    assert (
+        "grid-template-columns: 6.5mm 8mm minmax(0, 1fr) auto;"
+        in PRINT[PRINT.index(".toc li a {") :]
+    )
+
+
 def test_the_foot_of_a_page_takes_the_palette() -> None:
     assert MARGIN_TEXT == "color: var(--muted); font: 500 7.2pt var(--font-sans);"
     page: str = print_html(meta=meta(language=LANGUAGES[0]))
@@ -454,3 +488,76 @@ def test_the_style_of_a_pdf_writes_no_colour_of_its_own() -> None:
     )
     assert colours == ["#000"]
     assert "mask-image: linear-gradient(to right, transparent, #000 45%);" in PRINT
+
+
+# --------------------------------------------------------------------------- the build of a PDF
+
+
+def places_of(source: Path, *, moved: int = 0) -> dict[str, int]:
+    """Where a browser would put each place of a page: the contents on page 2, a heading on each
+    page after it."""
+    names: list[str] = re.findall(
+        pattern=r'\bid="(h\d+)"', string=source.read_text(encoding="utf-8")
+    )
+    return {CONTENTS_ID: 2} | {
+        name: 3 + rank + moved for rank, name in enumerate(names)
+    }
+
+
+def test_a_pdf_is_printed_twice(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    language: Language = LANGUAGES[0]
+    sources: list[str] = []
+
+    def browser(chrome: str, source: Path, target: Path) -> None:
+        assert chrome == "a browser"
+        sources.append(source.read_text(encoding="utf-8"))
+        places: dict[str, int] = places_of(source=source)
+        target.write_bytes(printed(places=places, pages=max(places.values())))
+
+    monkeypatch.setattr(target=build, name="find_chrome", value=lambda: "a browser")
+    monkeypatch.setattr(target=build, name="print_pdf", value=browser)
+    (pdf,) = build_pdf(
+        languages=[language], out=tmp_path, release="v9.9.9", date="2026-01-01"
+    )
+    assert pdf == tmp_path / "pdf" / language.pdf_name
+    first, second = sources
+    # the first print has no page; the second one has the page the first one gave each chapter
+    assert '<span class="page">' not in first
+    document: Document = document_for(language=language)
+    ids: dict[str, str] = short_ids(document=document)
+    given: list[str] = re.findall(
+        pattern=r'<a href="#(h\d+)">.*?<span class="page">(\d+)</span></a>',
+        string=second,
+    )
+    pages: dict[str, int] = places_of(source=tmp_path / "html" / "en.html")
+    assert given == [
+        (ids[heading.anchor], str(pages[ids[heading.anchor]]))
+        for heading in document.toc()
+    ]
+    # the page it was printed from stays in dist/html, with its pages
+    assert (tmp_path / "html" / "en.html").read_text(encoding="utf-8") == second
+
+
+def test_a_chapter_the_contents_moved_stops_the_build(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The pages of the contents are the ones of the first print: the second one has to agree."""
+    prints: list[Path] = []
+
+    def browser(chrome: str, source: Path, target: Path) -> None:
+        assert chrome == "a browser"
+        prints.append(source)
+        places: dict[str, int] = places_of(source=source, moved=len(prints) - 1)
+        target.write_bytes(printed(places=places, pages=max(places.values())))
+
+    monkeypatch.setattr(target=build, name="find_chrome", value=lambda: "a browser")
+    monkeypatch.setattr(target=build, name="print_pdf", value=browser)
+    with pytest.raises(
+        expected_exception=SystemExit, match="not on the page its contents give"
+    ):
+        build_pdf(
+            languages=[LANGUAGES[0]], out=tmp_path, release="v9.9.9", date="2026-01-01"
+        )
+    assert len(prints) == 2

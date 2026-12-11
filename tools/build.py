@@ -48,6 +48,7 @@ from tools.markdown import (
     read_source,
     strip_leading_emoji,
 )
+from tools.pdf import pages_of
 from tools.slug import slugify
 from tools.social import THEMES, image_of, png_size
 
@@ -278,12 +279,14 @@ def toc_items(
     glyphs: bool = True,
     links: dict[str, str] | None = None,
     here: str = "",
+    pages: dict[str, int] | None = None,
 ) -> str:
     """Chapters as <ol> lists; an appendix starts a new list under its own label.
 
     Without glyphs, a title loses the emoji it starts with. A line leads to the anchor of its
     chapter, or where the links say. On the page of a chapter (here, its anchor) the line of that
-    chapter says so, and the ones before it are marked as read.
+    chapter says so, and the ones before it are marked as read. On paper a line ends with the page
+    of its chapter (pages, by anchor), once the chapters are laid out.
     """
     labels: dict[str, str] = document.labels
     headings: list[Heading] = document.toc()
@@ -302,17 +305,20 @@ def toc_items(
             classes.append("active")
             current = ' aria-current="page"'
         attrs: str = (f' class="{" ".join(classes)}"' if classes else "") + current
+        page_of_chapter: str = (
+            f'<span class="page">{pages[heading.anchor]}</span>' if pages else ""
+        )
         if heading.level == 1:
             out.append("</ol>")
             out.append(
                 f'<p class="toc-part"><span>{esc(text=labels["appendix"])}</span>'
-                f'<a{attrs} href="{href}">{title}</a></p>'
+                f'<a{attrs} href="{href}">{title}{page_of_chapter}</a></p>'
             )
             out.append("<ol>")
             continue
         out.append(
             f'<li><a{attrs} href="{href}"><span class="num">{esc(text=heading.number)}</span>'
-            f'<span class="t">{title}</span></a></li>'
+            f'<span class="t">{title}</span>{page_of_chapter}</a></li>'
         )
     out.append("</ol>")
     return "\n".join(out)
@@ -452,13 +458,16 @@ def shortened(markup: str, *, ids: dict[str, str]) -> str:
     )
 
 
-def print_html(meta: Meta) -> str:
-    """The page a PDF is printed from: the cover, the contents, then each chapter on a new page."""
+def print_html(meta: Meta, *, pages: dict[str, int] | None = None) -> str:
+    """The page a PDF is printed from: the cover, the contents, then each chapter on a new page.
+
+    The contents give the page of each chapter once the chapters are laid out (pages, by anchor).
+    """
     labels: dict[str, str] = meta.language.labels
     document: Document = document_for(language=meta.language)
     toc: str = f"""<nav class="toc" id="{CONTENTS_ID}"><div class="toc-title">{esc(text=labels["contents"])}</div>
 <div class="toc-list">
-{toc_items(document=document, glyphs=False)}
+{toc_items(document=document, glyphs=False, pages=pages)}
 </div>
 </nav>"""
     footer: str = css_string(text=f"{meta.title} · {meta.version}")
@@ -1194,9 +1203,22 @@ def build_html(
     ]
 
 
+def pages_of_chapters(pdf: Path, document: Document) -> dict[str, int]:
+    """The page of each chapter of a printed PDF, by its anchor."""
+    places: dict[str, int] = pages_of(pdf=pdf)
+    ids: dict[str, str] = short_ids(document=document)
+    return {heading.anchor: places[ids[heading.anchor]] for heading in document.toc()}
+
+
 def build_pdf(
     languages: list[Language], out: Path, release: str, date: str
 ) -> list[Path]:
+    """Print the PDF of each language, twice: the contents give the page of each chapter.
+
+    The first print lays the chapters out, and the file says where each one starts. The second one
+    writes those pages in the contents, in room the first print already kept: a chapter that is
+    then on another page stops the build.
+    """
     chrome: str = find_chrome()
     pdfs: list[Path] = []
     for source, language in zip(
@@ -1206,7 +1228,16 @@ def build_pdf(
     ):
         target: Path = out / "pdf" / language.pdf_name
         target.parent.mkdir(parents=True, exist_ok=True)
+        meta: Meta = meta_for(language=language, release=release, date=date)
+        document: Document = document_for(language=language)
         print_pdf(chrome=chrome, source=source, target=target)
+        pages: dict[str, int] = pages_of_chapters(pdf=target, document=document)
+        write(path=source, text=print_html(meta=meta, pages=pages))
+        print_pdf(chrome=chrome, source=source, target=target)
+        if pages_of_chapters(pdf=target, document=document) != pages:
+            raise SystemExit(
+                f"error: {target.name}: a chapter is not on the page its contents give"
+            )
         print(
             f"✓ {target.relative_to(ROOT) if target.is_relative_to(ROOT) else target}"
         )
