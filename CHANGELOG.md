@@ -8,6 +8,15 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
 
 ## [Unreleased]
 
+### Fixed
+
+- The notes of 1.4.0 say that the same commit gives the same PDF. That is too strong. Nothing in a file
+  tells the day or the hour of its build, and two builds most often give the same file, byte for byte,
+  but Chrome may draw a glyph a fraction of a pixel away from one print to the next: of the four files
+  of 1.4.0, built once for the release and once for the website, the French one differs by one glyph,
+  a sixteenth of a pixel higher. `CONTRIBUTING.md`, `docs/ARCHITECTURE.md` and `tools/pdf.py` no longer
+  promise the same bytes.
+
 ## [1.4.0] - 2026-12-11
 
 ### Added
