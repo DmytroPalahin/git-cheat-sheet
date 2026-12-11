@@ -22,11 +22,12 @@ CANDIDATES: tuple[str, ...] = (
     "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
 )
 # The browser takes a picture as soon as a page is loaded, and a page may still be moving then: on the
-# website, the ring of the theme in use took 0.15 s to appear. Now and then the picture showed it half
-# drawn, and the same website gave another file. The browser asks the page for less motion, as a reader
-# can: the style sheet of the website then moves nothing (theme/screen.css), and there is no middle of a
-# motion to draw. Running the clock of the page ahead (--virtual-time-budget) did it on a Mac, and left
-# a page of ten lines in the middle of its motion on Linux.
+# website, when a theme was picked with a swatch, the ring of the one in use took 0.15 s to appear. Now
+# and then the picture showed it half drawn, and the same website gave another file. The browser asks
+# the page for less motion, as a reader can: the style sheet of the website then moves nothing
+# (theme/screen.css), and there is no middle of a motion to draw. Running the clock of the page ahead
+# (--virtual-time-budget) did it on a Mac, and left a page of ten lines in the middle of its motion on
+# Linux.
 STILL: str = "--force-prefers-reduced-motion"
 
 
