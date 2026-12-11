@@ -48,7 +48,10 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
 ### Fixed
 
 - PDF: a place a link leads to has a short name. In the Russian and the Ukrainian files a name was
-  longer than the 127 bytes a PDF allows, and a strict reader of PDFs warned about each of them.
+  longer than the 127 bytes a PDF allows, and a strict reader of PDFs warned about each of them. A
+  heading was named by its anchor (`-branches`) and is now `h1`, `h2`… in the order of the file: an
+  address that opened a PDF at a heading by that name opens it at its first page. The website has an
+  address for each chapter.
 - `make release-check` refuses to say that HEAD can be tagged while `pyproject.toml` or `CHANGELOG.md`
   has a change that is not committed, staged or not. It reads the two files in the folder, and a tag
   names a commit: with the version of a release written and not committed yet, it accepted a tag on the
