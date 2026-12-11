@@ -15,6 +15,14 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
   picking it forgets what the browser kept, and the page follows the system again. A swatch, once
   pressed, could not be undone. The switch is drawn like the one of the languages: a sun, a moon and a
   screen, and a raised segment that slides to the choice in use, which is drawn full.
+- The social preview is drawn like the website: its palette and the fonts of the system, the title and
+  the sentence of the top of a page, a group of commands without a border, and the history of a page,
+  where HEAD alone is orange. It was drawn like the cover of the PDFs, on a slate gradient with an
+  orange glow. Tests keep its colours, its fonts, its history, its sentence and its languages those of
+  the website. The image is uploaded again in the settings of the repository, and the website serves it
+  for a shared link.
+- The picture of the READMEs frames the website on a plain backdrop, the grey of a group of the
+  website, in the place of the same gradient.
 
 ### Removed
 
