@@ -366,6 +366,11 @@ def test_a_pdf_takes_the_colours_of_the_light_theme() -> None:
             rule(css=BASE, selector=":root")[line]
             == rule(css=SCREEN, selector=":root")[line]
         )
+    # a callout has the tint the website gives it, where its text is readable
+    assert (
+        rule(css=BASE, selector=".callout")["background"]
+        == rule(css=SCREEN, selector=".callout")["background"]
+    )
 
 
 def test_white_text_is_readable_on_the_accent() -> None:

@@ -177,20 +177,26 @@ body.print {
 }
 
 .part-title {
-  margin: 0 0 8mm;
-  padding: 10mm 0 6mm;
+  margin: 0 0 12mm;
   color: var(--ink);
-  font-size: 24pt;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-  border-bottom: 3px solid var(--accent);
+  font-size: 30pt;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.06;
   break-before: page;
   break-after: avoid;
 }
 
 .part-title + h2 {
   break-before: avoid;
+}
+
+/* a link in a sentence is underlined: on paper its colour alone does not tell it from the text */
+.content a {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
 }
 
 table.commands tr,
@@ -211,8 +217,4 @@ pre.code {
   display: inline-block;
   max-width: 100%;
   overflow-wrap: anywhere;
-}
-
-.content a[href^="http"] {
-  color: var(--note);
 }
