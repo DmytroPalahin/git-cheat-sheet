@@ -216,7 +216,8 @@ make screenshot THEME=dark                       # one theme
 
 The website has two themes, Light and Dark, and a switch of three choices in the top bar: light, dark,
 and the theme of the system, which a page follows until a reader picks another. A theme is a palette of
-[`theme/screen.css`](theme/screen.css), nothing else: the PDFs keep the colours of `base.css`.
+[`theme/screen.css`](theme/screen.css), nothing else. The PDFs have the colours of `base.css`, which are
+the ones of Light: see [Look of the PDFs](#look-of-the-pdfs).
 
 - To change a colour, change it in the palette of each theme. Dark stands twice, picked
   (`:root[data-theme="dark"]`) and followed from the system (`@media (prefers-color-scheme: dark)`): a test
@@ -235,6 +236,38 @@ and the theme of the system, which a page follows until a reader picks another. 
   nothing. The website sets no cookie, and asks for no consent.
 - Look at a change in the two themes, at 375, 768 and 1280 px, then build the
   [picture of the READMEs](#picture-of-the-readmes) again.
+
+### Look of the PDFs
+
+A PDF is the website on paper. [`theme/base.css`](theme/base.css) holds what the two share, and
+[`theme/print.css`](theme/print.css) the page: `make pdf` builds the four files into `dist/pdf`.
+
+- **Colours.** The palette of `base.css` is the one of the Light theme of the website. To change a colour,
+  change it in both: a test fails when the two differ. `print.css` writes no colour of its own.
+- **Fonts.** A PDF carries its fonts, so it asks for Inter and JetBrains Mono, which CI installs, before
+  the ones of the system. Without them a local build takes the fonts of the machine: San Francisco on a
+  Mac.
+- **Cover.** The top of a page of the website: its bar, with each language as a link to its PDF, then
+  the title, the sentence, the history with `HEAD` in orange and the line of the version. Two links lead
+  to the cheat sheet online and to its source.
+- **Contents.** A commit graph, as beside a page of the website, and the page of each chapter. Chrome
+  cannot write the page a link leads to, so a PDF is printed twice: the first print lays the chapters
+  out, [`tools/pdf.py`](tools/pdf.py) reads in the file where each one starts, and the second print
+  writes those pages. A chapter that is then on another page stops the build.
+- **Links.** The title of a chapter leads to its page on the website, and the line of its number back to
+  the contents. A test follows every link of the page a PDF is printed from: a link inside the file to
+  a heading it has, a link to the website to a page the build writes.
+- **Names.** A heading of a PDF is named `h1`, `h2`… and not by its anchor: a PDF allows a name of 127
+  bytes, and an anchor in Cyrillic is longer once a browser has written it.
+- **Description.** `tools/pdf.py` writes it again after the print: the title, the project as the author,
+  the sentence as the subject, the chapters as the keywords, and the day of the commit as the date. The
+  browser wrote its own name and the time of the print: the same commit now gives the same file, byte
+  for byte, on one machine.
+- `tools/pdf.py` uses no PDF library. It reads the files Chrome writes (PDF 1.4, one table of objects),
+  and refuses any other with what it expected: after an update of Chrome that changes the file, the
+  build stops there.
+
+Look at the four files after a change of the theme: no test prints a PDF.
 
 ### Search engines
 
@@ -591,6 +624,8 @@ A check that fails prints a line that starts with `✗` or `error:`, and `make` 
 | `✗ CHANGELOG.md: [1.2.0] has no date (## [1.2.0] - YYYY-MM-DD)`, or another line of `make changelog` | `CHANGELOG.md` left the format: a heading is `## [X.Y.Z] - YYYY-MM-DD`, newest first, with its link at the bottom of the file |
 | `error: Chrome or Chromium is needed to print PDFs` | no browser was found: install one, or name its program: `CHROME=/path/to/chrome make pdf` |
 | The PDFs built locally do not look like the released ones | the fonts: CI installs Inter, JetBrains Mono and Noto Color Emoji; without them the browser takes the fonts of the system |
+| `error: … a chapter is not on the page its contents give` | the pages written in the contents moved a chapter: a line of the contents is longer with its page than without it. Keep the room of the page in `.toc li a` (`theme/print.css`) |
+| `UnreadableError` while `make pdf` describes a file | Chrome no longer writes a PDF the way [`tools/pdf.py`](tools/pdf.py) reads it: the message says what was expected |
 | The cover prints `v1.1.1-dev+abc1234` | expected outside a release: the build is not on the commit of a tag. `CHEATSHEET_VERSION=v1.2.0 make pdf` prints another version |
 | a link reported by `make links`, or by the *Links* workflow | the page moved or closed: correct the address in every language. A site that refuses automated requests goes in the `exclude` list of [`.lychee.toml`](.lychee.toml) |
 
