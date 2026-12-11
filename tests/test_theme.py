@@ -354,6 +354,20 @@ def test_the_contrast_is_the_one_of_wcag() -> None:
     assert contrast(one=WHITE, other="#777777") == contrast(one="#777777", other=WHITE)
 
 
+def test_a_pdf_takes_the_colours_of_the_light_theme() -> None:
+    """A PDF is the light theme of the website, on paper: a colour that changes there changes here."""
+    light: dict[str, str] = colours(css=body(css=SCREEN, selector=":root"))
+    assert len(light) > len(SURFACES) + len(WRITTEN)
+    assert {name: PRINTED[name] for name in light} == light
+    # the thin line of a group and the line of a commit graph are the ink of that theme, thinned
+    for line in ("--hair", "--rail"):
+        assert rule(css=BASE, selector=":root")[line].startswith("color-mix(")
+        assert (
+            rule(css=BASE, selector=":root")[line]
+            == rule(css=SCREEN, selector=":root")[line]
+        )
+
+
 def test_white_text_is_readable_on_the_accent() -> None:
     """On the orange of Git white text has 3.6:1: the number of a chapter of a PDF takes a darker one."""
     assert contrast(one=WHITE, other=PRINTED["--accent"]) < READABLE
