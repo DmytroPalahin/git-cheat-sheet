@@ -363,7 +363,9 @@ def print_html(meta: Meta) -> str:
     document: Document = document_for(language=meta.language)
     content: str = document.render()
     toc: str = f"""<nav class="toc"><div class="toc-title">{esc(text=labels["contents"])}</div>
-{toc_items(document=document)}
+<div class="toc-list">
+{toc_items(document=document, glyphs=False)}
+</div>
 </nav>"""
     footer: str = css_string(text=f"{meta.title} · {meta.version}")
     page_rules: str = f"""@page {{

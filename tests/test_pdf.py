@@ -8,12 +8,14 @@ replaced by a file written the way it writes one.
 from collections.abc import Callable
 from pathlib import Path
 import re
+from typing import TYPE_CHECKING
 
 import pytest
 
 from tools import GIT_VERSION, LICENSE_URL, REPO_URL, SITE_URL, build
 from tools.build import (
     MARGIN_TEXT,
+    document_for,
     history,
     meta_for,
     print_html,
@@ -22,6 +24,9 @@ from tools.build import (
 )
 from tools.languages import LANGUAGES, Language
 from tools.pdf import UnreadableError, describe, pages_of, table_of, text
+
+if TYPE_CHECKING:
+    from tools.markdown import Document
 
 HEADER = b"%PDF-1.4\n%\xd3\xeb\xe9\xe1\n"
 BROWSER = (
@@ -272,6 +277,28 @@ def test_the_cover_is_the_top_of_a_page_of_the_website(language: Language) -> No
     assert f'<a href="{online}">{shown}</a>' in cover
     assert "/" in shown
     assert not shown.endswith("/")
+
+
+@pytest.mark.parametrize(
+    argnames="language", argvalues=LANGUAGES, ids=lambda language: language.code
+)
+def test_the_contents_of_a_pdf_are_those_of_the_website(language: Language) -> None:
+    """A commit graph, as beside a page of the website: one line, a commit for each chapter."""
+    document: Document = document_for(language=language)
+    page: str = print_html(meta=meta(language=language))
+    contents: str = page[page.index('<nav class="toc"') :]
+    contents = contents[: contents.index("</nav>")]
+    # the lists of the chapters stand in one block, which the style sheet cuts in two columns
+    block: str = contents[contents.index('<div class="toc-list">') :]
+    assert block.count("<ol>") == block.count("</ol>") > 0
+    assert block.rstrip().endswith("</ol>\n</div>")
+    # its titles are the ones of the contents of the website: no emoji before one
+    in_contents = r'<span class="t">(.*?)</span>'
+    titles: list[str] = re.findall(pattern=in_contents, string=block)
+    website: str = screen_html(meta=meta(language=language))
+    assert titles == re.findall(pattern=in_contents, string=website)
+    assert len(titles) == len(document.toc()) - 1
+    assert all(title[0].isalnum() or title[0] == "." for title in titles)
 
 
 def test_the_foot_of_a_page_takes_the_palette() -> None:
