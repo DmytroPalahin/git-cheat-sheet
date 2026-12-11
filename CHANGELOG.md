@@ -8,6 +8,15 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
 
 ## [Unreleased]
 
+### Added
+
+- PDF: the contents give the page of each chapter, for a printed copy.
+- PDF: links. The title of a chapter leads to its page on the website, and each chapter leads back to
+  the contents. The cover leads to the cheat sheet online, to its source, to its licence, and to the PDF
+  of each other language.
+- PDF: a description of the file, next to its title: the project as its author, a subject and
+  keywords.
+
 ### Changed
 
 - Website: the theme is chosen with a switch of three, light, dark or system, in the place of the
@@ -23,6 +32,13 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
   for a shared link.
 - The picture of the READMEs frames the website on a plain backdrop, the grey of a group of the
   website, in the place of the same gradient.
+- PDF: the look of the website, on paper. The cover is the top of a page of the website, in white: its
+  title, its sentence and its history, where HEAD alone is orange. The contents are a commit graph. A
+  chapter stands under its number, without an emoji before a title; commands and tables are groups
+  without a border, a callout a tinted group, and `git` is bold in the ink of the page. It was a slate
+  cover with an orange glow, numbers in orange badges and bordered tables.
+- PDF: the same commit gives the same file. The date of a file is the day of its commit, and what made
+  it is the cheat sheet at its version: a browser wrote the time of the print and its own name.
 
 ### Removed
 
@@ -31,6 +47,8 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
 
 ### Fixed
 
+- PDF: a place a link leads to has a short name. In the Russian and the Ukrainian files a name was
+  longer than the 127 bytes a PDF allows, and a strict reader of PDFs warned about each of them.
 - `make release-check` refuses to say that HEAD can be tagged while `pyproject.toml` or `CHANGELOG.md`
   has a change that is not committed, staged or not. It reads the two files in the folder, and a tag
   names a commit: with the version of a release written and not committed yet, it accepted a tag on the
