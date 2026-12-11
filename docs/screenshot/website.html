@@ -19,11 +19,11 @@
     <meta charset="utf-8" />
     <title>Git Cheat Sheet: the website</title>
     <style>
-      /* the colours of the website, ../../theme/screen.css: its dark theme, then its light one */
+      /* the colours of the website, ../../theme/screen.css: its dark theme, then its light one.
+         The backdrop is plain, the grey of a group of the website: the picture shows the website,
+         and adds nothing to it */
       :root {
-        --background:
-          radial-gradient(90% 120% at 100% 0%, rgba(240, 80, 50, 0.26) 0%, rgba(240, 80, 50, 0) 55%),
-          linear-gradient(180deg, #161617 0%, #0b0b0c 55%, #000000 100%);
+        --background: #161617;
         --bar: #1d1d1f;
         --bar-text: #98989f;
         --address: #000000;
@@ -36,9 +36,7 @@
       }
 
       :root:target {
-        --background:
-          radial-gradient(90% 120% at 100% 0%, rgba(240, 80, 50, 0.14) 0%, rgba(240, 80, 50, 0) 55%),
-          linear-gradient(180deg, #ffffff 0%, #f5f5f7 60%, #e8e8ed 100%);
+        --background: #f5f5f7;
         --bar: #f5f5f7;
         --bar-text: #6e6e73;
         --address: #ffffff;

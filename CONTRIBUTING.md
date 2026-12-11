@@ -154,8 +154,8 @@ every file.
 ### Social preview
 
 The image a link to the repository shows when it is shared. One page,
-[`social-preview/social-preview.html`](social-preview/social-preview.html), drawn like the cover of the PDFs,
-gives one PNG per theme:
+[`social-preview/social-preview.html`](social-preview/social-preview.html), drawn like the website, gives
+one PNG per theme:
 
 ```bash
 make social                                      # dark and light
@@ -167,8 +167,15 @@ make social THEME=dark                           # one theme
   test checks them on the committed images.
 - The texts are in the `<body>` of the page. Its commands are rows of `README.md`: a test fails when one of
   them is no longer in the cheat sheet.
-- Chrome draws the page with the fonts of the machine: Inter and JetBrains Mono when they are installed,
-  the system fonts otherwise. Build both themes on the same machine.
+- The page is made of what the website is made of: the palette and the fonts of `theme/screen.css`, in
+  its dark theme and its light one; the title and the sentence of the top of a page; a group of commands
+  without a border; the history the website draws under its title, where HEAD alone is orange. Nothing
+  but the tests keeps the two alike: one fails when a colour or a font of the page is no longer the one
+  of the style sheet, when a rule of the page writes a colour of its own, when the history is not the
+  one of `tools/build.py`, when the sentence is not the one of the README, when a language of the
+  registry is missing.
+- The page asks for the fonts of the system, as the website does. On a Mac they are San Francisco: the
+  committed images are drawn on one. Build both themes on the same machine.
 - The image is uploaded by hand, GitHub has no API for it: **Settings > General > Social preview > Edit >
   Upload an image**. The dark theme is the one in use.
 - The website serves the same dark image as `social-preview.png`, and every page names it (`og:image`): a

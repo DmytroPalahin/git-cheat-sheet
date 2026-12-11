@@ -2,10 +2,10 @@
 
 usage: python -m tools.social [--theme dark] [--theme light]
 
-One source, social-preview/social-preview.html, drawn like the cover of the PDFs, and one PNG per theme
-next to it. Chrome takes the screenshot, as it prints the PDFs: 1280 x 640 CSS pixels at twice the
-density, so 2560 x 1280 px, twice the size GitHub recommends. GitHub has no API for this image: it is
-uploaded by hand, in the settings of the repository (see CONTRIBUTING.md).
+One source, social-preview/social-preview.html, drawn like the website, and one PNG per theme next to
+it. Chrome takes the screenshot, as it prints the PDFs: 1280 x 640 CSS pixels at twice the density, so
+2560 x 1280 px, twice the size GitHub recommends. GitHub has no API for this image: it is uploaded by
+hand, in the settings of the repository (see CONTRIBUTING.md).
 """
 
 from __future__ import annotations
