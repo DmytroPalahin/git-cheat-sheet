@@ -177,7 +177,7 @@ hand, outside the registry, and take the new one too:
   development setup, and the scopes of a commit;
 - the two issue forms that list the languages (`content-error.yml` and `translation.yml`);
 - the description and the topics of the repository in `make github-settings`;
-- the page of the social preview;
+- the page of the social preview (a test names a missing language);
 - this document: the diagram of the content pipeline, and the first paragraph of this section.
 
 The new README also shows the picture of the website, described in its language: a test names a README
