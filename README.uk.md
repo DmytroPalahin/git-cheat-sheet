@@ -816,7 +816,7 @@ curl -fsSL https://raw.githubusercontent.com/DmytroPalahin/git-cheat-sheet/main/
 curl -fsSL https://raw.githubusercontent.com/DmytroPalahin/git-cheat-sheet/main/templates/default.gitattributes -o .gitattributes
 ```
 
-📘 [Повний посібник](docs/uk/gitignore-gitattributes.md) пояснює синтаксис, кожен блок обох шаблонів
+📘 [Повний посібник](docs/ua/gitignore-gitattributes.md) пояснює синтаксис, кожен блок обох шаблонів
 і те, як запровадити їх у наявному репозиторії.
 
 ## 🐙 GitHub і GitHub CLI

@@ -181,7 +181,7 @@ LANGUAGES: tuple[Language, ...] = (
         tag="uk",
         locale="uk_UA",
         readme=ROOT / "README.uk.md",
-        guide=ROOT / "docs" / "uk" / "gitignore-gitattributes.md",
+        guide=ROOT / "docs" / "ua" / "gitignore-gitattributes.md",
         labels={
             "contents": "Зміст",
             "languages": "Мови",
