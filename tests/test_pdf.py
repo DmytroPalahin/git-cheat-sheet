@@ -437,7 +437,7 @@ def test_a_place_of_a_pdf_has_a_short_name(language: Language) -> None:
     # as a browser writes it in a file: each byte of what is not a letter of a name, six bytes
     longest: int = max(len(quote(string=name)) * 2 for name in names)
     assert longest <= NAME_LIMIT
-    if language.code in {"ru", "uk"}:
+    if language.code in {"ru", "ua"}:
         assert max(len(quote(string=anchor)) for anchor in ids) > NAME_LIMIT
 
 

@@ -86,7 +86,7 @@ flowchart LR
     H --> SC["screen HTML<br/>theme/screen.css"]
     PR --> C["headless Chrome<br/>--print-to-pdf"]
     C --> PDF["dist/pdf/*.pdf"]
-    SC --> SITE["dist/site/<br/>en · fr · ru · uk<br/>and a page per chapter"]
+    SC --> SITE["dist/site/<br/>en · fr · ru · ua<br/>and a page per chapter"]
     PDF --> SITE
 ```
 

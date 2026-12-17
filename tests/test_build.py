@@ -38,7 +38,7 @@ from tools.build import (
     titles_linked,
     version,
 )
-from tools.languages import LANGUAGES, Language
+from tools.languages import LANGUAGES, Language, by_code
 from tools.markdown import Document
 from tools.social import png_size
 
@@ -240,6 +240,28 @@ def test_a_chapter_is_under_the_address_of_its_language() -> None:
     assert site_path(language=english, address="stash") == "stash/"
     assert site_path(language=french) == "fr/"
     assert site_path(language=french, address="stash") == "fr/stash/"
+
+
+def test_a_language_is_named_for_a_reader_and_tagged_for_a_browser() -> None:
+    """The code names the files and the addresses, the tag is the one of BCP 47.
+
+    Ukrainian is `ua` for a reader, the code of the country, and `uk` for a browser, a screen
+    reader and a search engine: ISO 639-1 knows no language `ua`.
+    """
+    ukrainian: Language = by_code(code="ua")
+    assert (ukrainian.tag, ukrainian.locale) == ("uk", "uk_UA")
+    assert ukrainian.readme.name == "README.ua.md"
+    assert ukrainian.pdf_name == "git-cheat-sheet-ua.pdf"
+    assert site_path(language=ukrainian, address="stash") == "ua/stash/"
+    page: str = screen_page(language=ukrainian)
+    assert '<html lang="uk">' in page
+    assert 'hreflang="uk"' in page
+    assert 'hreflang="ua"' not in page
+    for language in LANGUAGES:
+        # the two letters of ISO 639-1, which open the locale; the folder of the guide has the code
+        assert re.fullmatch(pattern=r"[a-z]{2}", string=language.tag)
+        assert language.locale.startswith(f"{language.tag}_")
+        assert language.guide.parent.name == language.code
 
 
 @pytest.fixture(scope="module")

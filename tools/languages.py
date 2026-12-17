@@ -13,10 +13,12 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True)
 class Language:
-    # the code in the names of the files, in the addresses of the website and in `--lang`
+    # the code in the names of the files, in the addresses of the website and in `--lang`.
+    # Ukrainian is `ua`, the code of the country and the one a reader looks for
     code: str
     name: str
-    # the tag of the language in a page (BCP 47): `<html lang>`, `hreflang`, `inLanguage`
+    # the tag of the language in a page (BCP 47): `<html lang>`, `hreflang`, `inLanguage`.
+    # ISO 639-1 names Ukrainian `uk`, and a browser knows it under that tag only
     tag: str
     # language_TERRITORY, as the Open Graph protocol writes it for a shared link
     locale: str
@@ -176,7 +178,7 @@ LANGUAGES: tuple[Language, ...] = (
         },
     ),
     Language(
-        code="uk",
+        code="ua",
         name="Українська",
         tag="uk",
         locale="uk_UA",

@@ -47,7 +47,7 @@ make check                                       # the Lint and Test jobs of CI:
 make lint                                        # every hook on every file, except the tests
 make commits                                     # the messages of the commits the branch adds to main
 make test                                        # the tests; make coverage adds what they do not reach
-make pdf                                         # dist/pdf/git-cheat-sheet-{en,fr,ru,uk}.pdf
+make pdf                                         # dist/pdf/git-cheat-sheet-{en,fr,ru,ua}.pdf
 make site && make serve                          # the website on http://localhost:8000
 make social                                      # social-preview/social-preview-{dark,light}.png
 make screenshot                                  # docs/screenshot/website-{dark,light}.png
@@ -546,7 +546,7 @@ short summary in English, in the imperative. The form is that of
 
 | Scope | What it covers |
 | --- | --- |
-| `en`, `fr`, `ru`, `uk` | the cheat sheet and the guide in one language; no scope for the same change in the four |
+| `en`, `fr`, `ru`, `ua` | the cheat sheet and the guide in one language; no scope for the same change in the four |
 | `guide`, `templates` | `docs/<lang>/gitignore-gitattributes.md`; the two files of `templates/` |
 | `pdf`, `site`, `theme`, `social`, `screenshot` | the PDFs, the website, their style sheets and script, the social preview, the picture of the READMEs |
 | `tools`, `markdown`, `i18n`, `tests` | the tools of `tools/`, or one of them by its name; the tests |
