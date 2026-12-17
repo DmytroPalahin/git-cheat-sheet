@@ -379,6 +379,8 @@ def test_a_former_address_sends_to_the_page_of_today(site: Path) -> None:
 
 def test_a_language_that_kept_its_code_leaves_no_former_address() -> None:
     assert [language.code for language in LANGUAGES if language.former] == ["ua"]
+    french: Language = by_code(code="fr")
+    assert not french.former_pdf_names
     assert not any(old.startswith("fr/") for old in moved())
 
 
@@ -394,6 +396,38 @@ def test_a_former_page_names_the_cheat_sheet_and_no_other_address() -> None:
     assert title["title"] in screen_page(language=ukrainian)
     assert file.count("../../ua/stash/") == 3
     assert "v9.9.9" not in file
+
+
+def test_the_site_keeps_a_pdf_under_its_former_name(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """The cover of each PDF up to 1.4.0 links to downloads/git-cheat-sheet-uk.pdf."""
+
+    def printed(
+        languages: list[Language], out: Path, release: str, date: str
+    ) -> list[Path]:
+        assert (release, date) == ("v9.9.9", "2026-01-01")
+        (out / "pdf").mkdir(parents=True)
+        files: list[Path] = [out / "pdf" / language.pdf_name for language in languages]
+        for language, file in zip(languages, files, strict=True):
+            file.write_bytes(data=f"the PDF in {language.name}".encode())
+        return files
+
+    monkeypatch.setattr(target=build, name="build_pdf", value=printed)
+    site: Path = build_site(
+        out=tmp_path, release="v9.9.9", date="2026-01-01", with_pdf=True
+    )
+    names: list[str] = sorted(path.name for path in (site / "downloads").iterdir())
+    assert names == sorted(
+        [*(language.pdf_name for language in LANGUAGES), "git-cheat-sheet-uk.pdf"]
+    )
+    assert (site / "downloads" / "git-cheat-sheet-uk.pdf").read_bytes() == (
+        site / "downloads" / "git-cheat-sheet-ua.pdf"
+    ).read_bytes()
+    assert (
+        "Українська".encode()
+        in (site / "downloads" / "git-cheat-sheet-uk.pdf").read_bytes()
+    )
 
 
 def test_a_link_of_a_page_finds_what_it_leads_to(site: Path) -> None:

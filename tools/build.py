@@ -1327,11 +1327,16 @@ def build_site(out: Path, release: str, date: str, *, with_pdf: bool) -> Path:
     shutil.copy2(src=SHARED_IMAGE, dst=site / SHARED_IMAGE_NAME)
     write(path=site / SITEMAP_NAME, text=sitemap(date=date))
     if with_pdf:
+        downloads: Path = site / "downloads"
+        downloads.mkdir(parents=True, exist_ok=True)
         for pdf in build_pdf(
             languages=list(LANGUAGES), out=out, release=release, date=date
         ):
-            (site / "downloads").mkdir(parents=True, exist_ok=True)
-            shutil.copy2(src=pdf, dst=site / "downloads" / pdf.name)
+            shutil.copy2(src=pdf, dst=downloads / pdf.name)
+        # a PDF already downloaded links to the file of each language under the name of its day
+        for language in LANGUAGES:
+            for name in language.former_pdf_names:
+                shutil.copy2(src=downloads / language.pdf_name, dst=downloads / name)
     print(f"✓ {site.relative_to(ROOT) if site.is_relative_to(ROOT) else site}/")
     return site
 

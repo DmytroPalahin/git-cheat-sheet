@@ -34,7 +34,15 @@ class Language:
 
     @property
     def pdf_name(self) -> str:
-        return f"git-cheat-sheet-{self.code}.pdf"
+        return pdf_name_of(code=self.code)
+
+    @property
+    def former_pdf_names(self) -> tuple[str, ...]:
+        return tuple(pdf_name_of(code=code) for code in self.former)
+
+
+def pdf_name_of(code: str) -> str:
+    return f"git-cheat-sheet-{code}.pdf"
 
 
 LANGUAGES: tuple[Language, ...] = (
