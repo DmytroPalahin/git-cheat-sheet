@@ -4,7 +4,7 @@ A relative link must open a file of the repository, and a link to a heading must
 a renamed file or section breaks no link unnoticed. A link to this repository on GitHub
 (`.../blob/main/<path>`, a PDF of the latest release) must name a file that exists. The top of each
 README must show the picture of the website, and list every language with its PDF and its page of the
-website.
+website. The guide and the architecture must name the Python of `.python-version`.
 
 The *Links* workflow requests every address with lychee, on a pull request that changes a
 Markdown file; this test needs no network and runs with every commit.
@@ -52,6 +52,8 @@ PICTURE: re.Pattern[str] = re.compile(
     r'<img src="(?P<light>[^"]+)" alt="(?P<alt>[^"]+)">\s*</picture>\s*</a>'
 )
 PARSER: MarkdownIt = new_parser()
+# a version of Python named in a sentence: "Python 3.14"
+PYTHON: re.Pattern[str] = re.compile(pattern=r"\bPython (?P<version>3\.\d+)\b")
 
 
 def tokens_of(path: Path) -> list[Token]:
@@ -254,3 +256,14 @@ def test_a_readme_lists_every_language_with_its_pdf_and_its_page(
         )
         for other in LANGUAGES
     ]
+
+
+@pytest.mark.parametrize(
+    argnames="name", argvalues=["CONTRIBUTING.md", "docs/ARCHITECTURE.md"]
+)
+def test_a_document_names_the_python_of_the_environment(name: str) -> None:
+    """A move to another Python changes `.python-version`: this says which documents follow."""
+    pinned: str = (ROOT / ".python-version").read_text(encoding="utf-8").strip()
+    text: str = (ROOT / name).read_text(encoding="utf-8")
+    named: set[str] = {match["version"] for match in PYTHON.finditer(string=text)}
+    assert named == {pinned}
