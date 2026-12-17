@@ -25,6 +25,8 @@ class Language:
     readme: Path
     guide: Path
     labels: dict[str, str] = field(default_factory=dict)
+    # the codes the language had before: the website still answers at the addresses they gave
+    former: tuple[str, ...] = ()
 
     @property
     def sources(self) -> tuple[Path, Path]:
@@ -181,6 +183,8 @@ LANGUAGES: tuple[Language, ...] = (
         code="ua",
         name="Українська",
         tag="uk",
+        # until 1.4.0 the files and the addresses had the tag of the language
+        former=("uk",),
         locale="uk_UA",
         readme=ROOT / "README.ua.md",
         guide=ROOT / "docs" / "ua" / "gitignore-gitattributes.md",
