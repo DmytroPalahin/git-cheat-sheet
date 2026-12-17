@@ -9,6 +9,8 @@ chapter or a file is removed or renamed, a **minor** version adds commands, chap
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-17
+
 ### Changed
 
 - **Breaking:** the Ukrainian version is written `ua`, no longer `uk`, wherever a reader sees it: `uk` is
@@ -432,7 +434,8 @@ chapter or a file is removed or renamed, a **minor** version adds commands, chap
 - First version of the Git cheat sheet: configuration, repository setup, staging, commits, branches, merges,
   remotes, tags and a typical workflow.
 
-[Unreleased]: https://github.com/DmytroPalahin/git-cheat-sheet/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/DmytroPalahin/git-cheat-sheet/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/DmytroPalahin/git-cheat-sheet/compare/v1.4.0...v2.0.0
 [1.4.0]: https://github.com/DmytroPalahin/git-cheat-sheet/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/DmytroPalahin/git-cheat-sheet/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/DmytroPalahin/git-cheat-sheet/compare/v1.2.0...v1.2.1
