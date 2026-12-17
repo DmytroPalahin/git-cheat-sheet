@@ -13,13 +13,20 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True)
 class Language:
+    # the code in the names of the files, in the addresses of the website and in `--lang`.
+    # Ukrainian is `ua`, the code of the country and the one a reader looks for
     code: str
     name: str
+    # the tag of the language in a page (BCP 47): `<html lang>`, `hreflang`, `inLanguage`.
+    # ISO 639-1 names Ukrainian `uk`, and a browser knows it under that tag only
+    tag: str
     # language_TERRITORY, as the Open Graph protocol writes it for a shared link
     locale: str
     readme: Path
     guide: Path
     labels: dict[str, str] = field(default_factory=dict)
+    # the codes the language had before: the website still answers at the addresses they gave
+    former: tuple[str, ...] = ()
 
     @property
     def sources(self) -> tuple[Path, Path]:
@@ -27,13 +34,22 @@ class Language:
 
     @property
     def pdf_name(self) -> str:
-        return f"git-cheat-sheet-{self.code}.pdf"
+        return pdf_name_of(code=self.code)
+
+    @property
+    def former_pdf_names(self) -> tuple[str, ...]:
+        return tuple(pdf_name_of(code=code) for code in self.former)
+
+
+def pdf_name_of(code: str) -> str:
+    return f"git-cheat-sheet-{code}.pdf"
 
 
 LANGUAGES: tuple[Language, ...] = (
     Language(
         code="en",
         name="English",
+        tag="en",
         locale="en_US",
         readme=ROOT / "README.md",
         guide=ROOT / "docs" / "en" / "gitignore-gitattributes.md",
@@ -80,6 +96,7 @@ LANGUAGES: tuple[Language, ...] = (
     Language(
         code="fr",
         name="Français",
+        tag="fr",
         locale="fr_FR",
         readme=ROOT / "README.fr.md",
         guide=ROOT / "docs" / "fr" / "gitignore-gitattributes.md",
@@ -126,6 +143,7 @@ LANGUAGES: tuple[Language, ...] = (
     Language(
         code="ru",
         name="Русский",
+        tag="ru",
         locale="ru_RU",
         readme=ROOT / "README.ru.md",
         guide=ROOT / "docs" / "ru" / "gitignore-gitattributes.md",
@@ -170,11 +188,14 @@ LANGUAGES: tuple[Language, ...] = (
         },
     ),
     Language(
-        code="uk",
+        code="ua",
         name="Українська",
+        tag="uk",
+        # until 1.4.0 the files and the addresses had the tag of the language
+        former=("uk",),
         locale="uk_UA",
-        readme=ROOT / "README.uk.md",
-        guide=ROOT / "docs" / "uk" / "gitignore-gitattributes.md",
+        readme=ROOT / "README.ua.md",
+        guide=ROOT / "docs" / "ua" / "gitignore-gitattributes.md",
         labels={
             "contents": "Зміст",
             "languages": "Мови",

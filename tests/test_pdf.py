@@ -274,8 +274,8 @@ def test_the_cover_is_the_top_of_a_page_of_the_website(language: Language) -> No
     for other in LANGUAGES:
         current: str = ' aria-current="page"' if other is language else ""
         assert (
-            f'<a href="{SITE_URL}downloads/{other.pdf_name}" hreflang="{other.code}"'
-            f' lang="{other.code}"{current}>{other.name}</a>'
+            f'<a href="{SITE_URL}downloads/{other.pdf_name}" hreflang="{other.tag}"'
+            f' lang="{other.tag}"{current}>{other.name}</a>'
         ) in cover
     assert cover.count('aria-current="page"') == 1
     # what to do next: read it online, in its language, or open its source
@@ -437,7 +437,7 @@ def test_a_place_of_a_pdf_has_a_short_name(language: Language) -> None:
     # as a browser writes it in a file: each byte of what is not a letter of a name, six bytes
     longest: int = max(len(quote(string=name)) * 2 for name in names)
     assert longest <= NAME_LIMIT
-    if language.code in {"ru", "uk"}:
+    if language.code in {"ru", "ua"}:
         assert max(len(quote(string=anchor)) for anchor in ids) > NAME_LIMIT
 
 

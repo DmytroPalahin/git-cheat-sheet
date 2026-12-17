@@ -17,7 +17,7 @@ it is built, checked, protected and released.
 - **Accuracy first.** Every command must work with the Git version in the README badge (currently 2.56).
   Mention the minimum version for recent features: `(Git ≥ 2.46)`. Mark experimental commands as such.
 - **Every language, one change.** English is the source. A change lands in `README.md`, `README.fr.md`,
-  `README.ru.md` and `README.uk.md` (and in `docs/<lang>/` for the guide) in the same pull request. If you
+  `README.ru.md` and `README.ua.md` (and in `docs/<lang>/` for the guide) in the same pull request. If you
   cannot translate, open the pull request anyway and tick *Translation needed*: a maintainer will finish it.
 - **Commands are identical in every language.** Only prose and the comments after `#` are translated.
   Placeholders (`<branch>`, `<commit>`) and example values stay in English. `make i18n` enforces this.
@@ -47,7 +47,7 @@ make check                                       # the Lint and Test jobs of CI:
 make lint                                        # every hook on every file, except the tests
 make commits                                     # the messages of the commits the branch adds to main
 make test                                        # the tests; make coverage adds what they do not reach
-make pdf                                         # dist/pdf/git-cheat-sheet-{en,fr,ru,uk}.pdf
+make pdf                                         # dist/pdf/git-cheat-sheet-{en,fr,ru,ua}.pdf
 make site && make serve                          # the website on http://localhost:8000
 make social                                      # social-preview/social-preview-{dark,light}.png
 make screenshot                                  # docs/screenshot/website-{dark,light}.png
@@ -291,6 +291,16 @@ sheet prints.
   out of `PROMISED` in the same pull request, which is what makes the loss a decision.
 - A new chapter gets its page, its line in the sitemap and its description with nothing to do, in the four
   languages: add its address to `PROMISED`.
+- A language has a code and a tag, both in [`tools/languages.py`](tools/languages.py). The code names its
+  files, its PDF, its addresses and the scope of a commit; the tag (BCP 47) is what a page tells a
+  browser and a search engine: `<html lang>`, `hreflang`. Ukrainian is `ua` by its code and `uk` by its
+  tag: ISO 639-1 has no language `ua`, so a page never says `lang="ua"`.
+- A language whose code changes keeps its addresses. Add the former code to `former` in the registry:
+  the build leaves a page at each former address, `/uk/stash/`, that sends to the page of today,
+  `/ua/stash/`, with the anchor asked for, and names it as the canonical one. The sitemap lists the pages
+  of today alone. The website keeps the PDF under its former name too, `downloads/git-cheat-sheet-uk.pdf`:
+  the cover of an older PDF links to it. The files of the repository and of a release have no such
+  forwarding: a link to a renamed file answers 404, which makes the change a breaking one.
 
 - No `robots.txt` announces it. A search engine reads that file at the root of the host,
   `dmytropalahin.github.io/robots.txt`, and this website is a folder of that host: a `robots.txt` of this
@@ -546,7 +556,7 @@ short summary in English, in the imperative. The form is that of
 
 | Scope | What it covers |
 | --- | --- |
-| `en`, `fr`, `ru`, `uk` | the cheat sheet and the guide in one language; no scope for the same change in the four |
+| `en`, `fr`, `ru`, `ua` | the cheat sheet and the guide in one language; no scope for the same change in the four |
 | `guide`, `templates` | `docs/<lang>/gitignore-gitattributes.md`; the two files of `templates/` |
 | `pdf`, `site`, `theme`, `social`, `screenshot` | the PDFs, the website, their style sheets and script, the social preview, the picture of the READMEs |
 | `tools`, `markdown`, `i18n`, `tests` | the tools of `tools/`, or one of them by its name; the tests |

@@ -25,9 +25,11 @@ from tools.build import (
     chapters_at,
     commands_of,
     document_for,
+    forwarding,
     links_from,
     main,
     meta_for,
+    moved,
     plain,
     print_html,
     project_version,
@@ -38,7 +40,7 @@ from tools.build import (
     titles_linked,
     version,
 )
-from tools.languages import LANGUAGES, Language
+from tools.languages import LANGUAGES, Language, by_code
 from tools.markdown import Document
 from tools.social import png_size
 
@@ -92,9 +94,17 @@ PROMISED: tuple[str, ...] = (
     "resources",
     "gitignore-gitattributes-the-complete-guide",
 )
-# what the root of the website holds beside its pages
+# what the root of the website holds beside its pages: the PDFs, and a folder for each code a
+# language has or had
 ROOT_NAMES: frozenset[str] = frozenset(
-    {"downloads", *(language.code for language in LANGUAGES)}
+    {"downloads"}.union(*((language.code, *language.former) for language in LANGUAGES))
+)
+# where a page that only sends elsewhere leads: for a browser without scripts, then with them
+REFRESH: re.Pattern[str] = re.compile(
+    pattern=r'<meta http-equiv="refresh" content="0; url=(?P<address>[^"]+)">'
+)
+REPLACED: re.Pattern[str] = re.compile(
+    pattern=r'location\.replace\("(?P<address>[^"]+)" \+ location\.search \+ location\.hash\)'
 )
 # what a result of a search shows before it cuts: a title, then a description
 TITLE_LIMIT = 60
@@ -215,8 +225,20 @@ def addresses_worked_out_again() -> Iterator[None]:
 @pytest.mark.usefixtures("addresses_worked_out_again")
 @pytest.mark.parametrize(
     argnames="titles",
-    argvalues=[("Stash", "Stash!"), ("Branches", "Downloads"), ("Stash", "🙈")],
-    ids=["twice", "a folder of the site", "no word"],
+    argvalues=[
+        ("Stash", "Stash!"),
+        ("Branches", "Downloads"),
+        ("Branches", "UA"),
+        ("Branches", "UK"),
+        ("Stash", "🙈"),
+    ],
+    ids=[
+        "twice",
+        "a folder of the site",
+        "the folder of a language",
+        "the folder a language had",
+        "no word",
+    ],
 )
 def test_two_pages_at_one_address_are_refused(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, titles: tuple[str, str]
@@ -242,6 +264,28 @@ def test_a_chapter_is_under_the_address_of_its_language() -> None:
     assert site_path(language=french, address="stash") == "fr/stash/"
 
 
+def test_a_language_is_named_for_a_reader_and_tagged_for_a_browser() -> None:
+    """The code names the files and the addresses, the tag is the one of BCP 47.
+
+    Ukrainian is `ua` for a reader, the code of the country, and `uk` for a browser, a screen
+    reader and a search engine: ISO 639-1 knows no language `ua`.
+    """
+    ukrainian: Language = by_code(code="ua")
+    assert (ukrainian.tag, ukrainian.locale) == ("uk", "uk_UA")
+    assert ukrainian.readme.name == "README.ua.md"
+    assert ukrainian.pdf_name == "git-cheat-sheet-ua.pdf"
+    assert site_path(language=ukrainian, address="stash") == "ua/stash/"
+    page: str = screen_page(language=ukrainian)
+    assert '<html lang="uk">' in page
+    assert 'hreflang="uk"' in page
+    assert 'hreflang="ua"' not in page
+    for language in LANGUAGES:
+        # the two letters of ISO 639-1, which open the locale; the folder of the guide has the code
+        assert re.fullmatch(pattern=r"[a-z]{2}", string=language.tag)
+        assert language.locale.startswith(f"{language.tag}_")
+        assert language.guide.parent.name == language.code
+
+
 @pytest.fixture(scope="module")
 def site(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """The website without its PDFs, built once for the tests that only read it."""
@@ -253,12 +297,22 @@ def site(tmp_path_factory: pytest.TempPathFactory) -> Path:
     )
 
 
-def pages_of(site: Path) -> dict[str, str]:
-    """Each page of a built website, by its address under the root: «», «stash/», «fr/stash/»."""
+def files_of(site: Path) -> dict[str, str]:
+    """Each HTML file of a built website, by its address under the root: «», «stash/», «fr/stash/»."""
     return {
         path.parent.relative_to(site).as_posix().removeprefix(".").rstrip("/")
         + ("" if path.parent == site else "/"): path.read_text(encoding="utf-8")
         for path in site.rglob("*.html")
+    }
+
+
+def pages_of(site: Path) -> dict[str, str]:
+    """Each page of a built website: its files, without those a former address sends from."""
+    former: dict[str, tuple[Language, str]] = moved()
+    return {
+        address: text
+        for address, text in files_of(site=site).items()
+        if address not in former
     }
 
 
@@ -279,11 +333,101 @@ def test_the_site_has_the_cheat_sheet_and_each_chapter_in_each_language(
     }
     assert sorted(pages) == sorted(expected)
     for address, language in expected.items():
-        assert f'<html lang="{language.code}">' in pages[address]
+        assert f'<html lang="{language.tag}">' in pages[address]
         assert "v9.9.9" in pages[address]
     for language in LANGUAGES:
         assert "2026-01-01" in pages[site_path(language=language)]
     assert not (site / "downloads").exists()
+
+
+def test_a_former_address_sends_to_the_page_of_today(site: Path) -> None:
+    """Until 1.4.0 the Ukrainian pages were under /uk/: a PDF already downloaded, another website
+    and a search engine still ask for them there."""
+    pages: dict[str, str] = pages_of(site=site)
+    files: dict[str, str] = files_of(site=site)
+    former: dict[str, tuple[Language, str]] = moved()
+    assert sorted(former) == sorted(
+        ["uk/", *(f"uk/{address}/" for address in addresses())]
+    )
+    assert sorted(set(files) - set(pages)) == sorted(former)
+    for old, (language, address) in former.items():
+        new: str = site_path(language=language, address=address)
+        assert new in pages
+        file: str = files[old]
+        assert f'<html lang="{language.tag}">' in file
+        # a search engine keeps the address of today
+        canonical: re.Match[str] | None = CANONICAL.search(string=file)
+        assert canonical is not None
+        assert canonical["address"] == SITE_URL + new
+        # three ways lead there: without scripts, with them and the anchor asked for, by hand
+        ways: list[str] = [
+            found["address"]
+            for pattern in (REFRESH, REPLACED, LINK)
+            for found in pattern.finditer(string=file)
+        ]
+        assert len(ways) == 3, old
+        # from the folder the website is in: a way that climbs too high leaves the website
+        assert {urljoin(base=SITE_URL + old, url=way) for way in ways} == {
+            SITE_URL + new
+        }
+        assert "/>" not in file
+    # the sitemap lists the pages of today alone
+    listed: str = (site / SITEMAP_NAME).read_text(encoding="utf-8")
+    assert f"{SITE_URL}ua/</loc>" in listed
+    assert f"{SITE_URL}uk/" not in listed
+
+
+def test_a_language_that_kept_its_code_leaves_no_former_address() -> None:
+    assert [language.code for language in LANGUAGES if language.former] == ["ua"]
+    french: Language = by_code(code="fr")
+    assert not french.former_pdf_names
+    assert not any(old.startswith("fr/") for old in moved())
+
+
+def test_a_former_page_names_the_cheat_sheet_and_no_other_address() -> None:
+    ukrainian: Language = by_code(code="ua")
+    file: str = forwarding(
+        meta=meta_for(language=ukrainian, release="v9.9.9", date="2026-01-01"),
+        old="uk/stash/",
+        address="stash",
+    )
+    title: re.Match[str] | None = TITLE.search(string=file)
+    assert title is not None
+    assert title["title"] in screen_page(language=ukrainian)
+    assert file.count("../../ua/stash/") == 3
+    assert "v9.9.9" not in file
+
+
+def test_the_site_keeps_a_pdf_under_its_former_name(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """The cover of each PDF up to 1.4.0 links to downloads/git-cheat-sheet-uk.pdf."""
+
+    def printed(
+        languages: list[Language], out: Path, release: str, date: str
+    ) -> list[Path]:
+        assert (release, date) == ("v9.9.9", "2026-01-01")
+        (out / "pdf").mkdir(parents=True)
+        files: list[Path] = [out / "pdf" / language.pdf_name for language in languages]
+        for language, file in zip(languages, files, strict=True):
+            file.write_bytes(data=f"the PDF in {language.name}".encode())
+        return files
+
+    monkeypatch.setattr(target=build, name="build_pdf", value=printed)
+    site: Path = build_site(
+        out=tmp_path, release="v9.9.9", date="2026-01-01", with_pdf=True
+    )
+    names: list[str] = sorted(path.name for path in (site / "downloads").iterdir())
+    assert names == sorted(
+        [*(language.pdf_name for language in LANGUAGES), "git-cheat-sheet-uk.pdf"]
+    )
+    assert (site / "downloads" / "git-cheat-sheet-uk.pdf").read_bytes() == (
+        site / "downloads" / "git-cheat-sheet-ua.pdf"
+    ).read_bytes()
+    assert (
+        "Українська".encode()
+        in (site / "downloads" / "git-cheat-sheet-uk.pdf").read_bytes()
+    )
 
 
 def test_a_link_of_a_page_finds_what_it_leads_to(site: Path) -> None:
@@ -356,7 +500,7 @@ def test_the_page_of_a_chapter_names_itself_and_its_translations(
         # the same chapter in each language, this one included; without a language, the English one
         assert dict(ALTERNATE.findall(string=page)) == {
             **{
-                other.code: SITE_URL + site_path(language=other, address=address)
+                other.tag: SITE_URL + site_path(language=other, address=address)
                 for other in LANGUAGES
             },
             "x-default": SITE_URL + site_path(language=LANGUAGES[0], address=address),
@@ -453,7 +597,7 @@ def test_a_shared_link_shows_an_image_that_the_site_serves(tmp_path: Path) -> No
         assert properties["og:url"] == address
         assert properties["og:locale"] == language.locale
         assert re.fullmatch(
-            pattern=rf"{language.code}_[A-Z]{{2}}", string=language.locale
+            pattern=rf"{language.tag}_[A-Z]{{2}}", string=language.locale
         )
         assert sorted(
             content for name, content in found if name == "og:locale:alternate"
@@ -497,7 +641,7 @@ def test_a_page_describes_itself_to_a_search_engine(language: Language) -> None:
     things: dict[str, dict[str, object]] = described(page=page)
     assert sorted(things) == ["TechArticle", "WebSite"]
     assert things["WebSite"]["url"] == SITE_URL
-    assert things["WebSite"]["inLanguage"] == [other.code for other in LANGUAGES]
+    assert things["WebSite"]["inLanguage"] == [other.tag for other in LANGUAGES]
     article: dict[str, object] = things["TechArticle"]
     # the addresses are the ones the page gives elsewhere
     properties: dict[str, str] = dict(META.findall(string=page))
@@ -506,7 +650,7 @@ def test_a_page_describes_itself_to_a_search_engine(language: Language) -> None:
     assert article["url"] == article["mainEntityOfPage"] == found["address"] == address
     assert article["@id"] == article_id(language=language)
     assert article["isPartOf"] == {"@id": things["WebSite"]["@id"]}
-    assert article["inLanguage"] == language.code
+    assert article["inLanguage"] == language.tag
     assert article["description"] == html.unescape(s=properties["description"])
     image: object = article["image"]
     assert isinstance(image, dict)
@@ -700,7 +844,7 @@ def test_the_page_of_a_chapter_describes_itself_to_a_search_engine(
         assert article["isPartOf"] == {"@id": article_id(language=language)}
         assert article["position"] == position
         assert article["headline"] == plain(markup=chapter.heading.html)
-        assert article["inLanguage"] == language.code
+        assert article["inLanguage"] == language.tag
         properties: dict[str, str] = dict(META.findall(string=page))
         assert article["description"] == html.unescape(s=properties["description"])
         assert properties["og:description"] == properties["description"]

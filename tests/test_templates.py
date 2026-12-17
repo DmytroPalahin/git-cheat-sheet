@@ -320,7 +320,7 @@ def test_diff_drivers_name_the_enclosing_block(
     argvalues=[
         ("README.md", "false"),
         ("README.ru.md", "false"),
-        ("README.uk.md", "false"),
+        ("README.ua.md", "false"),
         ("docs/README.md", "set"),
         ("docs/en/gitignore-gitattributes.md", "set"),
     ],

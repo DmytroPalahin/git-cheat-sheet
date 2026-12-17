@@ -254,7 +254,7 @@ def page(
 ) -> str:
     template = Template(template=(THEME / "page.html").read_text(encoding="utf-8"))
     return template.substitute(
-        lang=meta.language.code,
+        lang=meta.language.tag,
         title=esc(text=title or meta.title),
         description=esc(text=description or meta.tagline),
         version=esc(text=meta.version),
@@ -337,7 +337,7 @@ def cover(meta: Meta) -> str:
     labels: dict[str, str] = language.labels
     online: str = f"{SITE_URL}{site_path(language=language)}"
     languages: str = "\n".join(
-        f'      <a href="{SITE_URL}downloads/{other.pdf_name}" hreflang="{other.code}" lang="{other.code}"'
+        f'      <a href="{SITE_URL}downloads/{other.pdf_name}" hreflang="{other.tag}" lang="{other.tag}"'
         f"{' aria-current="page"' if other is language else ''}>{esc(text=other.name)}</a>"
         for other in LANGUAGES
     )
@@ -665,10 +665,42 @@ def addresses() -> tuple[str, ...]:
         for chapter in document_for(language=LANGUAGES[0]).chapters()
     )
     # what the root of the website already holds beside its pages
-    taken: set[str] = {language.code for language in LANGUAGES} | {"downloads", ""}
+    taken: set[str] = {"downloads", ""}
+    for language in LANGUAGES:
+        taken.update((language.code, *language.former))
     if len(set(found)) < len(found) or taken.intersection(found):
         raise ValueError(f"two pages would have one address: {', '.join(found)}")
     return found
+
+
+def moved() -> dict[str, tuple[Language, str]]:
+    """The addresses a language had under a former code, each with the page that answers today.
+
+    An address is a promise here too: a PDF already downloaded, another website and a result of a
+    search engine still lead to the page.
+    """
+    return {
+        f"{code}/" + (f"{address}/" if address else ""): (language, address)
+        for language in LANGUAGES
+        for code in language.former
+        for address in ("", *addresses())
+    }
+
+
+def forwarding(meta: Meta, *, old: str, address: str = "") -> str:
+    """The page left at a former address (old), which sends to the page of today.
+
+    A browser goes there at once, with the anchor it asked for when it runs scripts; a search
+    engine reads which address to keep; a reader without either has a link.
+    """
+    new: str = site_path(language=meta.language, address=address)
+    template = Template(template=(THEME / "moved.html").read_text(encoding="utf-8"))
+    return template.substitute(
+        lang=meta.language.tag,
+        title=esc(text=meta.title),
+        canonical=f"{SITE_URL}{new}",
+        there="../" * old.count("/") + new,
+    )
 
 
 def article_id(language: Language, address: str = "") -> str:
@@ -723,7 +755,7 @@ def structured_data(
         "isPartOf": {"@id": whole},
         "headline": headline or meta.title,
         "description": description,
-        "inLanguage": language.code,
+        "inLanguage": language.tag,
         "image": {
             "@type": "ImageObject",
             "url": f"{SITE_URL}{SHARED_IMAGE_NAME}",
@@ -769,7 +801,7 @@ def structured_data(
                 "@id": f"{SITE_URL}#website",
                 "url": SITE_URL,
                 "name": site_name,
-                "inLanguage": [other.code for other in LANGUAGES],
+                "inLanguage": [other.tag for other in LANGUAGES],
             },
             article,
         ],
@@ -801,7 +833,7 @@ def top_bar(meta: Meta, *, address: str = "") -> str:
     labels: dict[str, str] = language.labels
     up: str = way_up(language=language, address=address)
     nav: str = "\n".join(
-        f'<a href="{up}{site_path(language=other, address=address)}" hreflang="{other.code}" lang="{other.code}"'
+        f'<a href="{up}{site_path(language=other, address=address)}" hreflang="{other.tag}" lang="{other.tag}"'
         f"{' aria-current="page"' if other is language else ''}>{esc(text=other.name)}</a>"
         for other in LANGUAGES
     )
@@ -853,7 +885,7 @@ def head_of(
         '    <meta name="robots" content="max-image-preview:large">',
         f'    <link rel="canonical" href="{SITE_URL}{site_path(language=meta.language, address=address)}">',
         *(
-            f'    <link rel="alternate" hreflang="{other.code}"'
+            f'    <link rel="alternate" hreflang="{other.tag}"'
             f' href="{SITE_URL}{site_path(language=other, address=address)}">'
             for other in LANGUAGES
         ),
@@ -1127,7 +1159,8 @@ def sitemap(date: str) -> str:
     """Each page of the website and the day it last changed, the date the cheat sheet prints.
 
     The cheat sheet of a language, then its chapters, in the order they are read. A page names
-    its translations itself (hreflang), so the sitemap does not repeat them.
+    its translations itself (hreflang), so the sitemap does not repeat them. A former address
+    (moved) is not a page: it is not listed.
     """
     urls: str = "\n".join(
         f"  <url>\n"
@@ -1271,8 +1304,10 @@ def build_site(out: Path, release: str, date: str, *, with_pdf: bool) -> Path:
     site: Path = out / "site"
     if site.exists():
         shutil.rmtree(path=site)
+    metas: dict[str, Meta] = {}
     for language in LANGUAGES:
         meta: Meta = meta_for(language=language, release=release, date=date)
+        metas[language.code] = meta
         write(
             path=site / site_path(language=language) / "index.html",
             text=screen_html(meta=meta),
@@ -1284,14 +1319,24 @@ def build_site(out: Path, release: str, date: str, *, with_pdf: bool) -> Path:
                 / "index.html",
                 text=chapter,
             )
+    for old, (language, address) in moved().items():
+        write(
+            path=site / old / "index.html",
+            text=forwarding(meta=metas[language.code], old=old, address=address),
+        )
     shutil.copy2(src=SHARED_IMAGE, dst=site / SHARED_IMAGE_NAME)
     write(path=site / SITEMAP_NAME, text=sitemap(date=date))
     if with_pdf:
+        downloads: Path = site / "downloads"
+        downloads.mkdir(parents=True, exist_ok=True)
         for pdf in build_pdf(
             languages=list(LANGUAGES), out=out, release=release, date=date
         ):
-            (site / "downloads").mkdir(parents=True, exist_ok=True)
-            shutil.copy2(src=pdf, dst=site / "downloads" / pdf.name)
+            shutil.copy2(src=pdf, dst=downloads / pdf.name)
+        # a PDF already downloaded links to the file of each language under the name of its day
+        for language in LANGUAGES:
+            for name in language.former_pdf_names:
+                shutil.copy2(src=downloads / language.pdf_name, dst=downloads / name)
     print(f"✓ {site.relative_to(ROOT) if site.is_relative_to(ROOT) else site}/")
     return site
 

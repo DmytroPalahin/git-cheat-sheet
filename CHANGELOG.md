@@ -10,6 +10,18 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
 
 ### Changed
 
+- **Breaking:** the Ukrainian version is written `ua`, no longer `uk`, wherever a reader sees it: `uk` is
+  the code of the language in ISO 639-1, and reads as the United Kingdom. The files are `README.ua.md` and
+  `docs/ua/gitignore-gitattributes.md`, the PDF is `git-cheat-sheet-ua.pdf`, the pages of the website are
+  under `/ua/`, the build takes `--lang ua` and the scope of a commit is `ua`. What a page tells a
+  browser, a screen reader and a search engine stays `uk`, the tag of the language: `lang`, `hreflang`,
+  `inLanguage`. A link to `README.uk.md` or to `docs/uk/` on GitHub no longer opens, and from this release
+  on neither does `releases/latest/download/git-cheat-sheet-uk.pdf`: the releases up to 1.4.0 keep their
+  file.
+- The website still answers at the addresses it had: each page under `/uk/` sends to the same page under
+  `/ua/`, with the anchor asked for, and names it as the canonical one for a search engine. The Ukrainian
+  PDF is still at `downloads/git-cheat-sheet-uk.pdf` too, where the cover of each PDF up to 1.4.0 links to
+  it. A language that changes its code keeps its addresses this way (`former` in `tools/languages.py`).
 - The tooling runs on Python 3.14 (`.python-version`): since October 2026, 3.13 receives security fixes
   only, and 3.14 receives bug fixes until October 2027. The code is still written for 3.12 and later
   (`requires-python`), and `uv.lock` does not change; the website is the same, byte for byte. The guide

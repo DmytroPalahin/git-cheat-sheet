@@ -1,6 +1,6 @@
 <div align="center">
 
-[English](README.md) · [Français](README.fr.md) · **Русский** · [Українська](README.uk.md)
+[English](README.md) · [Français](README.fr.md) · **Русский** · [Українська](README.ua.md)
 
 # 📋 Шпаргалка по Git
 
@@ -34,16 +34,16 @@
 | English | [`git-cheat-sheet-en.pdf`][pdf-en] | [dmytropalahin.github.io/git-cheat-sheet/][site-en] |
 | Français | [`git-cheat-sheet-fr.pdf`][pdf-fr] | [dmytropalahin.github.io/git-cheat-sheet/fr/][site-fr] |
 | Русский | [`git-cheat-sheet-ru.pdf`][pdf-ru] | [dmytropalahin.github.io/git-cheat-sheet/ru/][site-ru] |
-| Українська | [`git-cheat-sheet-uk.pdf`][pdf-uk] | [dmytropalahin.github.io/git-cheat-sheet/uk/][site-uk] |
+| Українська | [`git-cheat-sheet-ua.pdf`][pdf-ua] | [dmytropalahin.github.io/git-cheat-sheet/ua/][site-ua] |
 
 [pdf-en]: https://github.com/DmytroPalahin/git-cheat-sheet/releases/latest/download/git-cheat-sheet-en.pdf
 [pdf-fr]: https://github.com/DmytroPalahin/git-cheat-sheet/releases/latest/download/git-cheat-sheet-fr.pdf
 [pdf-ru]: https://github.com/DmytroPalahin/git-cheat-sheet/releases/latest/download/git-cheat-sheet-ru.pdf
-[pdf-uk]: https://github.com/DmytroPalahin/git-cheat-sheet/releases/latest/download/git-cheat-sheet-uk.pdf
+[pdf-ua]: https://github.com/DmytroPalahin/git-cheat-sheet/releases/latest/download/git-cheat-sheet-ua.pdf
 [site-en]: https://dmytropalahin.github.io/git-cheat-sheet/
 [site-fr]: https://dmytropalahin.github.io/git-cheat-sheet/fr/
 [site-ru]: https://dmytropalahin.github.io/git-cheat-sheet/ru/
-[site-uk]: https://dmytropalahin.github.io/git-cheat-sheet/uk/
+[site-ua]: https://dmytropalahin.github.io/git-cheat-sheet/ua/
 
 </div>
 

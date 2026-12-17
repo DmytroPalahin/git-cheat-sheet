@@ -38,7 +38,7 @@ For day-to-day contribution steps, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 │   ├── default.gitignore                   copy-ready templates, documented by the guide
 │   └── default.gitattributes
 ├── tools/                                  Python build and quality tooling (python -m tools.<name>)
-│   ├── languages.py                        the language registry: files, names, UI labels
+│   ├── languages.py                        the language registry: files, code and tag, names, UI labels
 │   ├── markdown.py                         Markdown → HTML: anchors, links, callouts, highlighting
 │   ├── slug.py                             GitHub-compatible heading anchors
 │   ├── build.py                            HTML, PDF (headless Chrome) and website
@@ -49,7 +49,7 @@ For day-to-day contribution steps, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 │   ├── social.py                           the social preview: a screenshot of its page per theme
 │   ├── screenshot.py                       the picture of the READMEs: the built website, in two windows
 │   └── commit_msg.py                       commit-msg hook: Conventional Commits with optional emoji
-├── theme/                                  base.css (shared), print.css, screen.css (the two themes), site.js, page.html
+├── theme/                                  base.css (shared), print.css, screen.css (the two themes), site.js, page.html, moved.html
 ├── social-preview/                         the image of a shared link: its page and one PNG per theme
 ├── tests/                                  pytest suite: the tools, real `git check-ignore` runs,
 │                                           the workflows, the rulesets, the links of the documents
@@ -73,7 +73,7 @@ For day-to-day contribution steps, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 ```mermaid
 flowchart LR
     subgraph Sources
-        R["README.md<br/>README.fr.md<br/>README.ru.md<br/>README.uk.md"]
+        R["README.md<br/>README.fr.md<br/>README.ru.md<br/>README.ua.md"]
         G["docs/&lt;lang&gt;/<br/>gitignore-gitattributes.md"]
     end
     R --> X["extract content<br/>between markers"]
@@ -86,7 +86,7 @@ flowchart LR
     H --> SC["screen HTML<br/>theme/screen.css"]
     PR --> C["headless Chrome<br/>--print-to-pdf"]
     C --> PDF["dist/pdf/*.pdf"]
-    SC --> SITE["dist/site/<br/>en · fr · ru · uk<br/>and a page per chapter"]
+    SC --> SITE["dist/site/<br/>en · fr · ru · ua<br/>and a page per chapter"]
     PDF --> SITE
 ```
 
@@ -155,12 +155,25 @@ flowchart LR
    has a description made of the Git commands of the chapter, and is in the sitemap. In the whole cheat
    sheet the title of a chapter leads to its page; from there, *All on one page* opens the cheat sheet
    at that chapter. The PDFs know nothing of these pages.
+8. **The former addresses.** An address once published is kept, and GitHub Pages cannot redirect. When
+   the code of a language changes, the registry keeps the former one (`former`), and the build leaves a
+   small page (`theme/moved.html`) at each address the language had: `/uk/stash/` sends to `/ua/stash/`.
+   A browser goes there at once, with the anchor it asked for when it runs scripts; a search engine reads
+   the canonical address, the one of today; a reader without either has a link. Such a page is not in
+   the sitemap. The website also keeps the PDF under its former name, `downloads/git-cheat-sheet-uk.pdf`:
+   the cover of a PDF already downloaded links to it.
 
 ## 🌍 Languages and translation checks
 
 `tools/languages.py` is the registry the tools read: the files of each language, its name, its locale,
 the name of its PDF and the labels of the generated pages. English is the source; French, Russian and
 Ukrainian are translations.
+
+A language has a code and a tag. The code is what a reader sees: it names the files (`README.ua.md`,
+`docs/ua/`), the PDF, the addresses of the website (`/ua/`), `--lang` and the scope of a commit. The tag
+is the one of BCP 47, for a browser, a screen reader and a search engine: `<html lang>`, `hreflang`,
+`inLanguage`. They are the same for English, French and Russian. Ukrainian is `ua` for a reader and `uk`
+in a page: see [Design decisions](#-design-decisions).
 Switchers name each language in that language, without a flag: a language is not a country.
 
 `tools/i18n.py` reduces every file to a *skeleton* and compares it with the English one:
@@ -177,7 +190,8 @@ Switchers name each language in that language, without a flag: a language is not
 So a translator is free to rephrase prose, but cannot lose a command, a row or a link. The check runs as
 a pre-commit hook and therefore in CI.
 
-**Adding a language:** add a `Language` entry with its locale and its labels, create `README.<code>.md`
+**Adding a language:** add a `Language` entry with its code, its tag, its locale and its labels, create
+`README.<code>.md`
 and `docs/<code>/gitignore-gitattributes.md`, then `make check site`. Other places name the languages by
 hand, outside the registry, and take the new one too:
 
@@ -275,6 +289,13 @@ with a second print for the pages of the contents.
 
 **Structural translation checks rather than translation software.** Comparing skeletons catches the
 errors that matter in a cheat sheet (a missing or changed command) while leaving wording to humans.
+
+**`ua` for a reader, `uk` for a browser.** ISO 639-1 names the Ukrainian language `uk`, and a reader
+takes `uk` for the United Kingdom: Ukrainian is looked for under `ua`, the code of the country. So the
+files, the PDF and the addresses of the website say `ua`. A page still says `lang="uk"`: `ua` is the
+tag of no language, and a browser would hyphenate, a screen reader pronounce and a search engine file
+the page as if it had none. Up to 1.4.0 the code was `uk` everywhere; the website still answers at those
+addresses (step 8 of the [content pipeline](#-content-pipeline)).
 
 **uv with a lockfile.** One fast tool installs Python 3.14, the version of `.python-version`, resolves
 dependencies and runs commands, and `UV_LOCKED=1` makes CI fail instead of silently resolving new versions.
