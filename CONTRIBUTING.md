@@ -514,10 +514,11 @@ Every dependency is pinned, and [Dependabot](.github/dependabot.yml) proposes th
   matches `pyproject.toml` (`uv lock --check` says the same locally).
 - `make update` runs the two commands of the table.
 - Dependabot proposes no new Python. One comes out each October: move to it in a pull request of its own,
-  once the packages and the tools support it, with `uv python pin <version>` and `make check`. uv creates
-  `.venv` again with the new Python at the next `uv sync` or `uv run`, and the hooks keep working.
-  `requires-python` and Ruff's `target-version` stay at 3.12, the bound of the maintainer's template:
-  raise the two together, and only to use a feature of a newer Python.
+  once the packages and the tools support it, with `uv python pin <version>`. `make check` then fails
+  until this guide and `docs/ARCHITECTURE.md` name the new version. uv creates `.venv` again with the new
+  Python at the next `uv sync` or `uv run`, and the hooks keep working. `requires-python` and Ruff's
+  `target-version` stay at 3.12, the bound of the maintainer's template: raise the two together, and only
+  to use a feature of a newer Python.
 
 ## 📝 Commit messages
 
