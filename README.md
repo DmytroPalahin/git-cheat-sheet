@@ -1,6 +1,6 @@
 <div align="center">
 
-**English** · [Français](README.fr.md) · [Русский](README.ru.md) · [Українська](README.uk.md)
+**English** · [Français](README.fr.md) · [Русский](README.ru.md) · [Українська](README.ua.md)
 
 # 📋 Git Cheat Sheet
 

@@ -2,7 +2,7 @@
 
 # 🙈 .gitignore і .gitattributes: повний посібник
 
-[← Назад до шпаргалки](../../README.uk.md)
+[← Назад до шпаргалки](../../README.ua.md)
 
 <!-- start:content -->
 

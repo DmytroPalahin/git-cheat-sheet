@@ -180,7 +180,7 @@ LANGUAGES: tuple[Language, ...] = (
         name="Українська",
         tag="uk",
         locale="uk_UA",
-        readme=ROOT / "README.uk.md",
+        readme=ROOT / "README.ua.md",
         guide=ROOT / "docs" / "ua" / "gitignore-gitattributes.md",
         labels={
             "contents": "Зміст",

@@ -1,6 +1,6 @@
 <div align="center">
 
-[English](README.md) · [Français](README.fr.md) · **Русский** · [Українська](README.uk.md)
+[English](README.md) · [Français](README.fr.md) · **Русский** · [Українська](README.ua.md)
 
 # 📋 Шпаргалка по Git
 

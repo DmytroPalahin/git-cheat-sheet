@@ -17,7 +17,7 @@ it is built, checked, protected and released.
 - **Accuracy first.** Every command must work with the Git version in the README badge (currently 2.56).
   Mention the minimum version for recent features: `(Git ≥ 2.46)`. Mark experimental commands as such.
 - **Every language, one change.** English is the source. A change lands in `README.md`, `README.fr.md`,
-  `README.ru.md` and `README.uk.md` (and in `docs/<lang>/` for the guide) in the same pull request. If you
+  `README.ru.md` and `README.ua.md` (and in `docs/<lang>/` for the guide) in the same pull request. If you
   cannot translate, open the pull request anyway and tick *Translation needed*: a maintainer will finish it.
 - **Commands are identical in every language.** Only prose and the comments after `#` are translated.
   Placeholders (`<branch>`, `<commit>`) and example values stay in English. `make i18n` enforces this.

@@ -73,7 +73,7 @@ For day-to-day contribution steps, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 ```mermaid
 flowchart LR
     subgraph Sources
-        R["README.md<br/>README.fr.md<br/>README.ru.md<br/>README.uk.md"]
+        R["README.md<br/>README.fr.md<br/>README.ru.md<br/>README.ua.md"]
         G["docs/&lt;lang&gt;/<br/>gitignore-gitattributes.md"]
     end
     R --> X["extract content<br/>between markers"]
