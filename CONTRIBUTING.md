@@ -39,6 +39,7 @@ anchor and breaks links. Use emoji that are complete without it, such as 🔧 or
 ## 🧰 Development setup
 
 Requirements: [uv](https://docs.astral.sh/uv/), Git, GNU Make and Google Chrome or Chromium (for the PDFs).
+uv brings Python 3.14 itself when the machine does not have it.
 
 ```bash
 make setup                                       # Python environment and Git hooks
@@ -59,8 +60,9 @@ The architecture of the tooling is described in [docs/ARCHITECTURE.md](docs/ARCH
 
 The tools of `tools/` and their tests form a [uv](https://docs.astral.sh/uv/) project: `pyproject.toml` lists
 the packages and holds the settings of Ruff, ty, pytest and coverage, `uv.lock` pins every version, and
-`.python-version` sets the Python of the environment. `uv run` brings `.venv` in line with `uv.lock` before
-it runs a command: there is no environment to activate.
+`.python-version` sets the Python of the environment, Python 3.14. The code is written for 3.12 and later
+(`requires-python`), and ty and Ruff check it against 3.12. `uv run` brings `.venv` in line with `uv.lock`
+before it runs a command: there is no environment to activate.
 
 ```bash
 uv run ruff check                                # lint: reports, modifies nothing
@@ -128,7 +130,7 @@ every file.
 | `actionlint` | the syntax and the expressions of the workflows, and the shell of their `run` steps, read by shellcheck | no |
 | `ruff-check`, `ruff-format` | lint and formatting of the Python code | yes |
 | `ty` | the types, when the commit has Python code, `pyproject.toml` or `uv.lock` | no |
-| `pytest` | the tests, when the commit has a file they read: code, templates, theme, social preview, picture of the READMEs, workflows, rulesets, the hooks file, the `Makefile`, Markdown | no |
+| `pytest` | the tests, when the commit has a file they read: code, templates, theme, social preview, picture of the READMEs, workflows, rulesets, the hooks file, the `Makefile`, `.python-version`, Markdown | no |
 | `zizmor` | the security of the workflows, of `dependabot.yml` and of the hooks file | no |
 | `i18n` | the translations have the structure of the English files | no |
 | `changelog` | `CHANGELOG.md` follows Keep a Changelog | no |
@@ -511,6 +513,12 @@ Every dependency is pinned, and [Dependabot](.github/dependabot.yml) proposes th
 - CI sets `UV_LOCKED=1`: uv installs exactly the versions of `uv.lock`, and fails when the file no longer
   matches `pyproject.toml` (`uv lock --check` says the same locally).
 - `make update` runs the two commands of the table.
+- Dependabot proposes no new Python. One comes out each October: move to it in a pull request of its own,
+  once the packages and the tools support it, with `uv python pin <version>`. `make check` then fails
+  until this guide and `docs/ARCHITECTURE.md` name the new version. uv creates `.venv` again with the new
+  Python at the next `uv sync` or `uv run`, and the hooks keep working. `requires-python` and Ruff's
+  `target-version` stay at 3.12, the bound of the maintainer's template: raise the two together, and only
+  to use a feature of a newer Python.
 
 ## 📝 Commit messages
 

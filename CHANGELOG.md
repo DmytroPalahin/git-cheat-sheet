@@ -8,6 +8,15 @@ a **minor** version adds commands, chapters or languages, a **patch** version fi
 
 ## [Unreleased]
 
+### Changed
+
+- The tooling runs on Python 3.14 (`.python-version`): since October 2026, 3.13 receives security fixes
+  only, and 3.14 receives bug fixes until October 2027. The code is still written for 3.12 and later
+  (`requires-python`), and `uv.lock` does not change; the website is the same, byte for byte. The guide
+  names the Python in use and says how to move to the next one, a test checks that it and
+  `docs/ARCHITECTURE.md` name the version of `.python-version`, and a commit that changes the file runs
+  the tests.
+
 ### Fixed
 
 - The notes of 1.4.0 said that the same commit gives the same PDF. That was too strong, and they are

@@ -61,7 +61,7 @@ For day-to-day contribution steps, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 ├── SECURITY.md, CODE_OF_CONDUCT.md         how to report a vulnerability; how to behave
 ├── LICENSE                                 MIT
 ├── pyproject.toml, uv.lock                 tooling dependencies, locked with uv; Ruff, ty and pytest settings
-├── .python-version                         the Python of the environment
+├── .python-version                         the Python of the environment: Python 3.14
 ├── .gitignore, .gitattributes              the two templates of templates/, in use here
 ├── .editorconfig                           how an editor writes each kind of file
 ├── .pre-commit-config.yaml                 every linter, run locally and in CI
@@ -276,8 +276,8 @@ with a second print for the pages of the contents.
 **Structural translation checks rather than translation software.** Comparing skeletons catches the
 errors that matter in a cheat sheet (a missing or changed command) while leaving wording to humans.
 
-**uv with a lockfile.** One fast tool installs Python, resolves dependencies and runs commands, and
-`UV_LOCKED=1` makes CI fail instead of silently resolving new versions.
+**uv with a lockfile.** One fast tool installs Python 3.14, the version of `.python-version`, resolves
+dependencies and runs commands, and `UV_LOCKED=1` makes CI fail instead of silently resolving new versions.
 
 **One version of each tool.** Ruff, ty, pytest, zizmor and shellcheck are development dependencies in
 `uv.lock`, and the hooks start them with `uv run`. The editor, the hooks, `make` and CI cannot disagree

@@ -87,7 +87,7 @@ repos:
         entry: uv run --quiet pytest -q
         language: unsupported
         # every file a test reads: tests/test_workflows.py compares this pattern with the tests
-        files: ^(tools/|tests/|templates/|theme/|social-preview/|docs/screenshot/|\.github/(rulesets|workflows)/|\.git(ignore|attributes)$|\.pre-commit-config\.yaml$|Makefile$|LICENSE$|pyproject\.toml$|uv\.lock$|.*\.md$)
+        files: ^(tools/|tests/|templates/|theme/|social-preview/|docs/screenshot/|\.github/(rulesets|workflows)/|\.git(ignore|attributes)$|\.pre-commit-config\.yaml$|Makefile$|LICENSE$|\.python-version$|pyproject\.toml$|uv\.lock$|.*\.md$)
         pass_filenames: false
       - id: zizmor
         name: zizmor (security of the workflows, dependabot.yml and this file)
