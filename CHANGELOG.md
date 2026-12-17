@@ -3,8 +3,9 @@
 All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
-[Semantic Versioning](https://semver.org/spec/v2.0.0.html): a **major** version removes or renames chapters,
-a **minor** version adds commands, chapters or languages, a **patch** version fixes content or tooling.
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html): a **major** version breaks links, when a
+chapter or a file is removed or renamed, a **minor** version adds commands, chapters or languages, a
+**patch** version fixes content or tooling.
 
 ## [Unreleased]
 
