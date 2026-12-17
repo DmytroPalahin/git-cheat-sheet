@@ -274,8 +274,8 @@ def test_the_cover_is_the_top_of_a_page_of_the_website(language: Language) -> No
     for other in LANGUAGES:
         current: str = ' aria-current="page"' if other is language else ""
         assert (
-            f'<a href="{SITE_URL}downloads/{other.pdf_name}" hreflang="{other.code}"'
-            f' lang="{other.code}"{current}>{other.name}</a>'
+            f'<a href="{SITE_URL}downloads/{other.pdf_name}" hreflang="{other.tag}"'
+            f' lang="{other.tag}"{current}>{other.name}</a>'
         ) in cover
     assert cover.count('aria-current="page"') == 1
     # what to do next: read it online, in its language, or open its source

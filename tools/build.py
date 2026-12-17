@@ -254,7 +254,7 @@ def page(
 ) -> str:
     template = Template(template=(THEME / "page.html").read_text(encoding="utf-8"))
     return template.substitute(
-        lang=meta.language.code,
+        lang=meta.language.tag,
         title=esc(text=title or meta.title),
         description=esc(text=description or meta.tagline),
         version=esc(text=meta.version),
@@ -337,7 +337,7 @@ def cover(meta: Meta) -> str:
     labels: dict[str, str] = language.labels
     online: str = f"{SITE_URL}{site_path(language=language)}"
     languages: str = "\n".join(
-        f'      <a href="{SITE_URL}downloads/{other.pdf_name}" hreflang="{other.code}" lang="{other.code}"'
+        f'      <a href="{SITE_URL}downloads/{other.pdf_name}" hreflang="{other.tag}" lang="{other.tag}"'
         f"{' aria-current="page"' if other is language else ''}>{esc(text=other.name)}</a>"
         for other in LANGUAGES
     )
@@ -723,7 +723,7 @@ def structured_data(
         "isPartOf": {"@id": whole},
         "headline": headline or meta.title,
         "description": description,
-        "inLanguage": language.code,
+        "inLanguage": language.tag,
         "image": {
             "@type": "ImageObject",
             "url": f"{SITE_URL}{SHARED_IMAGE_NAME}",
@@ -769,7 +769,7 @@ def structured_data(
                 "@id": f"{SITE_URL}#website",
                 "url": SITE_URL,
                 "name": site_name,
-                "inLanguage": [other.code for other in LANGUAGES],
+                "inLanguage": [other.tag for other in LANGUAGES],
             },
             article,
         ],
@@ -801,7 +801,7 @@ def top_bar(meta: Meta, *, address: str = "") -> str:
     labels: dict[str, str] = language.labels
     up: str = way_up(language=language, address=address)
     nav: str = "\n".join(
-        f'<a href="{up}{site_path(language=other, address=address)}" hreflang="{other.code}" lang="{other.code}"'
+        f'<a href="{up}{site_path(language=other, address=address)}" hreflang="{other.tag}" lang="{other.tag}"'
         f"{' aria-current="page"' if other is language else ''}>{esc(text=other.name)}</a>"
         for other in LANGUAGES
     )
@@ -853,7 +853,7 @@ def head_of(
         '    <meta name="robots" content="max-image-preview:large">',
         f'    <link rel="canonical" href="{SITE_URL}{site_path(language=meta.language, address=address)}">',
         *(
-            f'    <link rel="alternate" hreflang="{other.code}"'
+            f'    <link rel="alternate" hreflang="{other.tag}"'
             f' href="{SITE_URL}{site_path(language=other, address=address)}">'
             for other in LANGUAGES
         ),

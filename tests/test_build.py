@@ -279,7 +279,7 @@ def test_the_site_has_the_cheat_sheet_and_each_chapter_in_each_language(
     }
     assert sorted(pages) == sorted(expected)
     for address, language in expected.items():
-        assert f'<html lang="{language.code}">' in pages[address]
+        assert f'<html lang="{language.tag}">' in pages[address]
         assert "v9.9.9" in pages[address]
     for language in LANGUAGES:
         assert "2026-01-01" in pages[site_path(language=language)]
@@ -356,7 +356,7 @@ def test_the_page_of_a_chapter_names_itself_and_its_translations(
         # the same chapter in each language, this one included; without a language, the English one
         assert dict(ALTERNATE.findall(string=page)) == {
             **{
-                other.code: SITE_URL + site_path(language=other, address=address)
+                other.tag: SITE_URL + site_path(language=other, address=address)
                 for other in LANGUAGES
             },
             "x-default": SITE_URL + site_path(language=LANGUAGES[0], address=address),
@@ -453,7 +453,7 @@ def test_a_shared_link_shows_an_image_that_the_site_serves(tmp_path: Path) -> No
         assert properties["og:url"] == address
         assert properties["og:locale"] == language.locale
         assert re.fullmatch(
-            pattern=rf"{language.code}_[A-Z]{{2}}", string=language.locale
+            pattern=rf"{language.tag}_[A-Z]{{2}}", string=language.locale
         )
         assert sorted(
             content for name, content in found if name == "og:locale:alternate"
@@ -497,7 +497,7 @@ def test_a_page_describes_itself_to_a_search_engine(language: Language) -> None:
     things: dict[str, dict[str, object]] = described(page=page)
     assert sorted(things) == ["TechArticle", "WebSite"]
     assert things["WebSite"]["url"] == SITE_URL
-    assert things["WebSite"]["inLanguage"] == [other.code for other in LANGUAGES]
+    assert things["WebSite"]["inLanguage"] == [other.tag for other in LANGUAGES]
     article: dict[str, object] = things["TechArticle"]
     # the addresses are the ones the page gives elsewhere
     properties: dict[str, str] = dict(META.findall(string=page))
@@ -506,7 +506,7 @@ def test_a_page_describes_itself_to_a_search_engine(language: Language) -> None:
     assert article["url"] == article["mainEntityOfPage"] == found["address"] == address
     assert article["@id"] == article_id(language=language)
     assert article["isPartOf"] == {"@id": things["WebSite"]["@id"]}
-    assert article["inLanguage"] == language.code
+    assert article["inLanguage"] == language.tag
     assert article["description"] == html.unescape(s=properties["description"])
     image: object = article["image"]
     assert isinstance(image, dict)
@@ -700,7 +700,7 @@ def test_the_page_of_a_chapter_describes_itself_to_a_search_engine(
         assert article["isPartOf"] == {"@id": article_id(language=language)}
         assert article["position"] == position
         assert article["headline"] == plain(markup=chapter.heading.html)
-        assert article["inLanguage"] == language.code
+        assert article["inLanguage"] == language.tag
         properties: dict[str, str] = dict(META.findall(string=page))
         assert article["description"] == html.unescape(s=properties["description"])
         assert properties["og:description"] == properties["description"]

@@ -13,8 +13,11 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True)
 class Language:
+    # the code in the names of the files, in the addresses of the website and in `--lang`
     code: str
     name: str
+    # the tag of the language in a page (BCP 47): `<html lang>`, `hreflang`, `inLanguage`
+    tag: str
     # language_TERRITORY, as the Open Graph protocol writes it for a shared link
     locale: str
     readme: Path
@@ -34,6 +37,7 @@ LANGUAGES: tuple[Language, ...] = (
     Language(
         code="en",
         name="English",
+        tag="en",
         locale="en_US",
         readme=ROOT / "README.md",
         guide=ROOT / "docs" / "en" / "gitignore-gitattributes.md",
@@ -80,6 +84,7 @@ LANGUAGES: tuple[Language, ...] = (
     Language(
         code="fr",
         name="Français",
+        tag="fr",
         locale="fr_FR",
         readme=ROOT / "README.fr.md",
         guide=ROOT / "docs" / "fr" / "gitignore-gitattributes.md",
@@ -126,6 +131,7 @@ LANGUAGES: tuple[Language, ...] = (
     Language(
         code="ru",
         name="Русский",
+        tag="ru",
         locale="ru_RU",
         readme=ROOT / "README.ru.md",
         guide=ROOT / "docs" / "ru" / "gitignore-gitattributes.md",
@@ -172,6 +178,7 @@ LANGUAGES: tuple[Language, ...] = (
     Language(
         code="uk",
         name="Українська",
+        tag="uk",
         locale="uk_UA",
         readme=ROOT / "README.uk.md",
         guide=ROOT / "docs" / "uk" / "gitignore-gitattributes.md",
