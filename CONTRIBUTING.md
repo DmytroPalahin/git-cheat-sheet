@@ -291,6 +291,16 @@ sheet prints.
   out of `PROMISED` in the same pull request, which is what makes the loss a decision.
 - A new chapter gets its page, its line in the sitemap and its description with nothing to do, in the four
   languages: add its address to `PROMISED`.
+- A language has a code and a tag, both in [`tools/languages.py`](tools/languages.py). The code names its
+  files, its PDF, its addresses and the scope of a commit; the tag (BCP 47) is what a page tells a
+  browser and a search engine: `<html lang>`, `hreflang`. Ukrainian is `ua` by its code and `uk` by its
+  tag: ISO 639-1 has no language `ua`, so a page never says `lang="ua"`.
+- A language whose code changes keeps its addresses. Add the former code to `former` in the registry:
+  the build leaves a page at each former address, `/uk/stash/`, that sends to the page of today,
+  `/ua/stash/`, with the anchor asked for, and names it as the canonical one. The sitemap lists the pages
+  of today alone. The website keeps the PDF under its former name too, `downloads/git-cheat-sheet-uk.pdf`:
+  the cover of an older PDF links to it. The files of the repository and of a release have no such
+  forwarding: a link to a renamed file answers 404, which makes the change a breaking one.
 
 - No `robots.txt` announces it. A search engine reads that file at the root of the host,
   `dmytropalahin.github.io/robots.txt`, and this website is a folder of that host: a `robots.txt` of this
